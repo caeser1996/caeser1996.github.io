@@ -1,6 +1,71 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 29 Nov 2026 15:50:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>When the shopper is an agent: building agent-initiated payments for a US payment processor</title><link>https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/</guid><pubDate>Sun, 29 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>agents</category><category>architecture</category><description>How a US payment processor handling over a million transactions a day can accept payments started by AI agents: agent identity, mandates, tokens, risk and disputes.</description><content:encoded><![CDATA[<p><em>A US payment processor serving mid-sized online merchants, handling over a million transactions a day, started seeing checkout traffic driven by AI agents. Its risk models read it as bots, its disputes process assumed a human clicked buy, and merchants were asking how to accept agent purchases safely. The goal was a proper agent channel: know which agent is acting for which customer, under what limits, and keep the evidence for when something goes wrong.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 29 Nov 2026 21:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Postgres in the lakehouse? A checklist before you put transactions and analytics on one platform</title><link>https://asksumanta.com/insights/postgres-in-the-lakehouse-checklist/</link><guid isPermaLink="true">https://asksumanta.com/insights/postgres-in-the-lakehouse-checklist/</guid><pubDate>Sun, 29 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>architecture</category><category>platform</category><description>Data platforms now offer managed Postgres beside the lakehouse, with CDC and Iceberg in between. A checklist for deciding whether your transactional database belongs.</description><content:encoded><![CDATA[<p><em>The big data platforms now want to run your transactional database too. Through November, release notes added managed Postgres alongside the lakehouse, built-in change data capture from Postgres, and Iceberg catalogs that let other engines read the same tables. The pitch is one platform for applications, analytics and AI. Sometimes that is right. Here is the checklist I use before recommending it.</em></p><section class="block">
+<h2>What changed in November</h2>
+<p>Read the month's release notes together and a direction is obvious. Databricks made its Lakebase Postgres generally available on Google Cloud, put a built-in change data capture pipeline from Postgres into beta, and let external Iceberg engines query Unity Catalog views through the Iceberg REST catalog<sup class="cite"><a href="#ref-1">1</a></sup>. Snowflake shipped cross-account Iceberg reads and writes without managing secrets, and token authentication for its Postgres access roles<sup class="cite"><a href="#ref-2">2</a></sup>. BigQuery made change history and continuous queries generally available on Iceberg managed tables<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<p>The common thread: transactional data, analytics and AI on one platform, with Iceberg as the shared table format. That removes real work, chiefly the pipelines between application databases and the warehouse. It also concentrates risk. The checklist below is how I decide.</p>
+</section>
+
+<section class="block">
+<h2>Why the two worlds were separate in the first place</h2>
+<p>Transactional and analytical systems are built differently for good reasons. Transactional databases store rows together, so reading or updating one order is fast. Analytical engines store columns together, so scanning one field across billions of rows is fast, compresses well and suits vectorised processing.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/postgres-in-the-lakehouse-checklist/row-vs-columnar.webp" alt="Diagram comparing a row-oriented layout, where each row's fields are stored together, with a column-oriented layout, where each column's values are stored together, noting compression, CPU cache efficiency and vectorised processing for columns" width="1000" height="871" loading="lazy"></div><figcaption>Row versus columnar layout: the reason transactional and analytical engines differ, and why "one platform" still means two engines underneath. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2023/otel-arrow/" target="_blank" rel="noopener">OpenTelemetry blog, Laurent Quérel and Joshua MacDonald</a> · CC BY 4.0</span></figcaption></figure>
+<p>The converged offers do not abolish that difference; they put both engines under one roof and automate the movement between them<sup class="cite"><a href="#ref-6">6</a></sup>. The question is whether one roof is worth what it costs you.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Applications</small><div class="dgm-nodes"><span>Product services<em>reads and writes</em></span><span>AI features<em>need fresh context</em></span></div></div>
+<div class="dgm-tier"><small>Transactional</small><div class="dgm-nodes"><span class="hl">Postgres<em>self-managed, cloud or data platform</em></span></div></div>
+<div class="dgm-tier"><small>Movement</small><div class="dgm-nodes"><span>Change data capture<em>logical replication</em></span></div></div>
+<div class="dgm-tier"><small>Analytical</small><div class="dgm-nodes"><span class="hl">Iceberg tables<em>open format, REST catalog</em></span><span>Engines<em>warehouse, Spark, others</em></span></div></div>
+</div>
+<figcaption>The converged stack: the decision is where the Postgres box lives, not whether the layers exist.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>The checklist</h2>
+<p><strong>1. Is this a new application or a core system?</strong> New applications that are analytics- or AI-heavy are the best fit. Moving an established, latency-sensitive core system is a different risk.</p>
+<p><strong>2. What are your latency and availability targets?</strong> Check the platform's Postgres against your real targets: write latency, failover behaviour, maintenance windows and regional availability. A data platform's strengths are not automatically an operational database's strengths.</p>
+<p><strong>3. Which Postgres features and extensions do you rely on?</strong> Managed offerings differ in supported versions and extensions. List what you use before assuming compatibility.</p>
+<p><strong>4. How will change data reach analytics?</strong> Built-in CDC is convenient, but understand what it is built on. Postgres logical replication publishes changes from a source and applies them to subscribers<sup class="cite"><a href="#ref-4">4</a></sup>; know how schema changes, large transactions and replication slots are handled, because those are where pipelines break.</p>
+<p><strong>5. Is the analytical side open?</strong> Keep analytical data in an open table format with a standard catalog, so another engine can read it later. Iceberg's specification is public<sup class="cite"><a href="#ref-5">5</a></sup>, and REST catalogs are what make that portability practical.</p>
+<p><strong>6. Can you leave?</strong> Postgres is portable in principle. Check how you would export data, replicate out with minimal downtime, and replace platform-specific authentication and networking.</p>
+<p><strong>7. What does it cost at your shape of load?</strong> Compare total cost, including pipelines and staff time you would retire, not only the database line item.</p>
+<p><strong>8. Who operates it?</strong> Your data platform team and your application database owners may be different people with different on-call expectations. Decide who is woken up when the transactional database fails.</p>
+<p><strong>9. How are access and data protection handled?</strong> One platform can mean one governance model, which helps. It can also mean wider access to operational data than you intended. Map who can read what before and after.</p>
+<div class="callout"><p>The biggest saving from convergence is usually the pipelines you no longer maintain. The biggest risk is putting your most critical database in the hands of a team and platform optimised for something else.</p></div>
+</section>
+
+<section class="block">
+<h2>How I would decide</h2>
+<table class="tbl">
+<thead><tr><th>Situation</th><th>Recommendation</th></tr></thead>
+<tbody>
+<tr><td>New AI-heavy product, already standardised on the data platform</td><td>Strong candidate for platform Postgres</td></tr>
+<tr><td>Core transactional system with strict latency and uptime</td><td>Keep it where it is; use CDC into open tables</td></tr>
+<tr><td>Many small internal apps with analytics needs</td><td>Good fit, with clear ownership and access rules</td></tr>
+<tr><td>Multi-cloud or strong exit requirements</td><td>Prefer standard Postgres plus Iceberg with a neutral catalog</td></tr>
+</tbody>
+</table>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Classify</b><span>New or core, and how latency-sensitive</span></li>
+<li><b>Check</b><span>Features, extensions, targets and regions</span></li>
+<li class="hl"><b>Open</b><span>Keep analytical data in open tables with a standard catalog</span></li>
+<li class="hl"><b>Pilot</b><span>Start with a new, non-critical application</span></li>
+<li><b>Measure</b><span>Latency, cost and operational load against today</span></li>
+<li><b>Decide</b><span>Expand, hold or keep separate, per workload</span></li>
+</ol>
+<figcaption>Decide per workload, not per platform.</figcaption>
+</figure>
+<p>For more on the pieces, see <a href="https://asksumanta.com/insights/change-data-capture-event-streams/">change data capture</a>, <a href="https://asksumanta.com/insights/apache-iceberg-v3-lakehouse/">Iceberg v3</a>, <a href="https://asksumanta.com/insights/lakehouse-catalog-strategy-iceberg/">lakehouse catalog strategy</a> and <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contracts</a>.</p>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Convergence is real and often useful, especially for new products that blend transactions, analytics and AI. It is not a reason to move a critical core database on a vendor's roadmap. Keep the analytical side open, pilot with something new, and decide each workload on latency, operations and the cost of leaving.</p>
+<p>If you are deciding how to structure your data platform, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and data architect based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/postgres-in-the-lakehouse-checklist/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>When the shopper is an agent: building agent-initiated payments for a US payment processor</title><link>https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/</guid><pubDate>Sun, 29 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>agents</category><category>architecture</category><description>How a US payment processor handling over a million transactions a day can accept payments started by AI agents: agent identity, mandates, tokens, risk and disputes.</description><content:encoded><![CDATA[<p><em>A US payment processor serving mid-sized online merchants, handling over a million transactions a day, started seeing checkout traffic driven by AI agents. Its risk models read it as bots, its disputes process assumed a human clicked buy, and merchants were asking how to accept agent purchases safely. The goal was a proper agent channel: know which agent is acting for which customer, under what limits, and keep the evidence for when something goes wrong.</em></p><h2>The situation</h2>
 <p>A US payment processor served mid-sized online merchants, routing over a million card and wallet transactions a day through a payment orchestration layer, a risk engine and a disputes operation. Through the autumn, a growing share of checkouts came from AI agents acting for customers. The risk engine scored them as bots, so some were declined and others slipped through by imitating browsers. When a customer disputed an agent purchase, nobody could say what the agent had been authorised to do.</p>
 <p><strong>Why now.</strong> Agent shopping moved from demonstrations to production in November 2026: Walmart opened its Agent Gateway to Meta's Muse, with checkout inside the agent conversation, a card stored with the retailer and a spending cap set by the customer<sup class="cite"><a href="#ref-1">1</a></sup>. The card networks had already set direction, with Visa Intelligent Commerce and Mastercard Agent Pay built around tokenised credentials for verified agents<sup class="cite"><a href="#ref-2">2</a></sup>, and both continued building out frameworks for authenticated agents<sup class="cite"><a href="#ref-3">3</a></sup>. Merchants started asking their processor the obvious question: can we accept this safely?</p>
 
@@ -3100,87 +3165,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help teams choose and switch models with evidence: evaluation sets, routing, cost per task and production monitoring. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/claude-fable-5-2-mythos-pricing-tiered-access/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Every door has a lock and an owner: governing third-party access for a Japanese online securities firm</title><link>https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/</guid><pubDate>Tue, 10 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>security</category><category>governance</category><category>platform</category><description>How a Japanese online securities firm can govern vendor access to its cloud and machines: an access ledger, narrow roles, behaviour alerts and a per-vendor kill switch.</description><content:encoded><![CDATA[<p><em>A Japanese online securities firm ran on AWS and relied on a long list of suppliers: a data platform, an observability vendor, a managed service provider for office devices, SaaS tools connected to its email and files. Each had been given access when it was onboarded, and nobody had a single view of who could reach what. When attackers used one data platform&#x27;s trusted access to raid its customers&#x27; AWS accounts, the firm set out to know, narrow, watch and be able to cut every supplier&#x27;s access.</em></p><h2>The situation</h2>
-<p>A Japanese online securities firm ran its trading and account platforms on AWS. Over the years it had connected a long list of suppliers: a data platform that read market and customer data through a cross-account role, an observability vendor with read access to logs and metrics, a managed service provider that ran remote management agents on office devices, and SaaS tools connected to the firm's email and file storage through OAuth grants. Each connection had been approved by the team that needed it, at the time it was needed. Nobody had a complete list.</p>
-<p>The FSA's cybersecurity guidelines for the financial sector, in effect since October 2024, treat third-party risk management as a core area, including outsourcing and cloud services<sup class="cite"><a href="#ref-5">5</a></sup>. The firm's supplier assessments were thorough on paper: questionnaires, certifications and contract clauses. What they did not show was what each supplier could technically do inside the firm's systems today.</p>
-<p><strong>Why now.</strong> In early November 2026, Wiz reported that an attacker had used credentials tied to Qubole's AWS account to assume integration roles that customers had created to trust Qubole, then collected secrets and data from those customers' accounts<sup class="cite"><a href="#ref-1">1</a></sup>. Days later, N-able took its hosted N-central remote management platform offline after a researcher published alleged zero-days<sup class="cite"><a href="#ref-2">2</a></sup>. Both showed the same thing: a supplier's access is only as safe as the supplier.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>Known</strong>: every supplier's technical access in one ledger.</li>
-<li><strong>Owned</strong>: an internal owner and a business reason for each.</li>
-<li><strong>Narrow</strong>: each supplier can do only what its service needs.</li>
-<li><strong>Watched</strong>: unusual supplier activity raises an alert.</li>
-<li><strong>Revocable</strong>: any supplier's access can be cut quickly, without guesswork.</li>
-<li><strong>Evidenced</strong>: supervisors and auditors can see all of the above.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Suppliers</small><div class="dgm-nodes"><span>Data platform<em>cross-account role</em></span><span>Observability<em>read-only role</em></span><span>Managed service provider<em>device agents</em></span><span>SaaS tools<em>OAuth grants</em></span></div></div>
-<div class="dgm-tier"><small>Access</small><div class="dgm-nodes"><span class="hl">Narrow roles<em>specific actions and resources</em></span><span>Unique external IDs<em>per relationship</em></span><span>Just-in-time access<em>for remote management</em></span></div></div>
-<div class="dgm-tier"><small>Guardrails</small><div class="dgm-nodes"><span>Service control policies<em>what no vendor may ever do</em></span><span class="hl">Data perimeter<em>expected networks only</em></span><span>Secrets out of reach<em>not in vendor-readable places</em></span></div></div>
-<div class="dgm-tier"><small>Detection</small><div class="dgm-nodes"><span>CloudTrail<em>every vendor action</em></span><span class="hl">Behaviour alerts<em>new source, time or action</em></span></div></div>
-<div class="dgm-tier"><small>Governance</small><div class="dgm-nodes"><span>Vendor access ledger</span><span>Revocation runbooks</span><span>Contract terms</span></div></div>
-</div>
-<figcaption>Each layer assumes the one above it might fail: narrow roles, then guardrails, then detection, then a way to cut access.</figcaption>
-</figure>
-<p>Every cross-account role was rebuilt following AWS's guidance for third-party access: a trust policy naming the vendor's account, a unique external ID for the relationship and permissions limited to the specific actions and resources the service needed<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>. Service control policies set limits no supplier role could exceed, such as never reading the secrets manager or changing identity settings. Where a vendor could commit to fixed source networks, resource policies only accepted vendor access from those networks. The model is the one Kubernetes teaches for role-based access: a narrowly defined role, bound explicitly to named identities<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/japan-securities-third-party-cloud-access/narrow-role-binding.webp" alt="Diagram of a pod-reader role allowing only get and list on pods, bound through a role binding to a user, a group and a service account" width="624" height="271" loading="lazy"></div><figcaption>A narrow role bound to named identities: the same shape the firm used for every supplier's access, whatever the platform. <span class="credit">Source: <a href="https://kubernetes.io/blog/2018/07/18/11-ways-not-to-get-hacked/" target="_blank" rel="noopener">Kubernetes blog, Andrew Martin</a> · CC BY 4.0</span></figcaption></figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Request</b><span>A supplier's system asks to assume its role in the firm's account</span></li>
-<li><b>Check trust</b><span>The trust policy checks the vendor account and external ID</span></li>
-<li class="hl"><b>Limit</b><span>The role, guardrails and data perimeter decide what is allowed</span></li>
-<li><b>Act</b><span>The supplier performs only the actions its service needs</span></li>
-<li class="hl"><b>Watch</b><span>CloudTrail records each action; unusual patterns raise an alert</span></li>
-<li><b>Cut</b><span>If needed, the runbook disables the trust and revokes sessions</span></li>
-</ol>
-<figcaption>Trust is checked at the door, limited inside and watched throughout.</figcaption>
-</figure>
-
-<h2>The hard part: when the supplier itself is compromised</h2>
-<p><strong>External IDs are not enough.</strong> An external ID protects against the confused deputy problem, where one customer tricks a vendor into acting on someone else's account<sup class="cite"><a href="#ref-3">3</a></sup>. It does not help when the vendor's own systems are compromised; in the Qubole case, the attacker's requests were accepted by customers' roles<sup class="cite"><a href="#ref-1">1</a></sup>. So the firm assumed every supplier could one day be the attacker, and designed so that a compromised supplier could reach only a narrow slice of data, could not read secrets and would trigger alerts by behaving differently.</p>
-<p><strong>Detecting "normal but wrong".</strong> A compromised supplier uses valid credentials, so authentication alerts stay quiet. The firm built a simple baseline per supplier: usual source networks, usual hours, usual API actions and usual data volumes. Departures from that baseline, such as a new network, listing every bucket or reading parameters it had never read, raised alerts to the security team and the supplier's internal owner.</p>
-<p><strong>Remote management tools.</strong> The managed service provider's agents could run commands on every office device, so they received the strictest treatment: access only to office devices, never to trading systems; just-in-time sessions approved per task; and a tested way to stop the agents across the fleet if the provider was compromised. See the <a href="https://asksumanta.com/case-studies/uk-msp-cyber-resilience-bill-readiness/">MSP cyber resilience case study</a>.</p>
-<div class="callout"><p>Assume every supplier will one day be breached. Design so that day costs you a narrow slice of data and an alert, not your whole estate.</p></div>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Security</small><ol><li>Access inventory</li><li class="hl">Guardrails and alerts</li><li>Revocation drills</li></ol></div>
-<div class="dgm-lane"><small>Platform</small><ol><li>Rebuild vendor roles</li><li class="hl">Data perimeter</li><li>Move secrets out of reach</li></ol></div>
-<div class="dgm-lane"><small>Vendor owners</small><ol><li>Confirm business need</li><li class="hl">Define normal behaviour</li><li>Review quarterly</li></ol></div>
-<div class="dgm-lane"><small>Risk, legal and procurement</small><ol><li>Map to FSA guidelines</li><li>Notification clauses</li><li class="hl">Evidence for supervisors</li></ol></div>
-</div>
-<figcaption>Security and platform built the controls; the people who own each supplier relationship kept them accurate.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Find</b><ul><li>Roles trusting outside accounts</li><li>OAuth grants and agents</li><li>Owners and reasons</li></ul></div>
-<div><small>Phase 2</small><b>Narrow</b><ul><li>Rebuild roles</li><li>Remove unused access</li><li>Guardrails</li></ul></div>
-<div><small>Phase 3</small><b>Watch</b><ul><li>Behaviour baselines</li><li>Alerts to owners</li><li>Data perimeter</li></ul></div>
-<div><small>Phase 4</small><b>Rehearse</b><ul><li>Revoke-a-vendor drills</li><li>Contract updates</li><li>Quarterly reviews</li></ul></div>
-</div>
-<figcaption>The first phase alone removed access nobody could justify.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Technical ledger of access, not only questionnaires</td><td>Rely on supplier assessments</td><td>Shows what suppliers can actually do today</td></tr>
-<tr><td>Assume supplier compromise</td><td>Trust certified suppliers</td><td>Valid credentials are exactly what attackers use</td></tr>
-<tr><td>Guardrails no vendor role can exceed</td><td>Careful role design only</td><td>One mistake in a role does not expose everything</td></tr>
-<tr><td>Behaviour alerts per supplier</td><td>Generic anomaly detection</td><td>Small baselines are cheap and catch "normal but wrong"</td></tr>
-<tr><td>Just-in-time remote management</td><td>Always-on agent access</td><td>Limits what a compromised provider can do at any moment</td></tr>
-<tr><td>Rehearsed per-vendor revocation</td><td>Revoke when needed</td><td>Cutting access in a crisis needs a known, safe procedure</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: start with the inventory of roles trusting outside accounts. It found integrations for services the firm had stopped using years earlier, still active. Differently: involve procurement from the start, so new suppliers are onboarded into the ledger rather than discovered later. Related: <a href="https://asksumanta.com/insights/tech-news-2026-11-10/">the 10 November tech news</a>, the <a href="https://asksumanta.com/case-studies/south-africa-fintech-machine-agent-identity/">machine and agent identity case study</a>, <a href="https://asksumanta.com/insights/securing-mcp-servers-checklist/">securing MCP servers</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If you cannot list every supplier that can reach your cloud, or cut one off quickly, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/claude-fable-5-2-mythos-pricing-tiered-access/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

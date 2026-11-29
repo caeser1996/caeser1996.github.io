@@ -1,6 +1,71 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sat, 28 Nov 2026 21:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Prompt, retrieve or fine-tune? A playbook for adapting a language model to your problem</title><link>https://asksumanta.com/insights/prompt-rag-or-fine-tune-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/prompt-rag-or-fine-tune-playbook/</guid><pubDate>Sat, 28 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>rag</category><category>architecture</category><description>Most teams reach for fine-tuning too early or RAG too late. A practical playbook for choosing between prompting, retrieval and fine-tuning, and combining them well.</description><content:encoded><![CDATA[<p><em>Every team building with language models hits the same fork: the base model is not quite right. Do you write better prompts, give it your documents through retrieval, or train it further on your data? Each fixes a different problem, costs differently and fails differently. Choosing by fashion rather than by the problem is how projects burn months. Here is how I decide.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sun, 29 Nov 2026 21:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Postgres in the lakehouse? A checklist before you put transactions and analytics on one platform</title><link>https://asksumanta.com/insights/postgres-in-the-lakehouse-checklist/</link><guid isPermaLink="true">https://asksumanta.com/insights/postgres-in-the-lakehouse-checklist/</guid><pubDate>Sun, 29 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>architecture</category><category>platform</category><description>Data platforms now offer managed Postgres beside the lakehouse, with CDC and Iceberg in between. A checklist for deciding whether your transactional database belongs.</description><content:encoded><![CDATA[<p><em>The big data platforms now want to run your transactional database too. Through November, release notes added managed Postgres alongside the lakehouse, built-in change data capture from Postgres, and Iceberg catalogs that let other engines read the same tables. The pitch is one platform for applications, analytics and AI. Sometimes that is right. Here is the checklist I use before recommending it.</em></p><section class="block">
+<h2>What changed in November</h2>
+<p>Read the month's release notes together and a direction is obvious. Databricks made its Lakebase Postgres generally available on Google Cloud, put a built-in change data capture pipeline from Postgres into beta, and let external Iceberg engines query Unity Catalog views through the Iceberg REST catalog<sup class="cite"><a href="#ref-1">1</a></sup>. Snowflake shipped cross-account Iceberg reads and writes without managing secrets, and token authentication for its Postgres access roles<sup class="cite"><a href="#ref-2">2</a></sup>. BigQuery made change history and continuous queries generally available on Iceberg managed tables<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<p>The common thread: transactional data, analytics and AI on one platform, with Iceberg as the shared table format. That removes real work, chiefly the pipelines between application databases and the warehouse. It also concentrates risk. The checklist below is how I decide.</p>
+</section>
+
+<section class="block">
+<h2>Why the two worlds were separate in the first place</h2>
+<p>Transactional and analytical systems are built differently for good reasons. Transactional databases store rows together, so reading or updating one order is fast. Analytical engines store columns together, so scanning one field across billions of rows is fast, compresses well and suits vectorised processing.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/postgres-in-the-lakehouse-checklist/row-vs-columnar.webp" alt="Diagram comparing a row-oriented layout, where each row's fields are stored together, with a column-oriented layout, where each column's values are stored together, noting compression, CPU cache efficiency and vectorised processing for columns" width="1000" height="871" loading="lazy"></div><figcaption>Row versus columnar layout: the reason transactional and analytical engines differ, and why "one platform" still means two engines underneath. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2023/otel-arrow/" target="_blank" rel="noopener">OpenTelemetry blog, Laurent Quérel and Joshua MacDonald</a> · CC BY 4.0</span></figcaption></figure>
+<p>The converged offers do not abolish that difference; they put both engines under one roof and automate the movement between them<sup class="cite"><a href="#ref-6">6</a></sup>. The question is whether one roof is worth what it costs you.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Applications</small><div class="dgm-nodes"><span>Product services<em>reads and writes</em></span><span>AI features<em>need fresh context</em></span></div></div>
+<div class="dgm-tier"><small>Transactional</small><div class="dgm-nodes"><span class="hl">Postgres<em>self-managed, cloud or data platform</em></span></div></div>
+<div class="dgm-tier"><small>Movement</small><div class="dgm-nodes"><span>Change data capture<em>logical replication</em></span></div></div>
+<div class="dgm-tier"><small>Analytical</small><div class="dgm-nodes"><span class="hl">Iceberg tables<em>open format, REST catalog</em></span><span>Engines<em>warehouse, Spark, others</em></span></div></div>
+</div>
+<figcaption>The converged stack: the decision is where the Postgres box lives, not whether the layers exist.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>The checklist</h2>
+<p><strong>1. Is this a new application or a core system?</strong> New applications that are analytics- or AI-heavy are the best fit. Moving an established, latency-sensitive core system is a different risk.</p>
+<p><strong>2. What are your latency and availability targets?</strong> Check the platform's Postgres against your real targets: write latency, failover behaviour, maintenance windows and regional availability. A data platform's strengths are not automatically an operational database's strengths.</p>
+<p><strong>3. Which Postgres features and extensions do you rely on?</strong> Managed offerings differ in supported versions and extensions. List what you use before assuming compatibility.</p>
+<p><strong>4. How will change data reach analytics?</strong> Built-in CDC is convenient, but understand what it is built on. Postgres logical replication publishes changes from a source and applies them to subscribers<sup class="cite"><a href="#ref-4">4</a></sup>; know how schema changes, large transactions and replication slots are handled, because those are where pipelines break.</p>
+<p><strong>5. Is the analytical side open?</strong> Keep analytical data in an open table format with a standard catalog, so another engine can read it later. Iceberg's specification is public<sup class="cite"><a href="#ref-5">5</a></sup>, and REST catalogs are what make that portability practical.</p>
+<p><strong>6. Can you leave?</strong> Postgres is portable in principle. Check how you would export data, replicate out with minimal downtime, and replace platform-specific authentication and networking.</p>
+<p><strong>7. What does it cost at your shape of load?</strong> Compare total cost, including pipelines and staff time you would retire, not only the database line item.</p>
+<p><strong>8. Who operates it?</strong> Your data platform team and your application database owners may be different people with different on-call expectations. Decide who is woken up when the transactional database fails.</p>
+<p><strong>9. How are access and data protection handled?</strong> One platform can mean one governance model, which helps. It can also mean wider access to operational data than you intended. Map who can read what before and after.</p>
+<div class="callout"><p>The biggest saving from convergence is usually the pipelines you no longer maintain. The biggest risk is putting your most critical database in the hands of a team and platform optimised for something else.</p></div>
+</section>
+
+<section class="block">
+<h2>How I would decide</h2>
+<table class="tbl">
+<thead><tr><th>Situation</th><th>Recommendation</th></tr></thead>
+<tbody>
+<tr><td>New AI-heavy product, already standardised on the data platform</td><td>Strong candidate for platform Postgres</td></tr>
+<tr><td>Core transactional system with strict latency and uptime</td><td>Keep it where it is; use CDC into open tables</td></tr>
+<tr><td>Many small internal apps with analytics needs</td><td>Good fit, with clear ownership and access rules</td></tr>
+<tr><td>Multi-cloud or strong exit requirements</td><td>Prefer standard Postgres plus Iceberg with a neutral catalog</td></tr>
+</tbody>
+</table>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Classify</b><span>New or core, and how latency-sensitive</span></li>
+<li><b>Check</b><span>Features, extensions, targets and regions</span></li>
+<li class="hl"><b>Open</b><span>Keep analytical data in open tables with a standard catalog</span></li>
+<li class="hl"><b>Pilot</b><span>Start with a new, non-critical application</span></li>
+<li><b>Measure</b><span>Latency, cost and operational load against today</span></li>
+<li><b>Decide</b><span>Expand, hold or keep separate, per workload</span></li>
+</ol>
+<figcaption>Decide per workload, not per platform.</figcaption>
+</figure>
+<p>For more on the pieces, see <a href="https://asksumanta.com/insights/change-data-capture-event-streams/">change data capture</a>, <a href="https://asksumanta.com/insights/apache-iceberg-v3-lakehouse/">Iceberg v3</a>, <a href="https://asksumanta.com/insights/lakehouse-catalog-strategy-iceberg/">lakehouse catalog strategy</a> and <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contracts</a>.</p>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Convergence is real and often useful, especially for new products that blend transactions, analytics and AI. It is not a reason to move a critical core database on a vendor's roadmap. Keep the analytical side open, pilot with something new, and decide each workload on latency, operations and the cost of leaving.</p>
+<p>If you are deciding how to structure your data platform, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and data architect based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/postgres-in-the-lakehouse-checklist/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Prompt, retrieve or fine-tune? A playbook for adapting a language model to your problem</title><link>https://asksumanta.com/insights/prompt-rag-or-fine-tune-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/prompt-rag-or-fine-tune-playbook/</guid><pubDate>Sat, 28 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>rag</category><category>architecture</category><description>Most teams reach for fine-tuning too early or RAG too late. A practical playbook for choosing between prompting, retrieval and fine-tuning, and combining them well.</description><content:encoded><![CDATA[<p><em>Every team building with language models hits the same fork: the base model is not quite right. Do you write better prompts, give it your documents through retrieval, or train it further on your data? Each fixes a different problem, costs differently and fails differently. Choosing by fashion rather than by the problem is how projects burn months. Here is how I decide.</em></p><section class="block">
 <h2>Start by naming the gap</h2>
 <p>"The model is not good enough" is not a diagnosis. Before choosing a technique, write down which of four gaps you actually have, because each points to a different fix.</p>
 <figure class="dgm">
@@ -2683,59 +2748,4 @@
 <li>If you sell into Gulf enterprises, prepare an answer on in-country hosting and human oversight for agents.</li>
 </ul>
 <p>See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-03/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>One product, many models: what Apple&#x27;s Qwen deal teaches about building AI for different markets</title><link>https://asksumanta.com/insights/per-market-ai-models-apple-qwen-china/</link><guid isPermaLink="true">https://asksumanta.com/insights/per-market-ai-models-apple-qwen-china/</guid><pubDate>Mon, 02 Nov 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><category>regulation</category><description>Apple will use Alibaba&#x27;s Qwen for Apple Intelligence in China. A CTO&#x27;s take on per-market AI: one interface, regional models, local evaluation and data paths.</description><content:encoded><![CDATA[<p><em>On 31 October, Apple and Alibaba said Qwen will power the China edition of Apple Intelligence. Even Apple now ships a different AI model in one of its largest markets, to meet local rules. For any company selling AI products internationally, that is not a curiosity; it is an architecture requirement to plan for.</em></p><section class="block">
-<h2>What happened</h2>
-<p>Apple and Alibaba said on 31 October that Alibaba's Qwen will power the China edition of Apple Intelligence, covering features such as Writing Tools and Visual Intelligence, with a developer beta from 4 November and a public release planned for December<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. The rebuilt Siri is not part of this release, and eligibility depends on the device being bought in China or the device and account region being set to China<sup class="cite"><a href="#ref-1">1</a></sup>. Alibaba says it will not use user requests or responses to train its models<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p>The regulatory backdrop explains the shape of the deal. China's Interim Measures for generative AI services require qualifying public-facing services to go through a filing process with the Cyberspace Administration of China<sup class="cite"><a href="#ref-3">3</a></sup>, which publishes lists of filed services in batches<sup class="cite"><a href="#ref-4">4</a></sup>, and a 2026 list of on-device generative AI filings reportedly named Apple Intelligence<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-</section>
-
-<section class="block">
-<h2>Why this matters beyond Apple</h2>
-<p>Most AI products are built as if there will be one model provider, one region and one set of rules. That assumption is breaking. China is the clearest case, but data residency rules in the GCC, India and elsewhere, sector rules in financial services and health, and customers' own procurement policies all push towards different models or deployments per market. Apple has the resources to build a separate edition. Most companies need an architecture that makes it routine.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Product</small><div class="dgm-nodes"><span>One codebase<em>features flagged by market</em></span></div></div>
-<div class="dgm-tier"><small>Model interface</small><div class="dgm-nodes"><span class="hl">Internal AI API<em>tasks, not vendors</em></span><span>Router<em>market, task, data class</em></span></div></div>
-<div class="dgm-tier"><small>Per-market models</small><div class="dgm-nodes"><span>Global provider<em>where permitted</em></span><span class="hl">Local provider<em>approved in market</em></span><span>Self-hosted<em>sovereign or sensitive</em></span></div></div>
-<div class="dgm-tier"><small>Per-market assets</small><div class="dgm-nodes"><span>Prompts and safety rules<em>localised</em></span><span class="hl">Evaluation sets<em>per market and language</em></span></div></div>
-<div class="dgm-tier"><small>Boundaries</small><div class="dgm-nodes"><span>Data paths<em>prompts stay in market</em></span><span>Logs and telemetry<em>stored in market</em></span></div></div>
-</div>
-<figcaption>Products call tasks; the router picks the model each market allows; evidence stays where the data does.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>Five design rules</h2>
-<p><strong>1. Call tasks, not vendors.</strong> Application code should ask for "summarise", "rewrite" or "describe image", not for a specific provider's API. That single change is what makes a per-market model a configuration choice rather than a rewrite. See <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a>.</p>
-<p><strong>2. Route on market, task and data class.</strong> The router decides which model may serve a request based on where the user is, what the task needs and how sensitive the data is. Some markets get the global model, some a local one, some a self-hosted one; see <a href="https://asksumanta.com/insights/mistral-large-4-open-weights-self-hosting/">running a large open model yourself</a>.</p>
-<p><strong>3. Evaluate per market and language.</strong> A model that tests well in English may behave differently in Simplified Chinese, Arabic or Bahasa, and local safety expectations differ. Keep an evaluation set per market and run it on every model change; see <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</p>
-<p><strong>4. Keep data paths and evidence in the market.</strong> Prompts, outputs and logs often carry personal data. If the model runs in-country but your logs ship elsewhere, you have moved the problem, not solved it. Separate telemetry pipelines per market or tenant give strong isolation, at the cost of running more of them<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/per-market-ai-models-apple-qwen-china/per-tenant-pipelines.webp" alt="Diagram of one OpenTelemetry Collector per tenant: tenant A and tenant B in a product each send data through their own collector pipeline to their own backend, with notes on strong isolation and higher resource usage" width="1400" height="783" loading="lazy"></div><figcaption>Separate pipelines per tenant or market keep telemetry inside its boundary, at the cost of more infrastructure. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/otel-native-by-design/" target="_blank" rel="noopener">OpenTelemetry blog, Nityananda Gohain and Dhruv Ahuja</a> · CC BY 4.0</span></figcaption></figure>
-<p><strong>5. Ship features by market, not all at once.</strong> Apple is launching some features in China and holding others back<sup class="cite"><a href="#ref-1">1</a></sup>. Feature flags per market let you launch what the local model and rules support, and add the rest when they do.</p>
-<div class="callout"><p>Build as if every market will eventually want its own model, because the ones that matter most to you probably will.</p></div>
-</section>
-
-<section class="block">
-<h2>A plan for adding a market</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Rules</b><span>Confirm filing, residency and sector rules for AI in the market</span></li>
-<li><b>Model</b><span>Choose a permitted model and deployment: global, local or self-hosted</span></li>
-<li class="hl"><b>Evaluate</b><span>Build a local evaluation set in the market's languages and run it</span></li>
-<li><b>Localise</b><span>Adapt prompts, safety rules and disclosures</span></li>
-<li class="hl"><b>Contain</b><span>Keep prompts, outputs and logs within the market boundary</span></li>
-<li><b>Launch</b><span>Enable the features the market supports; flag the rest</span></li>
-</ol>
-<figcaption>The same steps work for China, the GCC, India or any market with its own AI rules.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>CTO take</h2>
-<p>Apple's deal is a large-scale proof that "one global model" is not a viable plan for products sold everywhere. The good news is that the architecture to handle it is not exotic: a task-level AI interface, a router, per-market evaluations and data boundaries. Teams that build those now can enter a new market by configuring a model and running an evaluation; teams that hard-code a single provider will face a rewrite each time. For examples by region, see <a href="https://asksumanta.com/case-studies/eu-telecom-sovereign-llm-platform/">a sovereign LLM platform in Europe</a>, <a href="https://asksumanta.com/case-studies/kenya-telehealth-ai-triage-data-protection/">privacy-first AI triage in Kenya</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help teams design AI platforms that can run different models per market without forking the product. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a> or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/per-market-ai-models-apple-qwen-china/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-03/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
