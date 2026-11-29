@@ -1,6 +1,85 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Fri, 27 Nov 2026 15:50:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Faster, not looser: adopting AI coding agents and automated review at a Kenyan fintech scale-up</title><link>https://asksumanta.com/case-studies/kenya-fintech-ai-code-review-governance/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/kenya-fintech-ai-code-review-governance/</guid><pubDate>Fri, 27 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>ai</category><category>fintech</category><description>How a Kenyan fintech scale-up can adopt AI coding agents and automated code review without losing control of payments code: risk tiers, ownership and evidence.</description><content:encoded><![CDATA[<p><em>A Nairobi fintech scale-up processing mobile money and card payments wanted the speed AI coding tools promised. Engineers were already using them unofficially. Review queues were the bottleneck, and new tools offered agents that review, fix and even approve pull requests. The goal was to adopt them deliberately: more throughput on routine work, tighter control on the code that moves money.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Sun, 29 Nov 2026 15:50:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>When the shopper is an agent: building agent-initiated payments for a US payment processor</title><link>https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/</guid><pubDate>Sun, 29 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>agents</category><category>architecture</category><description>How a US payment processor handling over a million transactions a day can accept payments started by AI agents: agent identity, mandates, tokens, risk and disputes.</description><content:encoded><![CDATA[<p><em>A US payment processor serving mid-sized online merchants, handling over a million transactions a day, started seeing checkout traffic driven by AI agents. Its risk models read it as bots, its disputes process assumed a human clicked buy, and merchants were asking how to accept agent purchases safely. The goal was a proper agent channel: know which agent is acting for which customer, under what limits, and keep the evidence for when something goes wrong.</em></p><h2>The situation</h2>
+<p>A US payment processor served mid-sized online merchants, routing over a million card and wallet transactions a day through a payment orchestration layer, a risk engine and a disputes operation. Through the autumn, a growing share of checkouts came from AI agents acting for customers. The risk engine scored them as bots, so some were declined and others slipped through by imitating browsers. When a customer disputed an agent purchase, nobody could say what the agent had been authorised to do.</p>
+<p><strong>Why now.</strong> Agent shopping moved from demonstrations to production in November 2026: Walmart opened its Agent Gateway to Meta's Muse, with checkout inside the agent conversation, a card stored with the retailer and a spending cap set by the customer<sup class="cite"><a href="#ref-1">1</a></sup>. The card networks had already set direction, with Visa Intelligent Commerce and Mastercard Agent Pay built around tokenised credentials for verified agents<sup class="cite"><a href="#ref-2">2</a></sup>, and both continued building out frameworks for authenticated agents<sup class="cite"><a href="#ref-3">3</a></sup>. Merchants started asking their processor the obvious question: can we accept this safely?</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><strong>Agents identified, not guessed</strong>: a registered agent, acting for a known customer.</li>
+<li><strong>A mandate checked on every payment</strong>, independent of what the agent says.</li>
+<li><strong>No raw card numbers in agents' hands</strong>: tokens scoped to the agent and merchant.</li>
+<li><strong>Risk that understands agents</strong>: different signals, not just "bot or human".</li>
+<li><strong>Disputes resolvable</strong> with evidence of what was authorised and what happened.</li>
+<li><strong>No added latency</strong> on the existing human checkout path at over a million transactions a day.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Channels</small><div class="dgm-nodes"><span>Human checkout<em>unchanged</em></span><span class="hl">Merchant agent API<em>declared agent requests</em></span></div></div>
+<div class="dgm-tier"><small>Agent trust</small><div class="dgm-nodes"><span class="hl">Agent registry<em>verified agent providers</em></span><span class="hl">Mandate service<em>customer, agent, limits, expiry</em></span><span>Consent capture<em>customer step-up at setup</em></span></div></div>
+<div class="dgm-tier"><small>Payments</small><div class="dgm-nodes"><span>Orchestration<em>routing and retries</em></span><span>Network tokens<em>per agent and merchant</em></span><span>Risk engine<em>agent-specific signals</em></span></div></div>
+<div class="dgm-tier"><small>After the sale</small><div class="dgm-nodes"><span>Dispute evidence store<em>mandate and decision trail</em></span><span>Merchant controls<em>categories, limits, opt-in</em></span></div></div>
+<div class="dgm-tier"><small>Operations</small><div class="dgm-nodes"><span>Tracing with agent context<em>propagated end to end</em></span><span>Channel metrics<em>approval, fraud, disputes</em></span></div></div>
+</div>
+<figcaption>A separate agent lane through the same payment core: identity and mandate first, tokens instead of card numbers, evidence kept for disputes.</figcaption>
+</figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Set up</b><span>The customer authorises an agent once, with limits, through a step-up check</span></li>
+<li><b>Request</b><span>The agent calls the merchant agent API, declaring itself and the customer</span></li>
+<li class="hl"><b>Verify</b><span>Registry confirms the agent; mandate service checks limits, merchant and expiry</span></li>
+<li class="hl"><b>Pay</b><span>Orchestration charges a network token scoped to this agent and merchant</span></li>
+<li><b>Score</b><span>Risk uses agent signals: mandate fit, agent history, basket pattern</span></li>
+<li><b>Record</b><span>Agent, mandate version and decision are stored with the transaction</span></li>
+</ol>
+<figcaption>The mandate is checked by the processor, not trusted from the agent.</figcaption>
+</figure>
+
+<h2>The hard part: proving what the customer authorised</h2>
+<p>Disputes were the deciding problem. A customer who says "I did not buy this" and an agent provider who says "the customer asked for it" cannot both be checked without a record that neither controls. The processor became that record. Each mandate was versioned, every payment stored the mandate version it was checked against, and the decision trail travelled with the transaction into the disputes system.</p>
+<p>Keeping that trail intact across dozens of services was an engineering problem in its own right. The team carried agent and mandate identifiers alongside the trace context, so every span in a payment, from the merchant API to the network, could be tied back to the authorisation. OpenTelemetry's context propagation is the mechanism: trace context is passed between services in request headers, so spans in different services join one trace<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/us-payment-processor-agent-initiated-payments/context-propagation.webp" alt="Diagram of two requests passing from a frontend service to a product catalogue service, each carrying a traceparent header so spans in both services share the same trace ID" width="1200" height="622" loading="lazy"></div><figcaption>Context propagation: each request carries its trace context to the next service. The same path carried the agent and mandate identifiers. <span class="credit">Source: <a href="https://opentelemetry.io/docs/concepts/context-propagation/" target="_blank" rel="noopener">OpenTelemetry documentation</a> · CC BY 4.0</span></figcaption></figure>
+<div class="callout"><p>Never take an agent's word for its own permissions. The mandate lives with the processor, and the agent only ever presents a reference to it.</p></div>
+<p>The approach built on the processor's existing idempotency and orchestration patterns, described in <a href="https://asksumanta.com/case-studies/payments-platform-1m-transactions-a-day/">the payments platform case study</a> and <a href="https://asksumanta.com/insights/idempotent-payments-order-pipelines/">idempotent payment pipelines</a>; agent design followed <a href="https://asksumanta.com/insights/fca-agentic-ai-architecture-money-moving-agents/">how to design agents that move money</a> and <a href="https://asksumanta.com/insights/ai-agents-can-pay-agentic-commerce/">agentic commerce</a>.</p>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Product and partnerships</small><ol><li>Merchant interviews</li><li class="hl">Agent provider onboarding terms</li><li>Merchant opt-in controls</li></ol></div>
+<div class="dgm-lane"><small>Payments engineering</small><ol><li>Agent registry and mandates</li><li class="hl">Token scoping and orchestration</li><li>Context propagation</li></ol></div>
+<div class="dgm-lane"><small>Risk and disputes</small><ol><li>Agent signals in scoring</li><li>Evidence packs for disputes</li><li class="hl">Channel monitoring</li></ol></div>
+</div>
+<figcaption>Partnerships defined who could act, engineering built the lane, risk made it safe to grow.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>See</b><ul><li>Measure agent-driven traffic</li><li>Separate from bots</li><li>Dispute review</li></ul></div>
+<div><small>Phase 2</small><b>Identify</b><ul><li>Agent registry</li><li>Mandate service</li><li>Merchant agent API</li></ul></div>
+<div><small>Phase 3</small><b>Pay</b><ul><li>Scoped tokens</li><li>Agent risk signals</li><li>Pilot merchants</li></ul></div>
+<div><small>Phase 4</small><b>Resolve</b><ul><li>Dispute evidence</li><li>Merchant controls</li><li>Wider rollout</li></ul></div>
+</div>
+<figcaption>See the traffic, identify it, let it pay, then make disputes resolvable before scaling.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>A separate agent channel</td><td>Treat agents as bots and block</td><td>Declared agents are easier to secure than disguised ones</td></tr>
+<tr><td>Mandates held by the processor</td><td>Trust agent-asserted permissions</td><td>The party settling disputes must hold the record</td></tr>
+<tr><td>Tokens scoped per agent and merchant</td><td>Reuse the customer's card-on-file token</td><td>Limits blast radius if an agent is compromised</td></tr>
+<tr><td>Agent-specific risk signals</td><td>One risk model for all traffic</td><td>Agent baskets and timing look nothing like humans'</td></tr>
+<tr><td>Merchant opt-in by category</td><td>All merchants on by default</td><td>Some merchants' goods are poor fits for agents</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: start from disputes and work backwards; designing the evidence first made every other choice clearer. Differently: agree data-sharing terms with agent providers before building the registry. Several wanted to send far more customer data than the processor needed, and narrowing that late cost time. For merchants weighing their own options, see the <a href="https://asksumanta.com/case-studies/agent-ready-travel-marketplace-sea/">agent-ready marketplace case study</a>.</p>
+<p>If you run payments in the United States, my <a href="https://asksumanta.com/fractional-cto-united-states/">work with US companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Faster, not looser: adopting AI coding agents and automated review at a Kenyan fintech scale-up</title><link>https://asksumanta.com/case-studies/kenya-fintech-ai-code-review-governance/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/kenya-fintech-ai-code-review-governance/</guid><pubDate>Fri, 27 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>ai</category><category>fintech</category><description>How a Kenyan fintech scale-up can adopt AI coding agents and automated code review without losing control of payments code: risk tiers, ownership and evidence.</description><content:encoded><![CDATA[<p><em>A Nairobi fintech scale-up processing mobile money and card payments wanted the speed AI coding tools promised. Engineers were already using them unofficially. Review queues were the bottleneck, and new tools offered agents that review, fix and even approve pull requests. The goal was to adopt them deliberately: more throughput on routine work, tighter control on the code that moves money.</em></p><h2>The situation</h2>
 <p>A Nairobi-based fintech scale-up built payment and lending products on top of mobile money and card rails. Its engineering team had grown quickly, and code review had become the bottleneck: senior engineers spent much of their week reviewing, and simple changes waited days. Engineers were already using AI coding assistants on their own accounts, with no agreed rules on what code or data could be shared with them.</p>
 <p>Leadership wanted the productivity, but the products moved customers' money and handled personal data, and bank and mobile money partners expected evidence of a controlled development process. Unreviewed or poorly reviewed changes to payments code were the risk nobody could accept.</p>
 <p><strong>Why now.</strong> In November 2026 Anthropic launched Claude Ship, a set of agents for GitHub pull requests: code review, an agent that fixes failing checks and conflicts, and an approvals agent that can approve routine changes when a policy file in the repository allows it<sup class="cite"><a href="#ref-1">1</a></sup>. Coverage noted Anthropic's warning that it may miss bugs or security issues<sup class="cite"><a href="#ref-2">2</a></sup>. Tools that can approve code changed the question from "should we use AI to write code?" to "who is allowed to say yes?".</p>
@@ -3917,87 +3996,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: put pipelines, policy and state boundaries in place before migrating anything, and rotate every secret that touched state. Differently: publish the module interface conventions (names, tags and outputs) in the first week. Teams started writing new stacks immediately, and every one written before the conventions existed needed rework. More on structure in <a href="https://asksumanta.com/insights/terraform-multi-cloud-module-design/">Terraform module design for multi-cloud</a>.</p>
-<p>If your infrastructure code has become something people avoid touching, my <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> work covers estates like this, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/multi-cloud-terraform-estate/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>One AI governance programme that answers buyers in the EU, US and UAE</title><link>https://asksumanta.com/case-studies/ai-governance-programme-eu-us-uae/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/ai-governance-programme-eu-us-uae/</guid><pubDate>Wed, 28 Oct 2026 16:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>governance</category><category>regulation</category><category>leadership</category><description>How an AI software company can answer EU AI Act, SOC 2 and enterprise AI questionnaires from one programme: inventory, ISO 42001, NIST AI RMF and evidence by design.</description><content:encoded><![CDATA[<p><em>An AI software company was losing weeks in every enterprise deal to security and AI questionnaires, each asking for the same things in different words. Regulation was moving in three markets at once. The goal was one governance programme whose evidence could be reused for every buyer, auditor and regulator.</em></p><h2>The situation</h2>
-<p>An AI software company sold to enterprises in Europe, the United States and the Gulf. Its products used large language models for summarisation, classification and agent-style automation. Every serious deal now came with a security questionnaire, an AI questionnaire and often a data protection review. The questions overlapped heavily but never matched exactly, so the CTO and a few senior engineers answered them by hand, deal after deal.</p>
-<p>Meanwhile the rules kept moving. The EU AI Act's obligations were phasing in, then partly delayed; US buyers asked about SOC 2 and the NIST AI framework; Gulf buyers asked about data residency and local regulation. The company needed one answer, not three.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>One inventory</strong> of every AI system and feature, with owner, purpose, models, data and risk rating.</li>
-<li><strong>One control set</strong>, mapped to each framework, rather than a programme per regulation.</li>
-<li><strong>Evidence by design</strong>: logs, evaluations and approvals produced by the delivery pipeline, not gathered by hand.</li>
-<li><strong>Proportionate</strong>: governance effort matched to risk, so low-risk features ship without ceremony.</li>
-<li><strong>Owned by engineering and product</strong>, with legal and security as partners rather than gatekeepers.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Frameworks</small><div class="dgm-nodes"><span>EU AI Act<em>roles and obligations</em></span><span>ISO/IEC 42001<em>management system</em></span><span>NIST AI RMF<em>govern, map, measure, manage</em></span><span>SOC 2<em>trust services criteria</em></span></div></div>
-<div class="dgm-tier"><small>Mapping</small><div class="dgm-nodes"><span class="hl">Unified control set<em>one control, many mappings</em></span><span>Policy library<em>short, versioned</em></span></div></div>
-<div class="dgm-tier"><small>Operate</small><div class="dgm-nodes"><span class="hl">AI system inventory<em>owner, purpose, risk</em></span><span>Risk review<em>proportionate tiers</em></span><span>Literacy programme<em>role-based</em></span></div></div>
-<div class="dgm-tier"><small>Engineer</small><div class="dgm-nodes"><span>Evaluation gates<em>quality and safety</em></span><span>Lineage<em>models, prompts, data</em></span><span>Access and logging<em>policy as code</em></span></div></div>
-<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span class="hl">Evidence store<em>generated, timestamped</em></span><span>Trust centre<em>for buyers</em></span><span>Audit packs<em>for assessors</em></span></div></div>
-</div>
-<figcaption>Many frameworks on top, one control set in the middle, and evidence generated by the systems engineers already use.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Register</b><span>New AI feature added to the inventory with purpose, data and model</span></li>
-<li class="hl"><b>Classify</b><span>Risk tier and applicable obligations assigned, including EU AI Act role</span></li>
-<li><b>Build</b><span>Controls for the tier applied through templates and pipelines</span></li>
-<li><b>Evaluate</b><span>Quality and safety evaluations run as release gates</span></li>
-<li class="hl"><b>Evidence</b><span>Pipeline outputs stored as timestamped evidence against controls</span></li>
-<li><b>Answer</b><span>Questionnaires and audits answered from the evidence store</span></li>
-</ol>
-<figcaption>Governance moves with the delivery pipeline, so evidence exists before anyone asks for it.</figcaption>
-</figure>
-<p>The frameworks fit together better than their language suggests. The NIST AI Risk Management Framework organises AI risk work into govern, map, measure and manage functions<sup class="cite"><a href="#ref-4">4</a></sup>. ISO/IEC 42001 specifies a certifiable AI management system<sup class="cite"><a href="#ref-3">3</a></sup>. SOC 2 reports on controls against the trust services criteria for service organisations<sup class="cite"><a href="#ref-5">5</a></sup>. One control can satisfy all three when it is written once and mapped carefully, as discussed in <a href="https://asksumanta.com/insights/iso-42001-vs-nist-ai-rmf/">ISO 42001 vs the NIST AI RMF</a> and <a href="https://asksumanta.com/insights/soc2-for-ai-startups/">SOC 2 for AI startups</a>.</p>
-
-<h2>The hard part: a moving regulatory timeline</h2>
-<p>The EU AI Act applies different obligations at different times<sup class="cite"><a href="#ref-1">1</a></sup>. AI literacy duties already applied<sup class="cite"><a href="#ref-6">6</a></sup>, transparency obligations under Article 50 applied from 2 August 2026, and, as reported after the Digital Omnibus, stand-alone high-risk obligations moved to December 2027 with Annex I products following in August 2028<sup class="cite"><a href="#ref-2">2</a></sup>. Building for a single deadline would have meant rework every time it moved.</p>
-<ul>
-<li>Obligations were attached to inventory entries by role and use case, not to a calendar, so a date change updated a field, not a plan.</li>
-<li>Controls that are valuable regardless of deadlines, such as inventory, evaluation, logging and human oversight, were built first.</li>
-<li>High-risk-specific controls were designed early but switched on per product as classification and timelines firmed up.</li>
-<li>Each EU AI Act question was tracked as provider or deployer, because the obligations differ.</li>
-</ul>
-<div class="callout"><p>Build governance around capabilities, not deadlines. Inventories, evaluations and logs are useful under every regime; dates change, capabilities stay.</p></div>
-<p>The background is in <a href="https://asksumanta.com/insights/eu-ai-act-digital-omnibus-roadmap/">the Digital Omnibus roadmap</a>, <a href="https://asksumanta.com/insights/eu-ai-act-gpai-fine-tuning-provider/">when fine-tuning makes you a provider</a> and, for Gulf buyers, <a href="https://asksumanta.com/insights/uae-federal-authority-ai-data/">the UAE's Federal Authority for AI and Data</a>.</p>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Engineering</small><ol><li>Inventory and lineage</li><li class="hl">Evaluation and logging gates</li><li>Evidence automation</li></ol></div>
-<div class="dgm-lane"><small>Product</small><ol><li>Purpose and risk inputs</li><li>Human oversight design</li><li>User-facing transparency</li></ol></div>
-<div class="dgm-lane"><small>Legal and security</small><ol><li>Framework mapping</li><li class="hl">Policy and roles</li><li>Audit and certification</li></ol></div>
-</div>
-<figcaption>Each team owns the evidence it naturally produces; nobody owns "doing compliance" alone.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Inventory</b><ul><li>Every AI feature listed</li><li>Owners and purposes</li><li>Initial risk tiers</li></ul></div>
-<div><small>Phase 2</small><b>Control set</b><ul><li>Unified controls</li><li>Framework mappings</li><li>Short policies</li></ul></div>
-<div><small>Phase 3</small><b>Automate</b><ul><li>Eval and logging gates</li><li>Evidence store</li><li>Trust centre</li></ul></div>
-<div><small>Phase 4</small><b>Assure</b><ul><li>SOC 2 audit</li><li>ISO 42001 readiness</li><li>Quarterly regulatory review</li></ul></div>
-</div>
-<figcaption>Inventory first: it is impossible to govern AI systems nobody has listed.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>One control set, many mappings</td><td>A programme per framework</td><td>Less duplication; new rules become mapping updates</td></tr>
-<tr><td>Evidence from pipelines</td><td>Evidence gathered for each audit</td><td>Always current, cheaper, and more credible</td></tr>
-<tr><td>Proportionate risk tiers</td><td>Same process for every feature</td><td>Keeps low-risk delivery fast and attention on what matters</td></tr>
-<tr><td>Capabilities before deadlines</td><td>Plan around one regulatory date</td><td>Survives timeline changes without rework</td></tr>
-<tr><td>Public trust centre</td><td>Answer every questionnaire from scratch</td><td>Buyers self-serve the common answers</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: start with the inventory and let engineering pipelines produce the evidence. Differently: involve sales engineering from the start. They see every questionnaire, and their list of repeated questions is the fastest way to prioritise which controls and evidence to build first.</p>
-<p>If AI questionnaires are slowing your deals, my <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> work covers governance programmes like this, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/ai-governance-programme-eu-us-uae/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If your infrastructure code has become something people avoid touching, my <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> work covers estates like this, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/multi-cloud-terraform-estate/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

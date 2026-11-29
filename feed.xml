@@ -1,6 +1,85 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 28 Nov 2026 21:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Prompt, retrieve or fine-tune? A playbook for adapting a language model to your problem</title><link>https://asksumanta.com/insights/prompt-rag-or-fine-tune-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/prompt-rag-or-fine-tune-playbook/</guid><pubDate>Sat, 28 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>rag</category><category>architecture</category><description>Most teams reach for fine-tuning too early or RAG too late. A practical playbook for choosing between prompting, retrieval and fine-tuning, and combining them well.</description><content:encoded><![CDATA[<p><em>Every team building with language models hits the same fork: the base model is not quite right. Do you write better prompts, give it your documents through retrieval, or train it further on your data? Each fixes a different problem, costs differently and fails differently. Choosing by fashion rather than by the problem is how projects burn months. Here is how I decide.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 29 Nov 2026 15:50:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>When the shopper is an agent: building agent-initiated payments for a US payment processor</title><link>https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/</guid><pubDate>Sun, 29 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>agents</category><category>architecture</category><description>How a US payment processor handling over a million transactions a day can accept payments started by AI agents: agent identity, mandates, tokens, risk and disputes.</description><content:encoded><![CDATA[<p><em>A US payment processor serving mid-sized online merchants, handling over a million transactions a day, started seeing checkout traffic driven by AI agents. Its risk models read it as bots, its disputes process assumed a human clicked buy, and merchants were asking how to accept agent purchases safely. The goal was a proper agent channel: know which agent is acting for which customer, under what limits, and keep the evidence for when something goes wrong.</em></p><h2>The situation</h2>
+<p>A US payment processor served mid-sized online merchants, routing over a million card and wallet transactions a day through a payment orchestration layer, a risk engine and a disputes operation. Through the autumn, a growing share of checkouts came from AI agents acting for customers. The risk engine scored them as bots, so some were declined and others slipped through by imitating browsers. When a customer disputed an agent purchase, nobody could say what the agent had been authorised to do.</p>
+<p><strong>Why now.</strong> Agent shopping moved from demonstrations to production in November 2026: Walmart opened its Agent Gateway to Meta's Muse, with checkout inside the agent conversation, a card stored with the retailer and a spending cap set by the customer<sup class="cite"><a href="#ref-1">1</a></sup>. The card networks had already set direction, with Visa Intelligent Commerce and Mastercard Agent Pay built around tokenised credentials for verified agents<sup class="cite"><a href="#ref-2">2</a></sup>, and both continued building out frameworks for authenticated agents<sup class="cite"><a href="#ref-3">3</a></sup>. Merchants started asking their processor the obvious question: can we accept this safely?</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><strong>Agents identified, not guessed</strong>: a registered agent, acting for a known customer.</li>
+<li><strong>A mandate checked on every payment</strong>, independent of what the agent says.</li>
+<li><strong>No raw card numbers in agents' hands</strong>: tokens scoped to the agent and merchant.</li>
+<li><strong>Risk that understands agents</strong>: different signals, not just "bot or human".</li>
+<li><strong>Disputes resolvable</strong> with evidence of what was authorised and what happened.</li>
+<li><strong>No added latency</strong> on the existing human checkout path at over a million transactions a day.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Channels</small><div class="dgm-nodes"><span>Human checkout<em>unchanged</em></span><span class="hl">Merchant agent API<em>declared agent requests</em></span></div></div>
+<div class="dgm-tier"><small>Agent trust</small><div class="dgm-nodes"><span class="hl">Agent registry<em>verified agent providers</em></span><span class="hl">Mandate service<em>customer, agent, limits, expiry</em></span><span>Consent capture<em>customer step-up at setup</em></span></div></div>
+<div class="dgm-tier"><small>Payments</small><div class="dgm-nodes"><span>Orchestration<em>routing and retries</em></span><span>Network tokens<em>per agent and merchant</em></span><span>Risk engine<em>agent-specific signals</em></span></div></div>
+<div class="dgm-tier"><small>After the sale</small><div class="dgm-nodes"><span>Dispute evidence store<em>mandate and decision trail</em></span><span>Merchant controls<em>categories, limits, opt-in</em></span></div></div>
+<div class="dgm-tier"><small>Operations</small><div class="dgm-nodes"><span>Tracing with agent context<em>propagated end to end</em></span><span>Channel metrics<em>approval, fraud, disputes</em></span></div></div>
+</div>
+<figcaption>A separate agent lane through the same payment core: identity and mandate first, tokens instead of card numbers, evidence kept for disputes.</figcaption>
+</figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Set up</b><span>The customer authorises an agent once, with limits, through a step-up check</span></li>
+<li><b>Request</b><span>The agent calls the merchant agent API, declaring itself and the customer</span></li>
+<li class="hl"><b>Verify</b><span>Registry confirms the agent; mandate service checks limits, merchant and expiry</span></li>
+<li class="hl"><b>Pay</b><span>Orchestration charges a network token scoped to this agent and merchant</span></li>
+<li><b>Score</b><span>Risk uses agent signals: mandate fit, agent history, basket pattern</span></li>
+<li><b>Record</b><span>Agent, mandate version and decision are stored with the transaction</span></li>
+</ol>
+<figcaption>The mandate is checked by the processor, not trusted from the agent.</figcaption>
+</figure>
+
+<h2>The hard part: proving what the customer authorised</h2>
+<p>Disputes were the deciding problem. A customer who says "I did not buy this" and an agent provider who says "the customer asked for it" cannot both be checked without a record that neither controls. The processor became that record. Each mandate was versioned, every payment stored the mandate version it was checked against, and the decision trail travelled with the transaction into the disputes system.</p>
+<p>Keeping that trail intact across dozens of services was an engineering problem in its own right. The team carried agent and mandate identifiers alongside the trace context, so every span in a payment, from the merchant API to the network, could be tied back to the authorisation. OpenTelemetry's context propagation is the mechanism: trace context is passed between services in request headers, so spans in different services join one trace<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/us-payment-processor-agent-initiated-payments/context-propagation.webp" alt="Diagram of two requests passing from a frontend service to a product catalogue service, each carrying a traceparent header so spans in both services share the same trace ID" width="1200" height="622" loading="lazy"></div><figcaption>Context propagation: each request carries its trace context to the next service. The same path carried the agent and mandate identifiers. <span class="credit">Source: <a href="https://opentelemetry.io/docs/concepts/context-propagation/" target="_blank" rel="noopener">OpenTelemetry documentation</a> · CC BY 4.0</span></figcaption></figure>
+<div class="callout"><p>Never take an agent's word for its own permissions. The mandate lives with the processor, and the agent only ever presents a reference to it.</p></div>
+<p>The approach built on the processor's existing idempotency and orchestration patterns, described in <a href="https://asksumanta.com/case-studies/payments-platform-1m-transactions-a-day/">the payments platform case study</a> and <a href="https://asksumanta.com/insights/idempotent-payments-order-pipelines/">idempotent payment pipelines</a>; agent design followed <a href="https://asksumanta.com/insights/fca-agentic-ai-architecture-money-moving-agents/">how to design agents that move money</a> and <a href="https://asksumanta.com/insights/ai-agents-can-pay-agentic-commerce/">agentic commerce</a>.</p>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Product and partnerships</small><ol><li>Merchant interviews</li><li class="hl">Agent provider onboarding terms</li><li>Merchant opt-in controls</li></ol></div>
+<div class="dgm-lane"><small>Payments engineering</small><ol><li>Agent registry and mandates</li><li class="hl">Token scoping and orchestration</li><li>Context propagation</li></ol></div>
+<div class="dgm-lane"><small>Risk and disputes</small><ol><li>Agent signals in scoring</li><li>Evidence packs for disputes</li><li class="hl">Channel monitoring</li></ol></div>
+</div>
+<figcaption>Partnerships defined who could act, engineering built the lane, risk made it safe to grow.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>See</b><ul><li>Measure agent-driven traffic</li><li>Separate from bots</li><li>Dispute review</li></ul></div>
+<div><small>Phase 2</small><b>Identify</b><ul><li>Agent registry</li><li>Mandate service</li><li>Merchant agent API</li></ul></div>
+<div><small>Phase 3</small><b>Pay</b><ul><li>Scoped tokens</li><li>Agent risk signals</li><li>Pilot merchants</li></ul></div>
+<div><small>Phase 4</small><b>Resolve</b><ul><li>Dispute evidence</li><li>Merchant controls</li><li>Wider rollout</li></ul></div>
+</div>
+<figcaption>See the traffic, identify it, let it pay, then make disputes resolvable before scaling.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>A separate agent channel</td><td>Treat agents as bots and block</td><td>Declared agents are easier to secure than disguised ones</td></tr>
+<tr><td>Mandates held by the processor</td><td>Trust agent-asserted permissions</td><td>The party settling disputes must hold the record</td></tr>
+<tr><td>Tokens scoped per agent and merchant</td><td>Reuse the customer's card-on-file token</td><td>Limits blast radius if an agent is compromised</td></tr>
+<tr><td>Agent-specific risk signals</td><td>One risk model for all traffic</td><td>Agent baskets and timing look nothing like humans'</td></tr>
+<tr><td>Merchant opt-in by category</td><td>All merchants on by default</td><td>Some merchants' goods are poor fits for agents</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: start from disputes and work backwards; designing the evidence first made every other choice clearer. Differently: agree data-sharing terms with agent providers before building the registry. Several wanted to send far more customer data than the processor needed, and narrowing that late cost time. For merchants weighing their own options, see the <a href="https://asksumanta.com/case-studies/agent-ready-travel-marketplace-sea/">agent-ready marketplace case study</a>.</p>
+<p>If you run payments in the United States, my <a href="https://asksumanta.com/fractional-cto-united-states/">work with US companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/us-payment-processor-agent-initiated-payments/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Prompt, retrieve or fine-tune? A playbook for adapting a language model to your problem</title><link>https://asksumanta.com/insights/prompt-rag-or-fine-tune-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/prompt-rag-or-fine-tune-playbook/</guid><pubDate>Sat, 28 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>rag</category><category>architecture</category><description>Most teams reach for fine-tuning too early or RAG too late. A practical playbook for choosing between prompting, retrieval and fine-tuning, and combining them well.</description><content:encoded><![CDATA[<p><em>Every team building with language models hits the same fork: the base model is not quite right. Do you write better prompts, give it your documents through retrieval, or train it further on your data? Each fixes a different problem, costs differently and fails differently. Choosing by fashion rather than by the problem is how projects burn months. Here is how I decide.</em></p><section class="block">
 <h2>Start by naming the gap</h2>
 <p>"The model is not good enough" is not a diagnosis. Before choosing a technique, write down which of four gaps you actually have, because each points to a different fix.</p>
 <figure class="dgm">
@@ -3104,54 +3183,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: start with the inventory of roles trusting outside accounts. It found integrations for services the firm had stopped using years earlier, still active. Differently: involve procurement from the start, so new suppliers are onboarded into the ledger rather than discovered later. Related: <a href="https://asksumanta.com/insights/tech-news-2026-11-10/">the 10 November tech news</a>, the <a href="https://asksumanta.com/case-studies/south-africa-fintech-machine-agent-identity/">machine and agent identity case study</a>, <a href="https://asksumanta.com/insights/securing-mcp-servers-checklist/">securing MCP servers</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If you cannot list every supplier that can reach your cloud, or cut one off quickly, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 10 November 2026: Claude Fable 5.2 and Mythos 5.2, N-able takes N-central offline, Qubole&#x27;s AWS access abused, Norway pauses data centre grid bookings and Meta&#x27;s Muse Ember</title><link>https://asksumanta.com/insights/tech-news-2026-11-10/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-10/</guid><pubDate>Tue, 10 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>security</category><category>platform</category><description>A CTO&#x27;s take: Anthropic ships Claude Fable 5.2 and Mythos 5.2, N-able pulls N-central offline, Qubole&#x27;s AWS trust abused, Norway pauses data centre grid bookings.</description><content:encoded><![CDATA[<p><em>Anthropic released new Claude models with a lower price for its general model. A remote management platform used by managed service providers went offline after a researcher published alleged zero-days, and attackers used a data platform&#x27;s trusted access into its customers&#x27; AWS accounts. Norway paused new grid reservations for data centres, and Meta launched a small, cheap model aimed at agent work.</em></p><p>Today's brief covers stories from 8 to 9 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Models</small><div class="dgm-nodes"><span class="hl">Claude Fable 5.2 and Mythos 5.2<em>faster, Fable cheaper</em></span><span>Meta Muse Ember<em>small and cheap</em></span></div></div>
-<div class="dgm-tier"><small>Third-party access</small><div class="dgm-nodes"><span class="hl">N-able N-central<em>offline after alleged zero-days</em></span><span>Qubole<em>trusted AWS roles abused</em></span></div></div>
-<div class="dgm-tier"><small>Capacity</small><div class="dgm-nodes"><span>Norway<em>data centre grid bookings paused</em></span></div></div>
-</div>
-<figcaption>Two of today's stories are about the access you give suppliers: tools that manage your machines and roles that reach into your cloud.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Anthropic releases Claude Fable 5.2 and Mythos 5.2</h2>
-<p>Anthropic released Claude Fable 5.2, available to all users and on major cloud platforms, and Claude Mythos 5.2, restricted to vetted organisations, on 9 November<sup class="cite"><a href="#ref-1">1</a></sup>. Anthropic says both produce output about 30% faster than their 5.1 predecessors, and Fable 5.2 is priced at $8 per million input tokens and $40 per million output tokens, down from $10 and $50<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> a price cut on a top model changes which tasks are worth routing to it. Re-run your evaluation sets on the new model, compare cost per completed task rather than per token, and only move traffic where results hold. If switching models needs code changes, fix that first; see <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a> and <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. N-able takes N-central offline after alleged zero-days are published</h2>
-<p>N-able took its hosted N-central remote monitoring and management environments offline in the Americas, Europe and Asia-Pacific on 9 November, after a researcher published proof-of-concept exploits for more than 30 alleged zero-day flaws; on-premises customers were told to take servers down until further notice<sup class="cite"><a href="#ref-3">3</a></sup>. N-able said it was developing a hotfix; details of affected versions had not been published at the time of reporting<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> remote management tools hold the keys to every machine they manage, which makes them some of the most valuable targets in any estate. If your managed service provider uses N-central, ask what they have done, how they will check for compromise and when they expect to restore service. More broadly, know which suppliers can run commands on your machines, and make sure you could cut that access quickly. See the <a href="https://asksumanta.com/case-studies/uk-msp-cyber-resilience-bill-readiness/">MSP cyber resilience case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. Attackers use Qubole's trusted access to reach customers' AWS accounts</h2>
-<p>Wiz reported that an attacker used credentials tied to Qubole's AWS account to assume integration roles that customers had created to trust Qubole, then collected secrets and downloaded data, between 14 and 26 October<sup class="cite"><a href="#ref-5">5</a></sup>. How the attacker obtained the credentials has not been disclosed, and the number of affected organisations is not known<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> every cross-account role you grant a vendor is a door into your cloud that the vendor's security protects. List the roles that trust outside accounts, remove ones for services you no longer use, narrow what each can read, and add conditions such as expected source networks where the vendor supports them. Keep secrets out of places integration roles can read. See the <a href="https://asksumanta.com/case-studies/south-africa-fintech-machine-agent-identity/">machine identity case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. Norway pauses new grid reservations for data centres</h2>
-<p>Norway's grid operator Statnett said on 9 November that it is temporarily halting new grid capacity reservations for data centres; projects with approved requirements can still connect and existing connections are unaffected, DCD reports<sup class="cite"><a href="#ref-6">6</a></sup>. The government is expected to introduce a licensing scheme that favours data centres serving critical needs<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> Nordic countries have been a default answer for cheap, clean power for compute. That is no longer a given. If your plans assume new capacity in Norway, confirm your provider's projects are already approved, and keep options in other regions. See <a href="https://asksumanta.com/insights/ai-capacity-crunch-cloud-planning/">planning around the AI capacity crunch</a> and the <a href="https://asksumanta.com/fractional-cto-europe/">Europe page</a>.</p>
-</section>
-
-<section class="block">
-<h2>5. Meta launches Muse Ember, a small model for agent tasks</h2>
-<p>Meta released Muse Ember, its smallest and cheapest model, aimed at repetitive agent tasks such as tool calls and document parsing, priced at $0.10 per million input tokens and $0.50 per million output tokens, The Next Web reports<sup class="cite"><a href="#ref-7">7</a></sup>. Meta's comparisons with competing small models come from its own tests<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
-<p><strong>CTO take:</strong> most agent workloads are many small, repetitive steps. Routing those to small models and saving large models for hard reasoning is where the biggest savings sit. Test small models on your own tasks before relying on vendor benchmarks.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Re-run evaluations on new model versions before switching traffic.</li>
-<li>Ask your managed service provider whether they use N-central and what they have done.</li>
-<li>List AWS roles that trust outside accounts and remove or narrow them.</li>
-<li>Check where your future compute capacity is planned and whether it is approved.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-10/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you cannot list every supplier that can reach your cloud, or cut one off quickly, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
