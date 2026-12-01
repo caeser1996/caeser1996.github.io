@@ -1,6 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Tue, 01 Dec 2026 15:50:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Describe it honestly, serve it safely: preparing a German hospital group&#x27;s data for the European Health Data Space</title><link>https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/</guid><pubDate>Tue, 01 Dec 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>How a German hospital group can prepare for secondary use under the European Health Data Space: honest dataset descriptions, OMOP, quality evidence and secure access.</description><content:encoded><![CDATA[<p><em>A German hospital group held years of clinical data across several electronic health record systems and a research data warehouse. The European Health Data Space will make hospitals data holders for secondary use, with access decided by health data access bodies rather than one-off agreements. The goal was to know what data the group actually had, describe it accurately, standardise it and be ready to serve it through secure environments when permits arrive.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Tue, 01 Dec 2026 21:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Identifiers that survive change: what I have learned designing IDs for knowledge graphs</title><link>https://asksumanta.com/insights/knowledge-graph-identifiers-that-survive-change/</link><guid isPermaLink="true">https://asksumanta.com/insights/knowledge-graph-identifiers-that-survive-change/</guid><pubDate>Tue, 01 Dec 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>knowledge-graph</category><category>ontology</category><category>data</category><description>Many knowledge graph failures start with identifiers: reused codes, changing URIs, silent merges. Notes on designing IDs that survive renames, merges and new sources.</description><content:encoded><![CDATA[<p><em>When a knowledge graph goes wrong, the cause is rarely the query language or the database. It is usually identifiers: a code reused for something else, a URI that changed when a team renamed a product, two records silently merged into one. Identifiers are the part of a graph that everything else depends on, and the hardest to change later. These are the rules I now apply from day one.</em></p><section class="block">
+<h2>Why identifiers fail</h2>
+<p>Struggling graph projects very often have an identifier problem underneath. The patterns repeat: product codes used as identifiers, then reused by the business for new products; local diagnosis codes used across hospitals that turn out to mean different things in each; URIs built from department names that break when the organisation changes. In each case the graph's logic was fine. The thing it hung everything on was not stable.</p>
+<p>The advice is old. Tim Berners-Lee's note "Cool URIs don't change" argues that identifiers should be designed so they never need to change, which mostly means leaving out anything that might: names, organisational structure, technology<sup class="cite"><a href="#ref-2">2</a></sup>. The W3C's Data on the Web Best Practices make the same point for published data: use persistent URIs as identifiers and keep them stable across versions<sup class="cite"><a href="#ref-3">3</a></sup>. The hard part is applying it inside real systems with messy sources.</p>
+</section>
+
+<section class="block">
+<h2>A model worth copying</h2>
+<p>The OMOP Standardized Vocabularies, used in health research worldwide, handle this well, and the pattern transfers to any domain. Each concept has a numeric primary key that means nothing in itself, alongside the source vocabulary and the code in that vocabulary, a validity period and a reason if it became invalid<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/knowledge-graph-identifiers-that-survive-change/concept-record.webp" alt="Annotated concept record showing a numeric concept ID as primary key, an English name, domain, source vocabulary, concept class, standard flag, the code in the source vocabulary, a validity start and end date, and an invalid reason field" width="1200" height="652" loading="lazy"></div><figcaption>A concept record: a meaningless stable key, the source code kept as an attribute, and validity dates. Most of the rules below are visible here. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/StandardizedVocabularies.html" target="_blank" rel="noopener">The Book of OHDSI, Standardized Vocabularies</a> · CC0 1.0</span></figcaption></figure>
+<p>When a source code changes or is retired, the concept is not deleted. It gets an end date and a reason, and mapping relationships point from old concepts to their replacements<sup class="cite"><a href="#ref-1">1</a></sup>. Analyses written years ago still resolve, and anyone following an old identifier can see what happened to it.</p>
+</section>
+
+<section class="block">
+<h2>The rules I now apply</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Identity</small><div class="dgm-nodes"><span class="hl">Minted stable ID<em>meaningless, never reused</em></span></div></div>
+<div class="dgm-tier"><small>Cross-references</small><div class="dgm-nodes"><span>Source codes<em>system, code, validity</em></span><span>External IDs<em>other registries</em></span></div></div>
+<div class="dgm-tier"><small>Lifecycle</small><div class="dgm-nodes"><span class="hl">Status<em>active, deprecated, merged</em></span><span>Replaced by<em>pointer to successor</em></span></div></div>
+<div class="dgm-tier"><small>Provenance</small><div class="dgm-nodes"><span>Who and why<em>source, process, time</em></span></div></div>
+</div>
+<figcaption>Separate identity from everything that changes: codes, names, status and history each have their own place.</figcaption>
+</figure>
+<p><strong>1. Mint your own identifiers, and make them meaningless.</strong> No names, no source codes, no team or product structure inside the identifier. Anything meaningful will eventually change.</p>
+<p><strong>2. Keep every source code as an attribute with its system and dates.</strong> "Code 123 in system X, valid from this date" is a fact about an entity, not its identity. Two systems can share a code; one system can reuse a code.</p>
+<p><strong>3. Never delete or reuse an identifier.</strong> Deprecate it, record why and point to the replacement. A dangling reference is better than a silently wrong one.</p>
+<p><strong>4. Make merges explicit.</strong> When entity resolution decides two records are one, keep both identifiers, mark one as merged into the other and record the evidence. Merges are sometimes wrong, and you need to be able to split them.</p>
+<p><strong>5. Record provenance on identity decisions.</strong> Which process created, merged or retired an identifier, when and from what source. The W3C PROV ontology gives a standard vocabulary for entities, activities and agents if you need one<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<p><strong>6. Version the description, not the identifier.</strong> An entity's properties change; its identity should not. Publish versions of the data, keep the identifiers the same across them<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<table class="tbl">
+<thead><tr><th>Common shortcut</th><th>What goes wrong</th><th>Instead</th></tr></thead>
+<tbody>
+<tr><td>Source code as ID</td><td>Reuse and collisions across systems</td><td>Minted ID plus coded attributes</td></tr>
+<tr><td>Name in the URI</td><td>Renames break links</td><td>Opaque path, name as a label</td></tr>
+<tr><td>Delete on retirement</td><td>Old references break silently</td><td>Deprecate with a successor pointer</td></tr>
+<tr><td>Merge by overwrite</td><td>Wrong merges cannot be undone</td><td>Merge record with evidence</td></tr>
+<tr><td>New ID per version</td><td>Every consumer must remap</td><td>Stable ID, versioned data</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Identifier design is the cheapest decision to get right on day one and the most expensive to fix in year three. Spend the week.</p></div>
+</section>
+
+<section class="block">
+<h2>How to retrofit an existing graph</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Audit</b><span>Find where identifiers carry meaning, are reused or are derived from sources</span></li>
+<li><b>Mint</b><span>Assign stable identifiers to every entity, keeping old ones as aliases</span></li>
+<li class="hl"><b>Separate</b><span>Move source codes into attributes with system and dates</span></li>
+<li class="hl"><b>Redirect</b><span>Make old identifiers resolve to the new ones</span></li>
+<li><b>Lifecycle</b><span>Add status, successor and provenance to every identity change</span></li>
+<li><b>Guard</b><span>Validate new data so the old patterns cannot return</span></li>
+</ol>
+<figcaption>Retrofit without breaking consumers: mint, keep aliases, redirect, then enforce.</figcaption>
+</figure>
+<p>Validation rules are what stop the old habits creeping back; I use shape constraints for this, as described in <a href="https://asksumanta.com/insights/shacl-validation-knowledge-graphs/">SHACL validation</a>. Entity resolution, the usual source of merges, is covered in <a href="https://asksumanta.com/insights/entity-resolution-knowledge-graphs/">entity resolution for knowledge graphs</a>, and hierarchy handling in <a href="https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/">materialise or infer</a>.</p>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Identifiers look like plumbing, which is why they are delegated and then regretted. They are an architectural decision with a long tail: every system that integrates with the graph will copy them. Agree the rules early, write them down as part of the platform, and treat any request to "just use the code from the source system" as the design discussion it really is.</p>
+<p>If you are building a knowledge graph or semantic layer and want it to last, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/knowledge-graph-identifiers-that-survive-change/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Describe it honestly, serve it safely: preparing a German hospital group&#x27;s data for the European Health Data Space</title><link>https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/</guid><pubDate>Tue, 01 Dec 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>How a German hospital group can prepare for secondary use under the European Health Data Space: honest dataset descriptions, OMOP, quality evidence and secure access.</description><content:encoded><![CDATA[<p><em>A German hospital group held years of clinical data across several electronic health record systems and a research data warehouse. The European Health Data Space will make hospitals data holders for secondary use, with access decided by health data access bodies rather than one-off agreements. The goal was to know what data the group actually had, describe it accurately, standardise it and be ready to serve it through secure environments when permits arrive.</em></p><h2>The situation</h2>
 <p>A German hospital group ran several acute hospitals with different electronic health record systems, a laboratory system, an imaging archive and a research data warehouse built up over years of project funding. Researchers inside the group used it; external requests went through bespoke contracts, each one a small legal and technical project. Nobody could produce a complete list of the datasets the group held, let alone describe each one accurately.</p>
 <p>The European Health Data Space changes that model. Under the regulation, secondary use of health data for research, innovation and policy is governed through data permits issued by health data access bodies rather than direct agreements between data holders and users<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. Hospitals become data holders with obligations to describe their datasets and make them available through secure processing environments when permits are granted.</p>
 <p><strong>Why now.</strong> In September 2026, further EHDS implementing regulations were published in the Official Journal, including one specifying the information health data holders must provide to health data access bodies when describing their datasets<sup class="cite"><a href="#ref-2">2</a></sup>. The same update describes Germany's draft legislation placing a coordinating health data access body at BfArM<sup class="cite"><a href="#ref-2">2</a></sup>. With the obligations now taking concrete shape, the group's board asked what it would take to be ready rather than scrambling later.</p>
@@ -3105,87 +3168,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help teams deploy AI agents with clear scope, identity, logging and incident processes, and prepare for AI regulation across markets. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/australia-frontier-ai-rules-agents/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Ready for the new rules: preparing a Chilean omnichannel retailer for personal data protection law 21.719</title><link>https://asksumanta.com/case-studies/chile-retailer-data-protection-law-21719/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/chile-retailer-data-protection-law-21719/</guid><pubDate>Wed, 11 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>governance</category><category>data</category><category>platform</category><description>How a Chilean omnichannel retailer with a store card can prepare for Ley 21.719: a data map, consent, a rights workflow, breach response and personal data out of logs.</description><content:encoded><![CDATA[<p><em>A Chilean retailer sold in stores and online, ran a loyalty programme and offered its own store credit card. Personal data sat in dozens of systems built over two decades under an older, lighter law. With Ley 21.719 creating a new data protection agency and stronger rights from December 2026, the company needed to know what data it held and why, answer customers&#x27; requests reliably, and handle a breach quickly, without stopping the business.</em></p><h2>The situation</h2>
-<p>A Chilean retailer sold through stores, a website and an app. It ran a loyalty programme and offered its own store credit card, so alongside names and addresses it held purchase histories, credit decisions and payment behaviour. Over twenty years, teams had built and bought systems under Chile's older data protection law: point of sale, e-commerce, loyalty, card servicing, marketing tools, a data warehouse and a growing set of analytics and AI models. Personal data had been copied into most of them.</p>
-<p>Ley 21.719, published in December 2024, replaces that regime: it regulates how personal data is processed and protected and creates a new Personal Data Protection Agency to supervise compliance, handle complaints and impose sanctions<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Its main provisions take effect on 1 December 2026<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-<p><strong>Why now.</strong> With the effective date weeks away, the company had no single view of its personal data. A bill to postpone the date by a year was reported to be in the Senate, but not enacted<sup class="cite"><a href="#ref-3">3</a></sup>. The board decided to plan for December 2026: the work would be needed either way, and much of it reduced breach risk on its own merits.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>Known</strong>: where personal data lives, why it is processed and who owns each system.</li>
-<li><strong>Lawful</strong>: a legal basis recorded for each purpose, with consent where needed.</li>
-<li><strong>Answerable</strong>: customer requests to access, correct, delete or move their data handled reliably across systems.</li>
-<li><strong>Minimised</strong>: data kept only as long as needed, and kept out of places it does not belong, such as logs.</li>
-<li><strong>Ready for incidents</strong>: a fast way to decide who must be told about a breach, and how.</li>
-<li><strong>Business as usual</strong>: stores, card servicing and marketing keep running throughout.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Channels</small><div class="dgm-nodes"><span>Stores<em>point of sale</em></span><span>Web and app</span><span>Contact centre</span></div></div>
-<div class="dgm-tier"><small>Customer controls</small><div class="dgm-nodes"><span class="hl">Consent and preferences<em>one source of truth</em></span><span class="hl">Rights requests<em>one tracked workflow</em></span></div></div>
-<div class="dgm-tier"><small>Knowledge</small><div class="dgm-nodes"><span>Data catalogue<em>personal data tagged</em></span><span>Purposes and legal bases</span><span>Processor register</span></div></div>
-<div class="dgm-tier"><small>Systems</small><div class="dgm-nodes"><span>Loyalty</span><span>Card servicing</span><span>E-commerce</span><span>Warehouse and models</span></div></div>
-<div class="dgm-tier"><small>Hygiene</small><div class="dgm-nodes"><span>Retention jobs<em>delete on schedule</em></span><span>Telemetry redaction<em>no personal data in logs</em></span><span>Breach runbooks</span></div></div>
-</div>
-<figcaption>Customers interact with two services, consent and rights; the catalogue tells those services where to act.</figcaption>
-</figure>
-<p>The data catalogue was the backbone. Each system, table and data feed was tagged with the personal data it held, the purposes it served, the legal basis for each purpose and an owner. The rights workflow and retention jobs read from the catalogue, so adding a new system meant registering it once rather than updating every process.</p>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Request</b><span>A customer asks to see, correct or delete their data, in store or online</span></li>
-<li><b>Verify</b><span>Identity is confirmed in proportion to the request's risk</span></li>
-<li class="hl"><b>Locate</b><span>The catalogue lists every system holding that customer's data</span></li>
-<li><b>Act</b><span>Each system's owner fulfils its part; automated where possible</span></li>
-<li class="hl"><b>Check</b><span>Exceptions, such as credit records that must be kept, are recorded with reasons</span></li>
-<li><b>Respond</b><span>The customer receives one answer; the case is kept as evidence</span></li>
-</ol>
-<figcaption>One request, many systems, one tracked answer.</figcaption>
-</figure>
-
-<h2>The hard part: deletion, credit records and logs</h2>
-<p><strong>Deleting without breaking the business.</strong> A deletion request cannot simply remove every trace of a customer: card accounts, credit decisions and tax records have their own retention duties. The workflow therefore decided per system and per purpose: marketing profiles and loyalty preferences were deleted, credit records were kept for their required period and flagged so they were no longer used for marketing, and the customer was told which data was kept and why.</p>
-<p><strong>Personal data in telemetry.</strong> The inventory found customer identifiers, emails and sometimes card fragments in application logs and traces, copied into monitoring tools and kept far longer than the source data. Fixing every application would take years, so personal data was removed centrally: logs and traces flowed through an OpenTelemetry Collector pipeline, where processors masked or dropped sensitive fields before export<sup class="cite"><a href="#ref-5">5</a></sup>. Application teams then fixed the worst sources at their own pace.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/chile-retailer-data-protection-law-21719/collector-pipeline.webp" alt="OpenTelemetry Collector pipeline view: a filelog receiver and otlpjson connector feeding a logs pipeline with otlp and otlpjson receivers, resourcedetection and batch processors, and otlphttp and debug exporters" width="1600" height="464" loading="lazy"></div><figcaption>A collector pipeline with a processing stage between receivers and exporters: the place where personal data can be masked before telemetry leaves. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2024/collecting-otel-compliant-java-logs-from-files/" target="_blank" rel="noopener">OpenTelemetry blog, Cyrille Le Clerc and Gregor Zeitlinger</a> · CC BY 4.0</span></figcaption></figure>
-<p><strong>Breach decisions under uncertainty.</strong> Commentators differ on exactly how the law's breach notification timing will be applied<sup class="cite"><a href="#ref-4">4</a></sup>, so the company designed for speed rather than a deadline: a runbook that uses the catalogue to identify affected data types within hours, including whether credit or other sensitive data is involved, and pre-drafted notices for the Agency and for customers.</p>
-<div class="callout"><p>Most of the work for a new data protection law is not legal. It is knowing where your data is, and being able to act on it everywhere at once.</p></div>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Data and platform</small><ol><li>Catalogue and tagging</li><li class="hl">Rights workflow</li><li>Telemetry redaction</li></ol></div>
-<div class="dgm-lane"><small>System owners</small><ol><li>Confirm data and purposes</li><li class="hl">Automate their part</li><li>Retention jobs</li></ol></div>
-<div class="dgm-lane"><small>Legal and privacy</small><ol><li>Legal bases per purpose</li><li>Processor contracts</li><li class="hl">Breach runbooks</li></ol></div>
-<div class="dgm-lane"><small>Customer service</small><ol><li>Request intake in store and online</li><li>Identity checks</li><li class="hl">Clear answers</li></ol></div>
-</div>
-<figcaption>Engineering built the plumbing; system owners and legal decided what it should do.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Map</b><ul><li>Inventory systems</li><li>Tag personal data</li><li>Assign owners</li></ul></div>
-<div><small>Phase 2</small><b>Control</b><ul><li>Consent service</li><li>Rights workflow</li><li>Identity checks</li></ul></div>
-<div><small>Phase 3</small><b>Minimise</b><ul><li>Retention jobs</li><li>Telemetry redaction</li><li>Processor review</li></ul></div>
-<div><small>Phase 4</small><b>Rehearse</b><ul><li>Breach tabletop</li><li>Rights request drills</li><li>Agency-ready evidence</li></ul></div>
-</div>
-<figcaption>Map first; every later phase depends on knowing where the data is.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Plan for December 2026</td><td>Wait for the postponement bill</td><td>The work is needed either way and reduces risk now</td></tr>
-<tr><td>Catalogue as the backbone</td><td>Spreadsheets per department</td><td>Workflows and retention read from one source</td></tr>
-<tr><td>One rights workflow</td><td>Each system handles its own requests</td><td>Customers get one answer; evidence in one place</td></tr>
-<tr><td>Deletion per purpose with recorded exceptions</td><td>Delete everything or nothing</td><td>Respects rights and legal retention duties</td></tr>
-<tr><td>Central telemetry redaction</td><td>Fix every application first</td><td>Immediate reduction in exposure while teams catch up</td></tr>
-<tr><td>Design breach response for speed</td><td>Design to a specific deadline</td><td>Holds whatever interpretation prevails</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: tag personal data in a catalogue that workflows actually use, rather than a register nobody reads. Differently: include analytics and AI models in the first inventory; training datasets copied from production were the last place anyone looked, and the hardest to clean. Related: <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contracts</a>, <a href="https://asksumanta.com/case-studies/india-dpdp-consent-platform-lending/">a consent platform for lending in India</a>, <a href="https://asksumanta.com/case-studies/brazil-credit-ai-lgpd-explainability/">credit AI under Brazil's LGPD</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If a new data protection law is coming and you cannot yet say where your personal data lives, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/chile-retailer-data-protection-law-21719/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/australia-frontier-ai-rules-agents/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

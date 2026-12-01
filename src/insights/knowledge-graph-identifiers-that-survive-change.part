@@ -1,0 +1,65 @@
+<!--{"title": "Identifiers that survive change: a knowledge graph field note", "description": "Many knowledge graph failures start with identifiers: reused codes, changing URIs, silent merges. Notes on designing IDs that survive renames, merges and new sources.", "h1": "Identifiers that survive change: what I have learned designing IDs for knowledge graphs", "kicker": "Knowledge graphs · Field note", "lede": "When a knowledge graph goes wrong, the cause is rarely the query language or the database. It is usually identifiers: a code reused for something else, a URI that changed when a team renamed a product, two records silently merged into one. Identifiers are the part of a graph that everything else depends on, and the hardest to change later. These are the rules I now apply from day one.", "date": "2026-12-01", "datetime": "2026-12-01T21:20:00+04:00", "readtime": "8 min read", "format": "field-note", "tags": ["knowledge-graph", "ontology", "data"], "keywords": ["knowledge graph identifiers", "persistent URIs", "surrogate keys", "entity identity", "identifier versioning", "deprecated entities", "OMOP concept_id", "Cool URIs", "provenance PROV-O", "ontology engineering"], "faq": [["Should a knowledge graph use source system codes as identifiers?", "Keep them, but not as the primary identity. Source codes change, get reused and collide across systems. Mint your own stable identifier and record each source code as an attribute with its system and validity period."], ["What should happen to an identifier when an entity is merged or retired?", "Never delete or reuse it. Mark it as deprecated with a reason and a pointer to its replacement, so old references keep resolving and anyone following them can see what happened."], ["Do identifiers need to be URIs?", "Not necessarily inside a database, but if the graph is shared or published, stable HTTP URIs that resolve to a description are a strong default, provided their structure does not encode things that change, such as team or product names."]], "related": ["/ai-architect/", "/fractional-cto/", "/regions/"], "citations": [{"title": "The Book of OHDSI: Standardized Vocabularies", "url": "https://ohdsi.github.io/TheBookOfOhdsi/StandardizedVocabularies.html", "publisher": "OHDSI"}, {"title": "Cool URIs don't change", "url": "https://www.w3.org/Provider/Style/URI", "publisher": "W3C (Tim Berners-Lee)", "date": "1998"}, {"title": "Data on the Web Best Practices", "url": "https://www.w3.org/TR/dwbp/", "publisher": "W3C", "date": "2017"}, {"title": "PROV-O: The PROV Ontology", "url": "https://www.w3.org/TR/prov-o/", "publisher": "W3C", "date": "2013"}]}-->
+<section class="block">
+<h2>Why identifiers fail</h2>
+<p>Struggling graph projects very often have an identifier problem underneath. The patterns repeat: product codes used as identifiers, then reused by the business for new products; local diagnosis codes used across hospitals that turn out to mean different things in each; URIs built from department names that break when the organisation changes. In each case the graph's logic was fine. The thing it hung everything on was not stable.</p>
+<p>The advice is old. Tim Berners-Lee's note "Cool URIs don't change" argues that identifiers should be designed so they never need to change, which mostly means leaving out anything that might: names, organisational structure, technology<sup class="cite"><a href="#ref-2">2</a></sup>. The W3C's Data on the Web Best Practices make the same point for published data: use persistent URIs as identifiers and keep them stable across versions<sup class="cite"><a href="#ref-3">3</a></sup>. The hard part is applying it inside real systems with messy sources.</p>
+</section>
+
+<section class="block">
+<h2>A model worth copying</h2>
+<p>The OMOP Standardized Vocabularies, used in health research worldwide, handle this well, and the pattern transfers to any domain. Each concept has a numeric primary key that means nothing in itself, alongside the source vocabulary and the code in that vocabulary, a validity period and a reason if it became invalid<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/knowledge-graph-identifiers-that-survive-change/concept-record.webp" alt="Annotated concept record showing a numeric concept ID as primary key, an English name, domain, source vocabulary, concept class, standard flag, the code in the source vocabulary, a validity start and end date, and an invalid reason field" width="1200" height="652" loading="lazy"></div><figcaption>A concept record: a meaningless stable key, the source code kept as an attribute, and validity dates. Most of the rules below are visible here. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/StandardizedVocabularies.html" target="_blank" rel="noopener">The Book of OHDSI, Standardized Vocabularies</a> · CC0 1.0</span></figcaption></figure>
+<p>When a source code changes or is retired, the concept is not deleted. It gets an end date and a reason, and mapping relationships point from old concepts to their replacements<sup class="cite"><a href="#ref-1">1</a></sup>. Analyses written years ago still resolve, and anyone following an old identifier can see what happened to it.</p>
+</section>
+
+<section class="block">
+<h2>The rules I now apply</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Identity</small><div class="dgm-nodes"><span class="hl">Minted stable ID<em>meaningless, never reused</em></span></div></div>
+<div class="dgm-tier"><small>Cross-references</small><div class="dgm-nodes"><span>Source codes<em>system, code, validity</em></span><span>External IDs<em>other registries</em></span></div></div>
+<div class="dgm-tier"><small>Lifecycle</small><div class="dgm-nodes"><span class="hl">Status<em>active, deprecated, merged</em></span><span>Replaced by<em>pointer to successor</em></span></div></div>
+<div class="dgm-tier"><small>Provenance</small><div class="dgm-nodes"><span>Who and why<em>source, process, time</em></span></div></div>
+</div>
+<figcaption>Separate identity from everything that changes: codes, names, status and history each have their own place.</figcaption>
+</figure>
+<p><strong>1. Mint your own identifiers, and make them meaningless.</strong> No names, no source codes, no team or product structure inside the identifier. Anything meaningful will eventually change.</p>
+<p><strong>2. Keep every source code as an attribute with its system and dates.</strong> "Code 123 in system X, valid from this date" is a fact about an entity, not its identity. Two systems can share a code; one system can reuse a code.</p>
+<p><strong>3. Never delete or reuse an identifier.</strong> Deprecate it, record why and point to the replacement. A dangling reference is better than a silently wrong one.</p>
+<p><strong>4. Make merges explicit.</strong> When entity resolution decides two records are one, keep both identifiers, mark one as merged into the other and record the evidence. Merges are sometimes wrong, and you need to be able to split them.</p>
+<p><strong>5. Record provenance on identity decisions.</strong> Which process created, merged or retired an identifier, when and from what source. The W3C PROV ontology gives a standard vocabulary for entities, activities and agents if you need one<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<p><strong>6. Version the description, not the identifier.</strong> An entity's properties change; its identity should not. Publish versions of the data, keep the identifiers the same across them<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<table class="tbl">
+<thead><tr><th>Common shortcut</th><th>What goes wrong</th><th>Instead</th></tr></thead>
+<tbody>
+<tr><td>Source code as ID</td><td>Reuse and collisions across systems</td><td>Minted ID plus coded attributes</td></tr>
+<tr><td>Name in the URI</td><td>Renames break links</td><td>Opaque path, name as a label</td></tr>
+<tr><td>Delete on retirement</td><td>Old references break silently</td><td>Deprecate with a successor pointer</td></tr>
+<tr><td>Merge by overwrite</td><td>Wrong merges cannot be undone</td><td>Merge record with evidence</td></tr>
+<tr><td>New ID per version</td><td>Every consumer must remap</td><td>Stable ID, versioned data</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Identifier design is the cheapest decision to get right on day one and the most expensive to fix in year three. Spend the week.</p></div>
+</section>
+
+<section class="block">
+<h2>How to retrofit an existing graph</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Audit</b><span>Find where identifiers carry meaning, are reused or are derived from sources</span></li>
+<li><b>Mint</b><span>Assign stable identifiers to every entity, keeping old ones as aliases</span></li>
+<li class="hl"><b>Separate</b><span>Move source codes into attributes with system and dates</span></li>
+<li class="hl"><b>Redirect</b><span>Make old identifiers resolve to the new ones</span></li>
+<li><b>Lifecycle</b><span>Add status, successor and provenance to every identity change</span></li>
+<li><b>Guard</b><span>Validate new data so the old patterns cannot return</span></li>
+</ol>
+<figcaption>Retrofit without breaking consumers: mint, keep aliases, redirect, then enforce.</figcaption>
+</figure>
+<p>Validation rules are what stop the old habits creeping back; I use shape constraints for this, as described in <a href="/insights/shacl-validation-knowledge-graphs/">SHACL validation</a>. Entity resolution, the usual source of merges, is covered in <a href="/insights/entity-resolution-knowledge-graphs/">entity resolution for knowledge graphs</a>, and hierarchy handling in <a href="/insights/materialise-or-infer-knowledge-graph-hierarchies/">materialise or infer</a>.</p>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Identifiers look like plumbing, which is why they are delegated and then regretted. They are an architectural decision with a long tail: every system that integrates with the graph will copy them. Agree the rules early, write them down as part of the platform, and treat any request to "just use the code from the source system" as the design discussion it really is.</p>
+<p>If you are building a knowledge graph or semantic layer and want it to last, I am a <a href="/fractional-cto/">fractional CTO</a> and <a href="/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
