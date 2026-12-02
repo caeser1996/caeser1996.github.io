@@ -1,0 +1,86 @@
+<!--{"title": "Kubernetes upgrades as routine: a playbook for small platform teams", "description": "Kubernetes ships a minor release roughly every four months and patches each for about 14 months. A playbook for turning upgrades from projects into a rhythm.", "h1": "Kubernetes upgrades as routine: a playbook for small platform teams", "kicker": "Cloud and platform · Playbook", "lede": "Most teams I meet treat a Kubernetes upgrade as a project: postponed until a support deadline or a vulnerability forces it, then run under pressure. The release cadence makes that a losing strategy. Upstream supports each minor version for roughly 14 months, and managed providers charge more to stay behind. The fix is to make upgrades a rhythm, with the work done before the upgrade window, not during it.", "date": "2026-12-02", "datetime": "2026-12-02T21:20:00+04:00", "readtime": "8 min read", "format": "playbook", "tags": ["kubernetes", "platform", "cloud"], "keywords": ["Kubernetes upgrade strategy", "Kubernetes version skew policy", "Kubernetes support period", "deprecated API migration", "PodDisruptionBudget node drain", "EKS extended support cost", "cluster upgrade playbook", "platform engineering", "Kubernetes release cadence", "fractional CTO"], "faq": [["How long is a Kubernetes minor version supported?", "Upstream, roughly 14 months for Kubernetes 1.19 and newer: about 12 months of standard support followed by a two-month maintenance mode for CVE fixes, dependency issues and critical bugs. Managed providers set their own windows and may offer paid extended support."], ["Can I skip Kubernetes minor versions when upgrading?", "Not for the control plane. The version skew policy requires API server instances to be within one minor version of each other, and the documented upgrade order moves one minor version at a time. Nodes have more slack: the kubelet may be up to three minor versions older than the API server."], ["What breaks most often in a Kubernetes upgrade?", "Manifests, Helm charts and clients still using API versions that the new release no longer serves, admission webhooks that cannot handle new resource versions, and workloads with no disruption budget or with budgets so tight that node drains stall."]], "related": ["/fractional-cto/", "/ai-architect/", "/regions/"], "citations": [{"title": "Releases", "url": "https://kubernetes.io/releases/", "publisher": "Kubernetes documentation"}, {"title": "Patch Releases", "url": "https://kubernetes.io/releases/patch-releases/", "publisher": "Kubernetes documentation"}, {"title": "Version Skew Policy", "url": "https://kubernetes.io/releases/version-skew-policy/", "publisher": "Kubernetes documentation"}, {"title": "Upgrade A Cluster", "url": "https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/", "publisher": "Kubernetes documentation"}, {"title": "Kubernetes Deprecation Policy", "url": "https://kubernetes.io/docs/reference/using-api/deprecation-policy/", "publisher": "Kubernetes documentation"}, {"title": "Deprecated API Migration Guide", "url": "https://kubernetes.io/docs/reference/using-api/deprecation-guide/", "publisher": "Kubernetes documentation"}, {"title": "Safely Drain a Node", "url": "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/", "publisher": "Kubernetes documentation"}, {"title": "Amazon EKS extended support for Kubernetes versions pricing", "url": "https://aws.amazon.com/blogs/containers/amazon-eks-extended-support-for-kubernetes-versions-pricing/", "publisher": "AWS Containers Blog", "date": "2024"}]}-->
+<section class="block">
+<h2>Why upgrades keep becoming projects</h2>
+<p>The Kubernetes project maintains release branches for the three most recent minor releases, and versions from 1.19 onwards get roughly a year of patch support<sup class="cite"><a href="#ref-1">1</a></sup>. In detail, the support period is about 14 months: twelve months of standard support, then two months of maintenance mode in which only CVE fixes, dependency issues and critical bugs are patched, after which the branch is end of life<sup class="cite"><a href="#ref-2">2</a></sup>. Patch releases normally arrive monthly<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>New minor versions arrive on a cycle of about four months, so a cluster that is not upgraded falls out of support within roughly a year. Managed services soften this, at a price: when AWS introduced extended support for EKS, a cluster on an extended-support version cost $0.60 per cluster-hour against $0.10 in standard support<sup class="cite"><a href="#ref-8">8</a></sup>. Check your provider's current terms, but the pattern holds: staying behind is a choice you pay for, in money or in risk.</p>
+<p>The real cost, though, is the project mode itself. Each skipped upgrade adds removed APIs, changed defaults and stale add-ons to the next one, so the next upgrade gets bigger and more frightening, and so it gets postponed again.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/kubernetes-upgrades-routine-playbook/release-cycle.webp" alt="Kubernetes release cycle chart: feature freeze around week 4, release branch around week 11, code freeze around week 12, end of code freeze around week 15 and release around week 16, about a four-month cycle" width="1280" height="895" loading="lazy"></div><figcaption>The upstream release cycle: a new minor version roughly every four months. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/releases/release-cycle.jpg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>The rules you cannot negotiate with</h2>
+<p>The version skew policy sets the constraints every plan has to fit<sup class="cite"><a href="#ref-3">3</a></sup>:</p>
+<ul>
+<li><strong>The control plane moves one minor version at a time.</strong> In a highly available cluster the newest and oldest API servers must be within one minor version, and the documented upgrade order goes from one minor version to the next.</li>
+<li><strong>Nodes have slack.</strong> The kubelet must never be newer than the API server but may be up to three minor versions older, so node pools do not have to move in lockstep with the control plane.</li>
+<li><strong>Controllers follow the API server.</strong> The controller manager, scheduler and cloud controller manager must not be newer than the API servers they talk to.</li>
+<li><strong>Clients stay close.</strong> kubectl is supported within one minor version of the API server, which matters for CI runners and operators' laptops.</li>
+</ul>
+<p>The same page recommends being on the latest patch of your current minor version before upgrading, and moving to the latest patch of the target<sup class="cite"><a href="#ref-3">3</a></sup>. The upstream upgrade guide orders the work as control plane, then nodes, then clients, then manifests adjusted for API changes<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Patch first</b><span>Latest patch of the current minor version</span></li>
+<li class="hl"><b>Clear removals</b><span>No manifests, charts or clients on APIs the target stops serving</span></li>
+<li><b>Control plane</b><span>One minor version; webhooks ready for new resource versions</span></li>
+<li><b>Add-ons</b><span>CNI, CSI, ingress, autoscaler and operators at versions tested for the target</span></li>
+<li class="hl"><b>Nodes</b><span>Replace or drain pool by pool, within disruption budgets</span></li>
+<li><b>Clients</b><span>kubectl and CI tooling within one minor version</span></li>
+</ol>
+<figcaption>The upgrade sequence, following the upstream skew policy and upgrade guide. The highlighted steps are where most failed upgrades fail.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Do the work before the window</h2>
+<p>The biggest single cause of upgrade pain is API removal. Under the deprecation policy, GA API versions are not removed within a major version, but beta versions are deprecated within nine months or three minor releases of introduction and stop being served nine months or three minor releases after deprecation, whichever is longer<sup class="cite"><a href="#ref-5">5</a></sup>. The project publishes a migration guide listing which API versions each release stops serving and what replaces them<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
+<p>That makes removals predictable, so treat them as continuous work rather than upgrade work:</p>
+<ul>
+<li>Check rendered manifests and Helm charts in CI against the migration guide for the next two minor releases, and fail the build when something targets an API version that is going away.</li>
+<li>Watch the API server's deprecated API metrics and audit logs in production; clients you forgot about, such as old operators and scripts, show up there and not in your repositories.</li>
+<li>Keep an add-on inventory with owners and the Kubernetes versions each add-on version supports. Add-ons, not the core, are usually the long pole.</li>
+<li>Check admission webhooks. The skew policy calls out that webhooks must handle new resource versions and fields before the API server is upgraded<sup class="cite"><a href="#ref-3">3</a></sup>.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>Make nodes boring to replace</h2>
+<p>Node upgrades are where users notice. Draining a node evicts its pods so their containers terminate gracefully, respecting the PodDisruptionBudgets you have set; the documentation recommends the <code>AlwaysAllow</code> unhealthy pod eviction policy so misbehaving pods do not block a drain<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/kubernetes-upgrades-routine-playbook/kubectl-drain.webp" alt="Sequence diagram of kubectl drain: cordon the node to mark it unschedulable, get all pods on the node, filter mirror pods and DaemonSet-managed pods, then remove pods one API call per pod, which the API server passes to the kubelet" width="1280" height="1050" loading="lazy"></div><figcaption>What a drain does: cordon, list pods, skip mirror and DaemonSet pods, then remove the rest one by one. In current versions removals go through the Eviction API, which is what makes disruption budgets apply. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/docs/kubectl_drain.svg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0, broken image placeholder removed</span></figcaption></figure>
+<p>The practical rules I use:</p>
+<ul>
+<li><strong>Every production workload with more than one replica has a disruption budget</strong>, and none has a budget that allows zero disruptions; that blocks drains indefinitely.</li>
+<li><strong>Prefer replacing nodes to upgrading them in place.</strong> Roll a new pool or new node images and drain the old ones; rollback is then a matter of not deleting the old pool yet.</li>
+<li><strong>Single-replica stateful workloads get a named owner and a maintenance plan</strong>, because a drain will take them down however carefully it is done.</li>
+<li><strong>Use the node slack deliberately.</strong> Because kubelets may trail the API server, you can keep node pools on a slower rhythm, but write down the furthest they may fall behind so you never hit the skew limit by accident.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>A rhythm that fits a small team</h2>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Continuous</small><b>Stay clean</b><ul><li>Monthly patch upgrades</li><li>CI checks for removed APIs</li><li>Add-on inventory kept current</li></ul></div>
+<div><small>New minor release</small><b>Rehearse</b><ul><li>Read release notes and the migration guide</li><li>Upgrade a non-production cluster</li><li>Fix what breaks there</li></ul></div>
+<div><small>Weeks later</small><b>Promote</b><ul><li>Control plane, add-ons, then nodes</li><li>One environment at a time</li><li>Record issues for the next run</li></ul></div>
+</div>
+<figcaption>Upgrades as a cycle that repeats with each minor release, rather than a project triggered by a deadline.</figcaption>
+</figure>
+<p>For a team of two or three platform engineers, I recommend a simple policy: run no more than one minor version behind the newest version your provider supports, and never let any cluster enter paid or extended support without a dated plan to leave it. Rehearse each upgrade on a non-production cluster that carries the same add-ons and representative workloads, and promote environment by environment. When each run is small, it becomes a day of work, not a quarter.</p>
+<p>Two things make the rhythm stick. First, write a runbook and improve it after every run, so the second person can do the next upgrade. Second, report version currency alongside your other platform measures, so leadership sees drift before it becomes a deadline; see <a href="/insights/engineering-metrics-for-boards/">engineering metrics for boards</a> and <a href="/insights/platform-engineering-maturity/">platform engineering maturity</a>.</p>
+</section>
+
+<section class="block">
+<h2>Checklist</h2>
+<ul>
+<li>Every cluster's minor version, its end of support date and the date you will leave it, in one place.</li>
+<li>CI fails on manifests or charts that use API versions the next two releases stop serving.</li>
+<li>Deprecated API usage in production is monitored and each caller has an owner.</li>
+<li>Add-ons listed with owners and supported Kubernetes versions.</li>
+<li>Admission webhooks tested against the target version before the control plane moves.</li>
+<li>Disruption budgets on every multi-replica workload, none allowing zero disruptions.</li>
+<li>Node pools replaced rather than patched in place, with the old pool kept until the new one is healthy.</li>
+<li>A runbook updated after every upgrade.</li>
+</ul>
+<p>If your clusters are already behind, the way out is the same rhythm run faster: one minor version at a time, each rehearsed. Related reading: <a href="/insights/ingress-nginx-to-gateway-api/">moving from ingress-nginx to Gateway API</a>, <a href="/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler or Karpenter</a> and <a href="/insights/kubernetes-admission-policies-cel/">admission policies with CEL</a>.</p>
+<p>I am a <a href="/fractional-cto/">fractional CTO</a> and <a href="/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If your platform team is stuck in upgrade projects, <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>

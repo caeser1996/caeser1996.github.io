@@ -1,6 +1,90 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Wed, 02 Dec 2026 08:55:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 2 December 2026: AWS Ergo and Greenlight, React2Keys, Nvidia in Israel, EU AI Act marking and Marvell</title><link>https://asksumanta.com/insights/tech-news-2026-12-02/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-02/</guid><pubDate>Wed, 02 Dec 2026 08:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>agents</category><category>regulation</category><description>A CTO&#x27;s take: AWS releases the open-weight Ergo model and previews Greenlight rules for agents, React2Keys hits unpatched Next.js, Nvidia plans Israeli AI factories.</description><content:encoded><![CDATA[<p><em>AWS used re:Invent to release Ergo, an open-weight model for coding and agentic work, and to preview Greenlight, an automated reasoning service that turns written policies into deterministic rules for agents. Researchers tied a large credential theft campaign to unpatched Next.js servers, Nvidia and four partners announced Israeli AI factories with more than 200,000 GPUs, and the EU AI Act&#x27;s grace period for marking older generative AI output ends today.</em></p><p>This brief covers stories from 27 November to 1 December.</p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Wed, 02 Dec 2026 21:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Kubernetes upgrades as routine: a playbook for small platform teams</title><link>https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/</guid><pubDate>Wed, 02 Dec 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>cloud</category><description>Kubernetes ships a minor release roughly every four months and patches each for about 14 months. A playbook for turning upgrades from projects into a rhythm.</description><content:encoded><![CDATA[<p><em>Most teams I meet treat a Kubernetes upgrade as a project: postponed until a support deadline or a vulnerability forces it, then run under pressure. The release cadence makes that a losing strategy. Upstream supports each minor version for roughly 14 months, and managed providers charge more to stay behind. The fix is to make upgrades a rhythm, with the work done before the upgrade window, not during it.</em></p><section class="block">
+<h2>Why upgrades keep becoming projects</h2>
+<p>The Kubernetes project maintains release branches for the three most recent minor releases, and versions from 1.19 onwards get roughly a year of patch support<sup class="cite"><a href="#ref-1">1</a></sup>. In detail, the support period is about 14 months: twelve months of standard support, then two months of maintenance mode in which only CVE fixes, dependency issues and critical bugs are patched, after which the branch is end of life<sup class="cite"><a href="#ref-2">2</a></sup>. Patch releases normally arrive monthly<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>New minor versions arrive on a cycle of about four months, so a cluster that is not upgraded falls out of support within roughly a year. Managed services soften this, at a price: when AWS introduced extended support for EKS, a cluster on an extended-support version cost $0.60 per cluster-hour against $0.10 in standard support<sup class="cite"><a href="#ref-8">8</a></sup>. Check your provider's current terms, but the pattern holds: staying behind is a choice you pay for, in money or in risk.</p>
+<p>The real cost, though, is the project mode itself. Each skipped upgrade adds removed APIs, changed defaults and stale add-ons to the next one, so the next upgrade gets bigger and more frightening, and so it gets postponed again.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kubernetes-upgrades-routine-playbook/release-cycle.webp" alt="Kubernetes release cycle chart: feature freeze around week 4, release branch around week 11, code freeze around week 12, end of code freeze around week 15 and release around week 16, about a four-month cycle" width="1280" height="895" loading="lazy"></div><figcaption>The upstream release cycle: a new minor version roughly every four months. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/releases/release-cycle.jpg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>The rules you cannot negotiate with</h2>
+<p>The version skew policy sets the constraints every plan has to fit<sup class="cite"><a href="#ref-3">3</a></sup>:</p>
+<ul>
+<li><strong>The control plane moves one minor version at a time.</strong> In a highly available cluster the newest and oldest API servers must be within one minor version, and the documented upgrade order goes from one minor version to the next.</li>
+<li><strong>Nodes have slack.</strong> The kubelet must never be newer than the API server but may be up to three minor versions older, so node pools do not have to move in lockstep with the control plane.</li>
+<li><strong>Controllers follow the API server.</strong> The controller manager, scheduler and cloud controller manager must not be newer than the API servers they talk to.</li>
+<li><strong>Clients stay close.</strong> kubectl is supported within one minor version of the API server, which matters for CI runners and operators' laptops.</li>
+</ul>
+<p>The same page recommends being on the latest patch of your current minor version before upgrading, and moving to the latest patch of the target<sup class="cite"><a href="#ref-3">3</a></sup>. The upstream upgrade guide orders the work as control plane, then nodes, then clients, then manifests adjusted for API changes<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Patch first</b><span>Latest patch of the current minor version</span></li>
+<li class="hl"><b>Clear removals</b><span>No manifests, charts or clients on APIs the target stops serving</span></li>
+<li><b>Control plane</b><span>One minor version; webhooks ready for new resource versions</span></li>
+<li><b>Add-ons</b><span>CNI, CSI, ingress, autoscaler and operators at versions tested for the target</span></li>
+<li class="hl"><b>Nodes</b><span>Replace or drain pool by pool, within disruption budgets</span></li>
+<li><b>Clients</b><span>kubectl and CI tooling within one minor version</span></li>
+</ol>
+<figcaption>The upgrade sequence, following the upstream skew policy and upgrade guide. The highlighted steps are where most failed upgrades fail.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Do the work before the window</h2>
+<p>The biggest single cause of upgrade pain is API removal. Under the deprecation policy, GA API versions are not removed within a major version, but beta versions are deprecated within nine months or three minor releases of introduction and stop being served nine months or three minor releases after deprecation, whichever is longer<sup class="cite"><a href="#ref-5">5</a></sup>. The project publishes a migration guide listing which API versions each release stops serving and what replaces them<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
+<p>That makes removals predictable, so treat them as continuous work rather than upgrade work:</p>
+<ul>
+<li>Check rendered manifests and Helm charts in CI against the migration guide for the next two minor releases, and fail the build when something targets an API version that is going away.</li>
+<li>Watch the API server's deprecated API metrics and audit logs in production; clients you forgot about, such as old operators and scripts, show up there and not in your repositories.</li>
+<li>Keep an add-on inventory with owners and the Kubernetes versions each add-on version supports. Add-ons, not the core, are usually the long pole.</li>
+<li>Check admission webhooks. The skew policy calls out that webhooks must handle new resource versions and fields before the API server is upgraded<sup class="cite"><a href="#ref-3">3</a></sup>.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>Make nodes boring to replace</h2>
+<p>Node upgrades are where users notice. Draining a node evicts its pods so their containers terminate gracefully, respecting the PodDisruptionBudgets you have set; the documentation recommends the <code>AlwaysAllow</code> unhealthy pod eviction policy so misbehaving pods do not block a drain<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kubernetes-upgrades-routine-playbook/kubectl-drain.webp" alt="Sequence diagram of kubectl drain: cordon the node to mark it unschedulable, get all pods on the node, filter mirror pods and DaemonSet-managed pods, then remove pods one API call per pod, which the API server passes to the kubelet" width="1280" height="1050" loading="lazy"></div><figcaption>What a drain does: cordon, list pods, skip mirror and DaemonSet pods, then remove the rest one by one. In current versions removals go through the Eviction API, which is what makes disruption budgets apply. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/docs/kubectl_drain.svg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0, broken image placeholder removed</span></figcaption></figure>
+<p>The practical rules I use:</p>
+<ul>
+<li><strong>Every production workload with more than one replica has a disruption budget</strong>, and none has a budget that allows zero disruptions; that blocks drains indefinitely.</li>
+<li><strong>Prefer replacing nodes to upgrading them in place.</strong> Roll a new pool or new node images and drain the old ones; rollback is then a matter of not deleting the old pool yet.</li>
+<li><strong>Single-replica stateful workloads get a named owner and a maintenance plan</strong>, because a drain will take them down however carefully it is done.</li>
+<li><strong>Use the node slack deliberately.</strong> Because kubelets may trail the API server, you can keep node pools on a slower rhythm, but write down the furthest they may fall behind so you never hit the skew limit by accident.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>A rhythm that fits a small team</h2>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Continuous</small><b>Stay clean</b><ul><li>Monthly patch upgrades</li><li>CI checks for removed APIs</li><li>Add-on inventory kept current</li></ul></div>
+<div><small>New minor release</small><b>Rehearse</b><ul><li>Read release notes and the migration guide</li><li>Upgrade a non-production cluster</li><li>Fix what breaks there</li></ul></div>
+<div><small>Weeks later</small><b>Promote</b><ul><li>Control plane, add-ons, then nodes</li><li>One environment at a time</li><li>Record issues for the next run</li></ul></div>
+</div>
+<figcaption>Upgrades as a cycle that repeats with each minor release, rather than a project triggered by a deadline.</figcaption>
+</figure>
+<p>For a team of two or three platform engineers, I recommend a simple policy: run no more than one minor version behind the newest version your provider supports, and never let any cluster enter paid or extended support without a dated plan to leave it. Rehearse each upgrade on a non-production cluster that carries the same add-ons and representative workloads, and promote environment by environment. When each run is small, it becomes a day of work, not a quarter.</p>
+<p>Two things make the rhythm stick. First, write a runbook and improve it after every run, so the second person can do the next upgrade. Second, report version currency alongside your other platform measures, so leadership sees drift before it becomes a deadline; see <a href="https://asksumanta.com/insights/engineering-metrics-for-boards/">engineering metrics for boards</a> and <a href="https://asksumanta.com/insights/platform-engineering-maturity/">platform engineering maturity</a>.</p>
+</section>
+
+<section class="block">
+<h2>Checklist</h2>
+<ul>
+<li>Every cluster's minor version, its end of support date and the date you will leave it, in one place.</li>
+<li>CI fails on manifests or charts that use API versions the next two releases stop serving.</li>
+<li>Deprecated API usage in production is monitored and each caller has an owner.</li>
+<li>Add-ons listed with owners and supported Kubernetes versions.</li>
+<li>Admission webhooks tested against the target version before the control plane moves.</li>
+<li>Disruption budgets on every multi-replica workload, none allowing zero disruptions.</li>
+<li>Node pools replaced rather than patched in place, with the old pool kept until the new one is healthy.</li>
+<li>A runbook updated after every upgrade.</li>
+</ul>
+<p>If your clusters are already behind, the way out is the same rhythm run faster: one minor version at a time, each rehearsed. Related reading: <a href="https://asksumanta.com/insights/ingress-nginx-to-gateway-api/">moving from ingress-nginx to Gateway API</a>, <a href="https://asksumanta.com/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler or Karpenter</a> and <a href="https://asksumanta.com/insights/kubernetes-admission-policies-cel/">admission policies with CEL</a>.</p>
+<p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If your platform team is stuck in upgrade projects, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 2 December 2026: AWS Ergo and Greenlight, React2Keys, Nvidia in Israel, EU AI Act marking and Marvell</title><link>https://asksumanta.com/insights/tech-news-2026-12-02/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-02/</guid><pubDate>Wed, 02 Dec 2026 08:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>agents</category><category>regulation</category><description>A CTO&#x27;s take: AWS releases the open-weight Ergo model and previews Greenlight rules for agents, React2Keys hits unpatched Next.js, Nvidia plans Israeli AI factories.</description><content:encoded><![CDATA[<p><em>AWS used re:Invent to release Ergo, an open-weight model for coding and agentic work, and to preview Greenlight, an automated reasoning service that turns written policies into deterministic rules for agents. Researchers tied a large credential theft campaign to unpatched Next.js servers, Nvidia and four partners announced Israeli AI factories with more than 200,000 GPUs, and the EU AI Act&#x27;s grace period for marking older generative AI output ends today.</em></p><p>This brief covers stories from 27 November to 1 December.</p>
 
 <figure class="dgm">
 <ol class="dgm-flow g3">
@@ -3118,54 +3202,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: put the gateway and network policies in place first; they cut exposure in days. Differently: build the upgrade evaluation for each model at the start, so security patches never waited on performance testing. Related: <a href="https://asksumanta.com/insights/tech-news-2026-11-12/">the 12 November tech news</a>, <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">AI model supply chain security</a>, <a href="https://asksumanta.com/insights/kubernetes-inference-gateway/">Kubernetes inference gateways</a>, the <a href="https://asksumanta.com/case-studies/korea-ai-basic-act-hiring-platform/">Korean hiring platform case study</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If you serve your own models and have not reviewed them as you would any other service, see my <a href="https://asksumanta.com/ai-architect/">AI architecture work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/korea-fintech-self-hosted-inference-security/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 12 November 2026: NEAR AI and Fireworks AI breached, a web host entered through its MCP server, Rackspace signs GB300 capacity and Anthropic sets its IPO range</title><link>https://asksumanta.com/insights/tech-news-2026-11-12/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-12/</guid><pubDate>Thu, 12 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>mcp</category><description>A CTO&#x27;s take: NEAR AI and Fireworks AI disclose breaches, a web host is entered through its MCP server, Rackspace signs GB300 capacity and Anthropic sets its IPO range.</description><content:encoded><![CDATA[<p><em>This week&#x27;s theme is the security of AI infrastructure itself. Two inference providers disclosed breaches, one through a flaw in a popular open-source inference engine, and a German web host said an attacker got in through the MCP server that connects customers&#x27; AI assistants. Meanwhile, capacity deals and Anthropic&#x27;s IPO pricing show how much money is flowing into that same infrastructure.</em></p><p>Today's brief covers stories from 9 to 11 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Connectors</small><div class="dgm-nodes"><span class="hl">Mittwald MCP server<em>entry point to customer projects</em></span></div></div>
-<div class="dgm-tier"><small>Inference</small><div class="dgm-nodes"><span class="hl">NEAR AI<em>SGLang flaw inside the enclave</em></span><span class="hl">Fireworks AI<em>second breach via a cloud provider</em></span></div></div>
-<div class="dgm-tier"><small>Capacity and capital</small><div class="dgm-nodes"><span>Rackspace and Together AI<em>GB300 for 2027</em></span><span>Anthropic IPO<em>price range set</em></span></div></div>
-</div>
-<figcaption>Attackers are working through every layer of the AI stack, from connectors to inference servers.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. NEAR AI breached through a flaw in the SGLang inference engine</h2>
-<p>NEAR AI disclosed that an attacker used a remote code execution flaw in SGLang, a widely used open-source inference engine, to run code on one of its inference servers<sup class="cite"><a href="#ref-2">2</a></sup>. The Cloud Security Alliance notes that the attacker could observe in-flight requests on that server, including ones meant to be protected by confidential computing, because the enclave protects against the host and operator but not against flaws in software running inside it<sup class="cite"><a href="#ref-1">1</a></sup>. NEAR AI said it revoked credentials and deployed a fix across its inference servers<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> confidential computing is a strong control, but it does not patch the software inside the enclave. If you self-host inference with SGLang, vLLM or similar engines, treat them like any internet-facing service: keep them patched, never expose their internal ports, and restrict what the serving process can reach. If you buy confidential inference, ask providers for their patch cadence and egress controls, not just their attestation. See <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">AI model supply chain security</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Fireworks AI discloses a second breach</h2>
-<p>Fireworks AI told customers that an October intrusion through a third-party cloud provider reached its development machines, exposing account and billing information and, for a limited set of accounts, secrets, datasets and incomplete model weights<sup class="cite"><a href="#ref-3">3</a></sup>. It is the company's second disclosed incident in weeks; it has restricted some data upload and download functions while it investigates<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p><strong>CTO take:</strong> any provider you send fine-tuning data or keys to is holding your crown jewels. Rotate any secrets stored with affected providers, review what datasets you have uploaded and whether they are still needed, and keep the ability to move inference to another provider at short notice. See <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a> and the <a href="https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/">third-party access case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. A web host is breached through its MCP server</h2>
-<p>German hosting provider Mittwald said an attacker exploited a flaw in its MCP server, which connects customers' AI assistants to its mStudio platform, and accessed 56 customer projects before being detected; it shut down the server, revoked session tokens and asked users to change passwords and review API keys<sup class="cite"><a href="#ref-4">4</a></sup>. Whether the flaw was in Mittwald's own code or an underlying component has not been confirmed<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> an MCP server that can act on customer resources is a privileged API and needs the same rigour: strong authentication, narrow scopes per user, rate limits, and logging that would spot a stranger moving between customers. If you publish an MCP server, review it this week. See the <a href="https://asksumanta.com/insights/securing-mcp-servers-checklist/">MCP server security checklist</a> and the <a href="https://asksumanta.com/fractional-cto-europe/">Europe page</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. Rackspace signs a GB300 capacity deal with Together AI</h2>
-<p>Rackspace announced a multi-year agreement to provide Together AI with dedicated Nvidia GB300 NVL72 infrastructure, valued at about $380 million and expected in service by mid-2027; Converge Digest notes it remains conditional on financing and on equipment, power and facility availability<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> new inference capacity is being contracted now for 2027, with financing still to be arranged. If you depend on a specialist inference provider, ask where its future capacity is coming from and how firm those plans are. See <a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">AI capacity contracts</a>.</p>
-</section>
-
-<section class="block">
-<h2>5. Anthropic sets its IPO price range</h2>
-<p>Anthropic set a price range of $70 to $78 per share for its IPO, and people familiar with the plans told CNBC it aims to start trading on 19 November<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> for customers, little changes on listing day. Over time, public-market pressure can shape pricing, product priorities and disclosure. Keep provider choice open and contracts flexible, as with any strategic supplier.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Patch self-hosted inference engines and check their ports are not exposed.</li>
-<li>Rotate secrets held by AI providers that have disclosed incidents.</li>
-<li>Review any MCP servers you publish for authentication, scoping and logging.</li>
-<li>Ask inference providers about their capacity plans for 2027.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-12/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you serve your own models and have not reviewed them as you would any other service, see my <a href="https://asksumanta.com/ai-architect/">AI architecture work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/korea-fintech-self-hosted-inference-security/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
