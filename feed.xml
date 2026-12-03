@@ -1,6 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Wed, 02 Dec 2026 21:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Kubernetes upgrades as routine: a playbook for small platform teams</title><link>https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/</guid><pubDate>Wed, 02 Dec 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>cloud</category><description>Kubernetes ships a minor release roughly every four months and patches each for about 14 months. A playbook for turning upgrades from projects into a rhythm.</description><content:encoded><![CDATA[<p><em>Most teams I meet treat a Kubernetes upgrade as a project: postponed until a support deadline or a vulnerability forces it, then run under pressure. The release cadence makes that a losing strategy. Upstream supports each minor version for roughly 14 months, and managed providers charge more to stay behind. The fix is to make upgrades a rhythm, with the work done before the upgrade window, not during it.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Thu, 03 Dec 2026 15:55:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Netting without blurring: preparing an Indian asset manager for scheme-level net settlement of funds</title><link>https://asksumanta.com/case-studies/india-amc-mutual-fund-net-settlement/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/india-amc-mutual-fund-net-settlement/</guid><pubDate>Thu, 03 Dec 2026 15:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>data</category><category>architecture</category><description>How an Indian asset manager can prepare for SEBI&#x27;s net settlement of funds for mutual fund schemes: trade classification, obligations, custodian reconciliation and audit.</description><content:encoded><![CDATA[<p><em>SEBI will let mutual fund schemes net the funds side of outright cash market trades from 1 April 2027, while securities still settle gross and nothing may be netted across schemes. For an asset manager that sounds like a treasury change. In practice it touches trade capture, custodian files, cash forecasting and the audit trail, and it introduces a new risk: a single late trade can undo a netting the treasury was counting on.</em></p><h2>The situation</h2>
+<p>A mid-sized Indian asset management company ran equity and hybrid schemes whose cash market trades settled through a custodian on a gross basis, as institutional trades must: every purchase was funded in full and every sale paid out separately, even when the two largely offset on the same day. The treasury team pre-funded purchase obligations scheme by scheme from spreadsheets built on custodian files, and the order management system, fund accounting and custodian each held their own version of the day's trades.</p>
+<p><strong>Why now.</strong> On 5 November 2026 SEBI permitted net settlement of funds for mutual fund schemes' outright transactions in the cash segment, to reduce temporary funding needs and improve settlement efficiency, with effect from 1 April 2027<sup class="cite"><a href="#ref-1">1</a></sup>. It follows the April 2026 framework that allowed net settlement of funds for Foreign Portfolio Investors, due by 31 December 2026<sup class="cite"><a href="#ref-3">3</a></sup>. The circular asks AMCs and custodians to put systems and controls in place for scheme-wise identification of outright and non-outright trades and of gross and net obligations, to keep a clear audit trail, and to confirm system readiness jointly before implementation. Detailed file formats, timelines and reconciliation standards are left to AMFI to formulate with the clearing corporations, exchanges and custodians<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>So the engagement had to start before the detailed standards existed. The brief: be ready on day one, without rebuilding everything when the standards arrive.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><strong>Classification exactly as the circular defines it</strong>: outright means a purchase or a sale, but not both, in a security in the same settlement cycle by a scheme<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+<li><strong>No netting across schemes, ever</strong>: not in code, not in data, not in a treasury workaround<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
+<li><strong>Accounting untouched</strong>: scheme-wise accounting, NAV, asset allocation and investment limits must not be affected by netting<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
+<li><strong>Gross and net side by side</strong>, so every net figure can be explained from the gross trades behind it.</li>
+<li><strong>Formats configurable</strong>, because AMFI's standards would define files, cut-offs and exception handling later.</li>
+<li><strong>An audit trail a trustee can read</strong>, since trustees must review the implementation in unit-holders' interest<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Sources</small><div class="dgm-nodes"><span>Order management<em>executed trades per scheme</em></span><span>Broker confirmations<em>contract notes</em></span><span>Custodian files<em>obligations and status</em></span></div></div>
+<div class="dgm-tier"><small>Obligations</small><div class="dgm-nodes"><span class="hl">Classifier<em>outright or non-outright per scheme, security, cycle</em></span><span class="hl">Obligation engine<em>gross and net, side by side</em></span><span>Rules by cycle<em>versioned eligibility rules</em></span></div></div>
+<div class="dgm-tier"><small>Record</small><div class="dgm-nodes"><span class="hl">Obligation ledger<em>append-only, scheme-scoped</em></span><span>Reconciliation<em>against custodian figures</em></span></div></div>
+<div class="dgm-tier"><small>Consumers</small><div class="dgm-nodes"><span>Treasury forecast<em>provisional and final</em></span><span>Fund accounting<em>gross, unchanged</em></span><span>Trustee and audit views<em>read-only</em></span></div></div>
+<div class="dgm-tier"><small>Operations</small><div class="dgm-nodes"><span>Tracing with scheme and cycle context<em>propagated end to end</em></span><span>Exception queue<em>breaks and late changes</em></span></div></div>
+</div>
+<figcaption>Netting lives in one engine and one ledger. Fund accounting keeps working from gross trades, so NAV is never computed from netted figures.</figcaption>
+</figure>
+<p>The most important design choice was where the netting sits. It is a cash-movement view, not an accounting fact, so the obligation engine produces it from gross trades and fund accounting never sees it. Every record in the ledger carries a scheme identifier, and the engine's grouping key starts with the scheme, so there is no query or function that could combine two schemes' obligations.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Capture</b><span>Executed trades arrive per scheme with security and settlement cycle</span></li>
+<li class="hl"><b>Classify</b><span>Each scheme, security and cycle marked outright or non-outright</span></li>
+<li><b>Compute</b><span>Gross obligations and net fund obligation for outright trades</span></li>
+<li class="hl"><b>Reconcile</b><span>Engine figures matched to custodian obligations; breaks queued</span></li>
+<li><b>Fund</b><span>Treasury funds residual purchase obligations scheme by scheme</span></li>
+<li><b>Record</b><span>Gross, netted and excluded trades kept as one audit trail</span></li>
+</ol>
+<figcaption>From trade to funded obligation. Securities still settle gross; only the funds leg is netted.</figcaption>
+</figure>
+<p>The circular's own annexure became the first test case: a scheme buying security A, buying and selling security B, and selling security C. Under gross settlement every leg is funded separately; under the framework, A and C are netted, while B, being non-outright, stays gross<sup class="cite"><a href="#ref-2">2</a></sup>. The team encoded that example, and variations of it, as fixtures the engine had to reproduce exactly before any other work was accepted. The rules on residuals were encoded the same way: a shortfall is funded by the scheme, and excess outright sale proceeds may not be set against non-outright purchase obligations<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+
+<h2>The hard part: a late trade can undo the netting</h2>
+<p>Classification is a property of the whole settlement cycle, not of a single trade. If a scheme has sold a security and a fund manager later buys the same security in the same cycle, both trades become non-outright and drop out of netting. The scheme's funding need goes up, not down, because a trade was added. Rejected, unconfirmed and modified trades can flip classifications the same way, which is why the circular lists their treatment among the matters AMFI's standards must cover<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>The design answer was two kinds of figure. A <strong>provisional</strong> obligation is recomputed on every trade event; a <strong>final</strong> obligation is fixed at the cut-off the standards set. Treasury forecasts showed both, together with the funding the scheme would need if every outright security in play became non-outright, so the treasury never relied on netting that could still disappear. The order management system was also given a warning: before a trade in a security the scheme had already traded the other way in that cycle, the dealer sees that it will remove the security from netting. The decision stays with the fund manager; the cost becomes visible.</p>
+<p>Keeping scheme and cycle context intact across order management, the engine, reconciliation and treasury needed explicit plumbing. OpenTelemetry's baggage carries key-value context between services alongside a trace, but it is not added to spans automatically, so each service has to read it and record what it needs<sup class="cite"><a href="#ref-4">4</a></sup>. The team set the scheme and settlement cycle as baggage at trade capture and copied them onto every span and log line, so any break could be traced to the scheme and cycle it belonged to.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/india-amc-mutual-fund-net-settlement/baggage.webp" alt="Diagram of a parent span and child spans in Service A each carrying a ClientId attribute, and a child span in Service B where the ClientId is unknown, showing that context does not cross a service boundary unless it is propagated" width="1280" height="694" loading="lazy"></div><figcaption>Context that is not propagated is lost at the next service. Here the identifier was the scheme and settlement cycle. <span class="credit">Source: <a href="https://opentelemetry.io/docs/concepts/signals/baggage/" target="_blank" rel="noopener">OpenTelemetry documentation</a> · CC BY 4.0</span></figcaption></figure>
+<div class="callout"><p>Net the cash, never the facts. Keep every trade, every classification and every obligation gross in the record, and treat the net figure as a view you can always rebuild and explain.</p></div>
+<p>The engine reused patterns from payments work: idempotent processing of every trade event and an append-only ledger, as in <a href="https://asksumanta.com/insights/idempotent-payments-order-pipelines/">idempotent payment pipelines</a> and the <a href="https://asksumanta.com/case-studies/payments-platform-1m-transactions-a-day/">payments platform case study</a>. Interfaces with the custodian were written as data contracts, following the <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contracts playbook</a>, and trade events moved by change data capture from the order management database, as described in <a href="https://asksumanta.com/insights/change-data-capture-event-streams/">change data capture and event streams</a>.</p>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Fund operations and treasury</small><ol><li>Current funding process mapped</li><li class="hl">Provisional and final forecast agreed</li><li>Exception handling roles</li></ol></div>
+<div class="dgm-lane"><small>Engineering</small><ol><li>Trade capture and classifier</li><li class="hl">Obligation engine and ledger</li><li>Custodian adapters and reconciliation</li></ol></div>
+<div class="dgm-lane"><small>Custodian and industry</small><ol><li>File and status exchange agreed</li><li>AMFI standards tracked</li><li class="hl">Joint readiness confirmation</li></ol></div>
+</div>
+<figcaption>Three parties had to move together. The custodian lane set the pace, because readiness had to be confirmed jointly.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Shadow</b><ul><li>Engine computes net beside today's gross</li><li>Circular annexure as fixtures</li><li>No money moves on net figures</li></ul></div>
+<div><small>Phase 2</small><b>Reconcile</b><ul><li>Engine matched to custodian daily</li><li>Breaks classified and fixed</li><li>Late-trade impact measured</li></ul></div>
+<div><small>Phase 3</small><b>Conform</b><ul><li>AMFI formats and cut-offs configured</li><li>Exception handling as specified</li><li>Trustee review pack</li></ul></div>
+<div><small>Phase 4</small><b>Go live</b><ul><li>Joint readiness confirmed</li><li>Net funding from 1 April 2027</li><li>Gross shadow kept for a period</li></ul></div>
+</div>
+<figcaption>Shadow first: net figures computed and reconciled while money still moved gross.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Netting as a cash view over gross records</td><td>Store only net obligations</td><td>Every net figure must be explainable and accounting must stay gross</td></tr>
+<tr><td>Scheme as the first key everywhere</td><td>Rely on a rule forbidding cross-scheme netting</td><td>Make the prohibited state impossible to represent</td></tr>
+<tr><td>Provisional and final obligations</td><td>One figure at end of day</td><td>Late trades can increase funding; treasury needs to see that early</td></tr>
+<tr><td>Rules versioned by settlement cycle</td><td>Rules hard-coded in the engine</td><td>AMFI standards and later changes apply from a date, not retrospectively</td></tr>
+<tr><td>Long shadow run before go-live</td><td>Switch over on the effective date</td><td>Reconciliation breaks are cheaper to find when no money depends on them</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: turn the regulator's worked example into executable tests on day one. It settled arguments about interpretation faster than any meeting. Differently: involve the dealing desk earlier. The rule that a later opposite trade removes a security from netting changes the economics of trading decisions, and fund managers needed to understand it before seeing the warning in their screens, not after. For a wider view of regulated platform work in India, see the <a href="https://asksumanta.com/case-studies/india-dpdp-consent-platform-lending/">lending consent platform case study</a>.</p>
+<p>If you run fund operations or market infrastructure in India, my <a href="https://asksumanta.com/fractional-cto-india/">work with Indian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/india-amc-mutual-fund-net-settlement/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Kubernetes upgrades as routine: a playbook for small platform teams</title><link>https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/</guid><pubDate>Wed, 02 Dec 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>cloud</category><description>Kubernetes ships a minor release roughly every four months and patches each for about 14 months. A playbook for turning upgrades from projects into a rhythm.</description><content:encoded><![CDATA[<p><em>Most teams I meet treat a Kubernetes upgrade as a project: postponed until a support deadline or a vulnerability forces it, then run under pressure. The release cadence makes that a losing strategy. Upstream supports each minor version for roughly 14 months, and managed providers charge more to stay behind. The fix is to make upgrades a rhythm, with the work done before the upgrade window, not during it.</em></p><section class="block">
 <h2>Why upgrades keep becoming projects</h2>
 <p>The Kubernetes project maintains release branches for the three most recent minor releases, and versions from 1.19 onwards get roughly a year of patch support<sup class="cite"><a href="#ref-1">1</a></sup>. In detail, the support period is about 14 months: twelve months of standard support, then two months of maintenance mode in which only CVE fixes, dependency issues and critical bugs are patched, after which the branch is end of life<sup class="cite"><a href="#ref-2">2</a></sup>. Patch releases normally arrive monthly<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
 <p>New minor versions arrive on a cycle of about four months, so a cluster that is not upgraded falls out of support within roughly a year. Managed services soften this, at a price: when AWS introduced extended support for EKS, a cluster on an extended-support version cost $0.60 per cluster-hour against $0.10 in standard support<sup class="cite"><a href="#ref-8">8</a></sup>. Check your provider's current terms, but the pattern holds: staying behind is a choice you pay for, in money or in risk.</p>
@@ -3118,88 +3201,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help companies choose and govern AI providers, design data flows that minimise exposure, and keep the option to self-host or switch. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/ai-inference-provider-breaches-supply-chain/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Inference is a server too: securing self-hosted LLM serving for a South Korean fintech</title><link>https://asksumanta.com/case-studies/korea-fintech-self-hosted-inference-security/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/korea-fintech-self-hosted-inference-security/</guid><pubDate>Thu, 12 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>security</category><category>ai</category><category>kubernetes</category><description>How a South Korean fintech can run open-weight models on its own GPUs safely: patched inference engines, isolated serving, egress limits and trusted models.</description><content:encoded><![CDATA[<p><em>A South Korean fintech moved its AI features from external APIs to open-weight models served on its own GPUs, to keep customer data in-house and control cost. The data science team had made it work. The security team had not yet looked. When inference engines like vLLM and SGLang started appearing in advisories and breach reports, the company treated its model servers as what they are: internet-adjacent services running complex code, with customer data passing through them.</em></p><h2>The situation</h2>
-<p>A South Korean fintech offered payments, savings and investment features in a mobile app. Its AI features, a support assistant, transaction categorisation and document reading, had started on external model APIs. To keep customer data in-house and control cost, the company moved them to open-weight models served on its own GPUs, using vLLM for most models and SGLang for a few latency-sensitive ones. The data science team had done it quickly: models pulled from public repositories, servers running in the same Kubernetes cluster as other services, and serving APIs reachable from anything inside that cluster.</p>
-<p>Korea's AI Basic Act, in force from January 2026, adds transparency and risk management expectations for AI systems, particularly high-impact ones<sup class="cite"><a href="#ref-5">5</a></sup>. The more immediate concern for the board was simpler: customer financial data now flowed through software the security team had never reviewed.</p>
-<p><strong>Why now.</strong> Inference engines had become a target. In November 2026, NEAR AI disclosed that an attacker used a remote code execution flaw in SGLang to run code on one of its inference servers and observe in-flight requests, including ones protected by confidential computing<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. vLLM had its own advisories during 2026, including a flaw that let a malicious model repository run code even when remote code was disabled, and a remote code execution path through video inputs<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>Patched</strong>: inference engines tracked and updated like any critical dependency.</li>
-<li><strong>Unreachable</strong>: model servers accessible only through an authenticated gateway.</li>
-<li><strong>Contained</strong>: a compromised server cannot reach the internet or unrelated systems.</li>
-<li><strong>Trusted models</strong>: only vetted models, loaded without running their own code.</li>
-<li><strong>Clean logs</strong>: prompts, customer data and keys kept out of telemetry.</li>
-<li><strong>Watched</strong>: unusual behaviour on serving nodes raises an alert.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Callers</small><div class="dgm-nodes"><span>App services<em>support, categorisation, documents</em></span></div></div>
-<div class="dgm-tier"><small>Gateway</small><div class="dgm-nodes"><span class="hl">Inference gateway<em>authentication, quotas, input checks</em></span></div></div>
-<div class="dgm-tier"><small>Serving</small><div class="dgm-nodes"><span class="hl">Isolated namespace<em>sandboxed runtime, non-root</em></span><span>vLLM and SGLang<em>pinned, patched versions</em></span></div></div>
-<div class="dgm-tier"><small>Boundaries</small><div class="dgm-nodes"><span>Network policies<em>gateway in, nothing else</em></span><span>Egress proxy<em>registry and telemetry only</em></span><span>Model registry<em>signed, scanned models</em></span></div></div>
-<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span>Telemetry<em>metadata, no prompts by default</em></span><span>Runtime alerts<em>new processes, new connections</em></span></div></div>
-</div>
-<figcaption>The model server sits in a box with one door in, one narrow door out and someone watching.</figcaption>
-</figure>
-<p>All application calls went through an internal inference gateway that authenticated callers, enforced quotas and rejected input types a route did not need, such as video or arbitrary URLs. Model servers moved to a dedicated namespace and node pool, ran as non-root in a sandboxed container runtime, and accepted traffic only from the gateway.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/korea-fintech-self-hosted-inference-security/flat-pod-network.webp" alt="Kubernetes cluster networking diagram showing services routing to pods across three nodes, with all pods on one shared pod network and all nodes on one node network" width="1440" height="810" loading="lazy"></div><figcaption>By default, pods share one flat network: a compromised model server could reach everything else. Network policies turn that into explicit, narrow paths. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/content/en/docs/images/kubernetes-cluster-network.svg" target="_blank" rel="noopener">Kubernetes documentation</a> · CC BY 4.0</span></figcaption></figure>
-<p>Network policies blocked all traffic to and from the serving namespace except from the gateway and to an egress proxy, which allowed only the internal model registry and the telemetry endpoint<sup class="cite"><a href="#ref-6">6</a></sup>. A compromised server would find no route to the internet, to databases or to other services.</p>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Call</b><span>An app service sends a request to the gateway with its service identity</span></li>
-<li><b>Check</b><span>The gateway authenticates, applies quotas and strips unneeded input types</span></li>
-<li class="hl"><b>Serve</b><span>An isolated model server processes the request</span></li>
-<li><b>Return</b><span>The answer goes back through the gateway, which applies output checks</span></li>
-<li class="hl"><b>Record</b><span>Metadata is logged: route, model, latency and tokens, not the prompt</span></li>
-<li><b>Watch</b><span>Runtime sensors flag unexpected processes or connections on serving nodes</span></li>
-</ol>
-<figcaption>Customer data passes through the model server but nothing else can reach it there.</figcaption>
-</figure>
-
-<h2>The hard part: keeping up with engines and models</h2>
-<p><strong>Patching fast-moving engines.</strong> Inference engines release often, and upgrades can change performance or model support. The team pinned versions per model, subscribed to the projects' security advisories, and kept an evaluation and load test for each model so an upgrade could be validated within days rather than deferred for months.</p>
-<p><strong>Trusting models, not just code.</strong> A model is not just weights; some repositories include code that runs when loaded. The vLLM advisory showed that disabling remote code was not always enough<sup class="cite"><a href="#ref-3">3</a></sup>. Models were therefore imported once into an internal registry after review, scanned, signed and loaded only from there, with remote code disabled and serving processes unable to reach public repositories.</p>
-<p><strong>Not over-trusting confidential computing.</strong> The team evaluated confidential computing for the most sensitive workloads, and the NEAR AI incident shaped how: it protects data from the host and operator, not from flaws in the engine inside the enclave<sup class="cite"><a href="#ref-1">1</a></sup>. Confidential computing became one layer, alongside patching and isolation, not a replacement for them.</p>
-<div class="callout"><p>Treat a model server like any other service that handles customer data: patch it, hide it, box it in and watch it. The AI part does not earn it an exemption.</p></div>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Platform</small><ol><li>Serving namespace and node pool</li><li class="hl">Network policies and egress</li><li>Sandboxed runtime</li></ol></div>
-<div class="dgm-lane"><small>ML engineering</small><ol><li>Version pinning</li><li class="hl">Internal model registry</li><li>Upgrade evaluations</li></ol></div>
-<div class="dgm-lane"><small>Security</small><ol><li>Advisory tracking</li><li>Runtime alerts</li><li class="hl">Incident runbook</li></ol></div>
-<div class="dgm-lane"><small>Risk and compliance</small><ol><li>Data flow records</li><li>AI Basic Act mapping</li><li class="hl">Evidence for auditors</li></ol></div>
-</div>
-<figcaption>ML engineering kept models current; platform and security made sure a bad day stayed small.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Inventory</b><ul><li>Engines and versions</li><li>Models and sources</li><li>Who can reach servers</li></ul></div>
-<div><small>Phase 2</small><b>Contain</b><ul><li>Gateway in front</li><li>Network policies</li><li>Egress proxy</li></ul></div>
-<div><small>Phase 3</small><b>Trust</b><ul><li>Internal registry</li><li>Remote code disabled</li><li>Signed models</li></ul></div>
-<div><small>Phase 4</small><b>Sustain</b><ul><li>Advisory tracking</li><li>Upgrade tests</li><li>Runtime alerts</li></ul></div>
-</div>
-<figcaption>Containment came first: it reduced risk immediately while patching processes matured.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Gateway in front of every model server</td><td>Services call model servers directly</td><td>One place to authenticate, limit and filter input</td></tr>
-<tr><td>Deny-by-default network policies</td><td>Rely on the cluster being internal</td><td>A compromised server finds nowhere to go</td></tr>
-<tr><td>Internal model registry only</td><td>Pull models from public repositories at start-up</td><td>Models are reviewed once and cannot change underneath you</td></tr>
-<tr><td>Strip unneeded input types at the gateway</td><td>Let engines handle everything</td><td>Shrinks the attack surface, as the video flaw showed</td></tr>
-<tr><td>Metadata-only telemetry by default</td><td>Log prompts for debugging</td><td>Customer data stays out of logging systems</td></tr>
-<tr><td>Confidential computing as one layer</td><td>Treat it as sufficient</td><td>It does not protect against flaws inside the enclave</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: put the gateway and network policies in place first; they cut exposure in days. Differently: build the upgrade evaluation for each model at the start, so security patches never waited on performance testing. Related: <a href="https://asksumanta.com/insights/tech-news-2026-11-12/">the 12 November tech news</a>, <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">AI model supply chain security</a>, <a href="https://asksumanta.com/insights/kubernetes-inference-gateway/">Kubernetes inference gateways</a>, the <a href="https://asksumanta.com/case-studies/korea-ai-basic-act-hiring-platform/">Korean hiring platform case study</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If you serve your own models and have not reviewed them as you would any other service, see my <a href="https://asksumanta.com/ai-architect/">AI architecture work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/korea-fintech-self-hosted-inference-security/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/ai-inference-provider-breaches-supply-chain/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
