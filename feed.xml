@@ -1,6 +1,84 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 05 Dec 2026 15:55:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>One platform, many common bonds: building a shared technology service for UK credit unions</title><link>https://asksumanta.com/case-studies/uk-credit-union-cuso-shared-platform/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/uk-credit-union-cuso-shared-platform/</guid><pubDate>Sat, 05 Dec 2026 15:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>architecture</category><category>platform</category><description>How UK credit unions can share a platform through a credit union service organisation: tenancy, per-union lending policy, referral oversight and exit plans.</description><content:encoded><![CDATA[<p><em>A group of UK credit unions wanted digital onboarding, faster lending decisions and better data than any of them could afford alone. The PRA now lets credit unions invest in credit union service organisations, and the regulators are asking how shared services can support investment in technology. The work was to design a shared platform that pools cost without pooling responsibility, so each credit union&#x27;s board stays in control of its members, its lending and its data.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 05 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Designing an OMOP ETL: scan, specify, map, then build</title><link>https://asksumanta.com/insights/designing-an-omop-etl/</link><guid isPermaLink="true">https://asksumanta.com/insights/designing-an-omop-etl/</guid><pubDate>Sat, 05 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.</description><content:encoded><![CDATA[<p><em>Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.</em></p><section class="block">
+<h2>Design and build are different jobs</h2>
+<p>The <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">ETL chapter of The Book of OHDSI</a> describes four steps, each owned by different people:</p>
+<ol>
+<li>Data experts and CDM experts design the ETL together.</li>
+<li>People with medical knowledge create the code mappings.</li>
+<li>A technical person implements the ETL.</li>
+<li>Everyone is involved in quality control.</li>
+</ol>
+<p>The point of the split is focus. Designing requires deep knowledge of the source and of the <a href="https://ohdsi.github.io/CommonDataModel/" target="_blank" rel="noopener">OMOP Common Data Model</a>; implementing requires knowing how to move large volumes of data efficiently. Doing both at once, the chapter warns, is how teams get stuck in detail before the logic is agreed<sup class="cite"><a href="#ref-1">1</a></sup>. In practice the most expensive mistake I see is a team writing transformation code from a verbal briefing, then discovering weeks later that a field meant something else.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Design</small><span class="dgm-nodes"><span class="hl">White Rabbit scan</span><span>Rabbit-in-a-Hat specification</span></span></div>
+<div class="dgm-tier"><small>Map</small><span class="dgm-nodes"><span>Existing vocabulary mappings</span><span class="hl">Usagi for local codes</span><span>source_to_concept_map</span></span></div>
+<div class="dgm-tier"><small>Build</small><span class="dgm-nodes"><span>SQL, Spark or any stack the team knows</span><span>Intermediate tables</span></span></div>
+<div class="dgm-tier"><small>Check</small><span class="dgm-nodes"><span>Peer review</span><span>Person-level trace</span><span class="hl">ETL unit tests</span><span>Count reconciliation</span></span></div>
+</div>
+<figcaption>Each layer has a different owner and a different artefact. The specification is the contract between them.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Step 1: scan before you specify</h2>
+<p><a href="https://github.com/OHDSI/WhiteRabbit" target="_blank" rel="noopener">White Rabbit</a> connects to the source (delimited files or common databases such as PostgreSQL, SQL Server, Oracle and Redshift) and produces a scan report: every table and field, data types, row counts, how often each field is empty and, optionally, the frequency of each value. Two defaults are worth knowing. Values appearing fewer than five times are suppressed by the "min cell count" setting, and by default 100,000 randomly selected rows per table are scanned. Both matter on sensitive data, and both should be set deliberately rather than left as they are<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>The scan describes; it does not interpret. The book's example is a sex column holding 1 and 2: White Rabbit will not tell you which is which, and the data holder has to. I treat every such question as a line item in the specification, with a named person who answered it.</p>
+<p>Rabbit-in-a-Hat then reads the scan and lets the design team draw connections from source tables and columns to CDM tables and columns, with logic and comments on each. It generates documentation, not code. That is a feature: the output is a specification that a reviewer can read and an implementer can build from<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/designing-an-omop-etl/etl-table-order.webp" alt="Diagram of the general flow of an OMOP ETL: the person table first, then observation_period and visit_occurrence, then clinical tables such as condition_occurrence, drug_exposure, measurement, observation and procedure_occurrence" width="1280" height="693" loading="lazy"></div><figcaption>Design in dependency order: PERSON first, then visits, then the clinical event tables that reference them. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>The order matters because the CDM is person-centric. Every clinical event table refers to PERSON through person_id, and the book recommends working out VISIT_OCCURRENCE before the clinical tables because they reference visit_occurrence_id. Visit logic is usually the hardest part of the design: what counts as one visit in your source rarely matches the CDM's idea of one<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<p>A good specification line reads like the published <a href="https://ohdsi.github.io/ETL-Synthea/" target="_blank" rel="noopener">ETL-Synthea specification</a>. For gender, for instance, it states that M becomes concept 8507, F becomes 8532, rows with missing gender are dropped, and why. Destination field, source field, logic and reasoning: nothing left for the implementer to guess<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Step 2: map the codes that matter</h2>
+<p>Start by checking what the OMOP vocabularies already cover. If your source uses ICD-10-CM, for example, the "Maps to" relationships in CONCEPT_RELATIONSHIP already give you the standard concept, and no manual work is needed. I covered how those vocabularies fit together in <a href="https://asksumanta.com/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies explained</a>.</p>
+<p>Local codes, national formularies and in-house lab codes are where the effort goes. <a href="https://github.com/OHDSI/Usagi" target="_blank" rel="noopener">Usagi</a> suggests mappings from textual similarity between source descriptions and concept names, and a person with coding experience then approves, replaces or rejects each suggestion<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/designing-an-omop-etl/usagi-review.webp" alt="Usagi screen with an overview table of source codes and suggested concepts with match scores, a selected mapping panel, and a search panel with filters" width="1280" height="765" loading="lazy"></div><figcaption>Usagi's review screen: suggested matches with scores, the selected mapping, and a search panel for finding a better concept. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>The practices I would insist on all come from the book:</p>
+<ul>
+<li><b>Sort by frequency.</b> A code that is rarely used will rarely matter in a study. Map the codes that cover most of the records first.</li>
+<li><b>Concept 0 is allowed.</b> Some codes have no good target, and an honest 0 is better than a misleading match.</li>
+<li><b>Check the concept's context.</b> Look at its parents and children; an orphan concept with no hierarchy makes a poor target, because cohort definitions rely on the hierarchy.</li>
+<li><b>Record why.</b> Usagi supports comments on mappings. Use them, because the person reviewing next year will not remember.</li>
+<li><b>Export only approved mappings.</b> Usagi exports approved rows in the SOURCE_TO_CONCEPT_MAP format, with your own source_vocabulary_id, so your mappings stay distinguishable from the standard ones.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>Step 3: build with whatever the team can run</h2>
+<p>OHDSI deliberately does not prescribe an implementation stack. Sites have used SQL builders, SAS, C#, Java and Kettle; the book lists ETL-Synthea, a SQL builder, alongside .NET and AWS Lambda builders. It also notes that the community gave up on an "ultimate" user-friendly ETL tool after several attempts: such tools handle most of the work, but the rest always needs code specific to the source. My rule is simpler: choose the stack the team that will maintain it already knows.</p>
+<p>Two implementation details from the book are worth adopting. Intermediate tables, for example to assign visit_occurrence_id or to pre-resolve source codes to standard concepts, are encouraged, because mapping on the fly is slow. Relying on them after the build is not: the CDM should be complete without them. And the designers should stay available to the implementers, because logic that is obvious to the person who wrote it is often ambiguous to the person coding it.</p>
+</section>
+
+<section class="block">
+<h2>Step 4: check against the specification</h2>
+<p>The book's quality control steps are review by a second person, tracing one person's records through source and CDM, comparing overall counts, replicating a known study, and unit tests that encode each rule in the specification as a small synthetic record. I go through the layers, including the Data Quality Dashboard, in <a href="https://asksumanta.com/insights/omop-data-quality-checks/">OMOP data quality checks</a>. The design point here is that every one of these checks needs the specification to exist. Without it, a count difference cannot be classed as a bug or an intended exclusion.</p>
+<p>Where the specification has gaps, use the community conventions before inventing your own. The OHDSI conventions documented through the <a href="https://github.com/OHDSI/Themis" target="_blank" rel="noopener">THEMIS work group</a> answer questions such as what to do with a person who has no year of birth (drop them; missing month or day is allowed). Following them keeps your data consistent with the rest of the network<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Plan for maintenance from day one</h2>
+<p>The book lists four triggers for ETL maintenance: the source data changes, a bug is found, a new vocabulary release appears, or the CDM itself changes. Vocabularies can have several releases in a month; the book suggests adopting a new one once or twice a year, which means rerunning the ETL and its checks.</p>
+<table class="tbl">
+<thead><tr><th>Trigger</th><th>What to rerun</th><th>What to keep</th></tr></thead>
+<tbody>
+<tr><td>New source codes</td><td>Usagi with "apply previous mapping", then map only the new codes</td><td>Approved mappings and their comments</td></tr>
+<tr><td>New vocabulary release</td><td>Rebuild the Usagi index, find mapped concepts that are no longer standard</td><td>The vocabulary version each CDM build used</td></tr>
+<tr><td>Bug in the ETL</td><td>Triage by who uses the affected tables, then fix and add a unit test</td><td>The test, so the bug cannot return</td></tr>
+<tr><td>New CDM version</td><td>Specification and ETL for changed or added tables</td><td>The previous build until the new one passes checks</td></tr>
+</tbody>
+</table>
+<p>The book's example of triage is a cost column rounded to whole units: minor for researchers characterising conditions, critical for health economists. Bug priority depends on who uses the data, which is one more reason to know your users before you build. If you plan to feed the CDM from FHIR, the pipeline view is in <a href="https://asksumanta.com/insights/fhir-to-omop-architecture/">FHIR to OMOP architecture</a>, and <a href="https://asksumanta.com/insights/synthetic-patient-data-synthea/">synthetic patient data with Synthea</a> covers test data you can share freely.</p>
+<div class="callout"><p><b>The short version.</b> Scan the source, write the specification before the code, map the frequent codes properly and leave the rare ones, follow the community conventions, and budget for vocabulary updates as recurring work rather than a surprise.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>An OMOP conversion is often budgeted as a data engineering project. The engineering is the predictable part. The cost and risk sit in the specification, the code mapping and the maintenance, which need clinical and source-system knowledge that engineers alone do not have. Staff those parts explicitly, make the specification the reviewable contract, and the build becomes routine.</p>
+<p>If you are planning an OMOP conversion or rescuing one, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/designing-an-omop-etl/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>One platform, many common bonds: building a shared technology service for UK credit unions</title><link>https://asksumanta.com/case-studies/uk-credit-union-cuso-shared-platform/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/uk-credit-union-cuso-shared-platform/</guid><pubDate>Sat, 05 Dec 2026 15:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>architecture</category><category>platform</category><description>How UK credit unions can share a platform through a credit union service organisation: tenancy, per-union lending policy, referral oversight and exit plans.</description><content:encoded><![CDATA[<p><em>A group of UK credit unions wanted digital onboarding, faster lending decisions and better data than any of them could afford alone. The PRA now lets credit unions invest in credit union service organisations, and the regulators are asking how shared services can support investment in technology. The work was to design a shared platform that pools cost without pooling responsibility, so each credit union&#x27;s board stays in control of its members, its lending and its data.</em></p><h2>The situation</h2>
 <p>A group of UK credit unions, each serving its own common bond of members in a community or employer, faced the same problem separately. Members expected to join and borrow online. Each credit union ran its own ageing systems, decided loans with a lot of manual work, bought open banking affordability checks individually, and had little useful data on its own lending. Some were growing through referral partners that sent applicants their way, and their boards had little visibility of how those applicants performed. None could fund a modern platform alone.</p>
 <p><strong>Why now.</strong> In February 2026 the PRA amended its rules so credit unions may invest in credit union service organisations (CUSOs), raising the maximum investment from 5% to 7.5% of capital, with new supervisory expectations for credit unions that use or own a CUSO taking effect on 20 August 2026<sup class="cite"><a href="#ref-3">3</a></sup>. On 3 November 2026 the PRA and FCA published a discussion paper asking, among other things, what stops credit unions offering new products and how shared-service and third-party organisations can best support investment, technology and operational capability<sup class="cite"><a href="#ref-1">1</a></sup>. The paper also sets out the regulators' concerns: third-party reliance can create operational, technological and conduct risks, especially where a credit union outsources complete control of a function or depends on a single provider, and fast growth through referral aggregators can outpace governance<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
 <p>The member credit unions formed a CUSO to build and run a shared platform, and brought me in as fractional CTO to the CUSO to set the technology strategy, design the platform and lead delivery.</p>
@@ -3112,87 +3190,4 @@
 <li>List the third-party tools that hold tokens to your code repositories.</li>
 </ul>
 <p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-14/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Microsoft 365 went down: what it broke, why it spread so far, and what to do before the next outage</title><link>https://asksumanta.com/insights/microsoft-365-outage-impact-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/microsoft-365-outage-impact-playbook/</guid><pubDate>Fri, 13 Nov 2026 19:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>platform</category><category>governance</category><description>What the November 2026 Microsoft 365 outage broke, why one supplier&#x27;s failure spread so far, and a practical playbook for surviving the next productivity SaaS outage.</description><content:encoded><![CDATA[<p><em>On 12 November 2026, Microsoft 365 failed across regions for much of a working day: email, Teams, SharePoint and Copilot, and for some organisations the security tools that sit on top of them. Your core systems may have been healthy, yet work stopped because the tools people use to communicate, find information and sign in were down. This is what happened, why the impact was so wide, and a playbook for being ready next time, whatever suite you use.</em></p><section class="block">
-<h2>What happened</h2>
-<p>Problems began with Exchange Online and spread to other Microsoft 365 services and regions on 12 November. Microsoft's advisories listed Exchange Online, Teams, SharePoint Online, Microsoft 365 Copilot and Defender XDR among affected services, and users also reported OneDrive problems<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. Microsoft said servers were failing automated health checks and dropping out of service, pushing load onto the rest, and that it had found no indication of malicious activity<sup class="cite"><a href="#ref-2">2</a></sup>. It paused deployments and worked on a configuration change to relieve an overwhelmed connection process<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p>The disruption was felt worldwide, with users in Australia reporting problems into the next day<sup class="cite"><a href="#ref-4">4</a></sup>. Recovery was gradual and uneven, and Microsoft has promised a post-incident report with the root cause<sup class="cite"><a href="#ref-1">1</a></sup>. Business customers may be able to claim service credits, but generally need to ask<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-</section>
-
-<section class="block">
-<h2>Why one outage reached so far</h2>
-<p>Most organisations no longer use a productivity suite only for email. Over a few years it has become the place where people talk, store documents, sign in, get AI help and often run security tooling. When it fails, the effects cascade.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Customers</small><div class="dgm-nodes"><span>Notices and replies delayed<em>email was the only channel</em></span></div></div>
-<div class="dgm-tier"><small>Operations</small><div class="dgm-nodes"><span class="hl">Incident calls and chat<em>could not convene</em></span><span>Runbooks and documents<em>stored in the suite</em></span></div></div>
-<div class="dgm-tier"><small>Work</small><div class="dgm-nodes"><span>Email, meetings, files</span><span>AI assistants<em>could not reach work data</em></span></div></div>
-<div class="dgm-tier"><small>Foundations</small><div class="dgm-nodes"><span class="hl">Identity and security<em>sign-in and monitoring tied to one supplier</em></span></div></div>
-</div>
-<figcaption>The visible failure was email and chat. The deeper risk is everything built on top of the same supplier.</figcaption>
-</figure>
-<p>The pattern is worth naming: <strong>the tools you use to manage an incident are often hosted by the supplier that is having the incident.</strong> Many teams discovered that their incident bridge, their contact list and their runbook all lived in Teams and SharePoint.</p>
-</section>
-
-<section class="block">
-<h2>During an outage: the first hour</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Confirm</b><span>Check the provider's status and your own independent checks; rule out a local fault</span></li>
-<li class="hl"><b>Switch</b><span>Move incident coordination to your out-of-band channel</span></li>
-<li><b>Assess</b><span>List which critical services are affected and how badly</span></li>
-<li><b>Workaround</b><span>Apply pre-agreed workarounds, such as phone lines and alternative sign-in</span></li>
-<li class="hl"><b>Communicate</b><span>Tell staff and customers through channels that still work</span></li>
-<li><b>Record</b><span>Note times, impact and decisions for credits, regulators and the review</span></li>
-</ol>
-<figcaption>The first hour is about coordination, not fixing: the supplier fixes the outage, you keep the business running.</figcaption>
-</figure>
-<p>Avoid well-meant improvisation: staff forwarding company email to personal accounts, sharing files through unapproved tools or resetting passwords repeatedly. Outages are also a favourite moment for phishing that imitates the supplier's status messages, so warn staff to expect it.</p>
-</section>
-
-<section class="block">
-<h2>Before the next one: the playbook</h2>
-<p><strong>1. Map your dependencies.</strong> For each critical business process, list what it needs from the suite: email, chat, documents, identity, AI. Most organisations find identity is the biggest single point of failure, because it gates access to everything else.</p>
-<p><strong>2. Build an out-of-band channel and use it.</strong> Pick a messaging and paging tool from a different provider, with accounts for incident leaders, and use it for routine on-call so it works when needed.</p>
-<p><strong>3. Keep critical information outside the suite.</strong> Contact lists, escalation paths and top runbooks should exist somewhere that does not depend on it: a separate tool, an offline copy and a short printed card for on-call staff.</p>
-<p><strong>4. Plan emergency access.</strong> Keep a small number of monitored break-glass accounts that can reach critical systems if the main identity provider is unavailable, protected with hardware keys and tested regularly.</p>
-<p><strong>5. Detect independently.</strong> Do not rely on the supplier's status page or staff complaints. Simple synthetic checks against sign-in, mail and chat endpoints, run from outside your network, give you earlier warning and your own evidence<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/singapore-insurer-saas-outage-continuity/synthetic-checks.webp" alt="Chart of httpcheck.duration over time for three HTTP endpoints, with a table showing minimum, maximum and average response times per URL" width="1400" height="763" loading="lazy"></div><figcaption>Synthetic HTTP checks show an endpoint's health from outside: point them at the services your business depends on, not only your own. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2023/synthetic-testing/" target="_blank" rel="noopener">OpenTelemetry blog, Carter Socha</a> · CC BY 4.0</span></figcaption></figure>
-<p><strong>6. Give customers another route.</strong> A status page hosted elsewhere, SMS templates and a phone line mean customers hear from you even when email is down.</p>
-<p><strong>7. Decide what AI is allowed to be critical for.</strong> If teams rely on an AI assistant for routine work, decide what happens when it is unavailable, and make sure nothing that must happen depends on it alone.</p>
-<p><strong>8. Rehearse.</strong> Run a short exercise: "the suite is down for a day". It will expose gaps faster than any document review.</p>
-<div class="callout"><p>You cannot stop a supplier's outage. You can make sure it is an inconvenience rather than a crisis, by deciding in advance how you will talk, decide and serve customers without it.</p></div>
-</section>
-
-<section class="block">
-<h2>Should you diversify away from one suite?</h2>
-<table class="tbl">
-<thead><tr><th>Option</th><th>Benefit</th><th>Cost</th></tr></thead>
-<tbody>
-<tr><td>Stay on one suite, add fallbacks</td><td>Simple, cheap, covers most risk</td><td>Fallbacks must be maintained and used</td></tr>
-<tr><td>Separate identity provider</td><td>Sign-in survives a suite outage</td><td>More integration and licences</td></tr>
-<tr><td>Second suite for critical teams</td><td>Full capability during outages</td><td>Expensive and confusing day to day</td></tr>
-</tbody>
-</table>
-<p>For most organisations, the first option, with careful attention to identity and emergency access, gives the best return. Regulated firms with strict recovery targets may need more; see the <a href="https://asksumanta.com/case-studies/singapore-insurer-saas-outage-continuity/">Singapore insurer case study</a> and the <a href="https://asksumanta.com/case-studies/ai-provider-resilience-cps-230-insurer/">AI provider resilience case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>This week</h2>
-<ul>
-<li>Hold a 30-minute review: what stopped, what you improvised, what you would do differently.</li>
-<li>Record the incident IDs and your impact, and decide whether to claim service credits.</li>
-<li>Set up an out-of-band channel for incident leaders if you do not have one.</li>
-<li>Export critical contact lists and runbooks to a location outside the suite.</li>
-<li>When Microsoft's post-incident report is published, read it and update your plan.</li>
-</ul>
-</section>
-
-<section class="block">
-<h2>CTO take</h2>
-<p>This outage was not a security incident, and it will be fixed. Its lasting value is as a free rehearsal: it showed every organisation exactly where it depends on one supplier, at no cost beyond a lost day. Use that evidence now, while people remember it, to fund the small fallbacks that turn the next outage into an inconvenience. Read alongside <a href="https://asksumanta.com/insights/tech-news-2026-11-13/">the 13 November tech news</a> and <a href="https://asksumanta.com/insights/slos-error-budgets-small-teams/">SLOs and error budgets for small teams</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help organisations map critical dependencies, design fallbacks and emergency access, and run outage exercises that leave a plan people actually use. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/microsoft-365-outage-impact-playbook/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-14/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

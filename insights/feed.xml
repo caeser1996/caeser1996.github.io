@@ -1,6 +1,84 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Fri, 04 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>The FCA&#x27;s simpler advice rules are an architecture problem: building limited scope and AI-assisted advice that can prove itself</title><link>https://asksumanta.com/insights/fca-simplified-advice-rules-architecture/</link><guid isPermaLink="true">https://asksumanta.com/insights/fca-simplified-advice-rules-architecture/</guid><pubDate>Fri, 04 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>regulation</category><category>fintech</category><category>ai</category><description>The FCA&#x27;s PS26/27 lets UK firms offer limited scope advice from June 2027. The catch is evidence: scope, sufficiency and report timing all need a system of record.</description><content:encoded><![CDATA[<p><em>On 2 December the FCA published final rules that make it easier to give pensions and investment advice that is limited in scope. Firms can gather sufficient rather than all necessary information, write shorter suitability reports and layer disclosures across the journey. That removes paperwork, but not the burden of proof. The firms that benefit will be the ones whose systems record scope, reasoning and timing as data, not as long documents.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sat, 05 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Designing an OMOP ETL: scan, specify, map, then build</title><link>https://asksumanta.com/insights/designing-an-omop-etl/</link><guid isPermaLink="true">https://asksumanta.com/insights/designing-an-omop-etl/</guid><pubDate>Sat, 05 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.</description><content:encoded><![CDATA[<p><em>Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.</em></p><section class="block">
+<h2>Design and build are different jobs</h2>
+<p>The <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">ETL chapter of The Book of OHDSI</a> describes four steps, each owned by different people:</p>
+<ol>
+<li>Data experts and CDM experts design the ETL together.</li>
+<li>People with medical knowledge create the code mappings.</li>
+<li>A technical person implements the ETL.</li>
+<li>Everyone is involved in quality control.</li>
+</ol>
+<p>The point of the split is focus. Designing requires deep knowledge of the source and of the <a href="https://ohdsi.github.io/CommonDataModel/" target="_blank" rel="noopener">OMOP Common Data Model</a>; implementing requires knowing how to move large volumes of data efficiently. Doing both at once, the chapter warns, is how teams get stuck in detail before the logic is agreed<sup class="cite"><a href="#ref-1">1</a></sup>. In practice the most expensive mistake I see is a team writing transformation code from a verbal briefing, then discovering weeks later that a field meant something else.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Design</small><span class="dgm-nodes"><span class="hl">White Rabbit scan</span><span>Rabbit-in-a-Hat specification</span></span></div>
+<div class="dgm-tier"><small>Map</small><span class="dgm-nodes"><span>Existing vocabulary mappings</span><span class="hl">Usagi for local codes</span><span>source_to_concept_map</span></span></div>
+<div class="dgm-tier"><small>Build</small><span class="dgm-nodes"><span>SQL, Spark or any stack the team knows</span><span>Intermediate tables</span></span></div>
+<div class="dgm-tier"><small>Check</small><span class="dgm-nodes"><span>Peer review</span><span>Person-level trace</span><span class="hl">ETL unit tests</span><span>Count reconciliation</span></span></div>
+</div>
+<figcaption>Each layer has a different owner and a different artefact. The specification is the contract between them.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Step 1: scan before you specify</h2>
+<p><a href="https://github.com/OHDSI/WhiteRabbit" target="_blank" rel="noopener">White Rabbit</a> connects to the source (delimited files or common databases such as PostgreSQL, SQL Server, Oracle and Redshift) and produces a scan report: every table and field, data types, row counts, how often each field is empty and, optionally, the frequency of each value. Two defaults are worth knowing. Values appearing fewer than five times are suppressed by the "min cell count" setting, and by default 100,000 randomly selected rows per table are scanned. Both matter on sensitive data, and both should be set deliberately rather than left as they are<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>The scan describes; it does not interpret. The book's example is a sex column holding 1 and 2: White Rabbit will not tell you which is which, and the data holder has to. I treat every such question as a line item in the specification, with a named person who answered it.</p>
+<p>Rabbit-in-a-Hat then reads the scan and lets the design team draw connections from source tables and columns to CDM tables and columns, with logic and comments on each. It generates documentation, not code. That is a feature: the output is a specification that a reviewer can read and an implementer can build from<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/designing-an-omop-etl/etl-table-order.webp" alt="Diagram of the general flow of an OMOP ETL: the person table first, then observation_period and visit_occurrence, then clinical tables such as condition_occurrence, drug_exposure, measurement, observation and procedure_occurrence" width="1280" height="693" loading="lazy"></div><figcaption>Design in dependency order: PERSON first, then visits, then the clinical event tables that reference them. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>The order matters because the CDM is person-centric. Every clinical event table refers to PERSON through person_id, and the book recommends working out VISIT_OCCURRENCE before the clinical tables because they reference visit_occurrence_id. Visit logic is usually the hardest part of the design: what counts as one visit in your source rarely matches the CDM's idea of one<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<p>A good specification line reads like the published <a href="https://ohdsi.github.io/ETL-Synthea/" target="_blank" rel="noopener">ETL-Synthea specification</a>. For gender, for instance, it states that M becomes concept 8507, F becomes 8532, rows with missing gender are dropped, and why. Destination field, source field, logic and reasoning: nothing left for the implementer to guess<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Step 2: map the codes that matter</h2>
+<p>Start by checking what the OMOP vocabularies already cover. If your source uses ICD-10-CM, for example, the "Maps to" relationships in CONCEPT_RELATIONSHIP already give you the standard concept, and no manual work is needed. I covered how those vocabularies fit together in <a href="https://asksumanta.com/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies explained</a>.</p>
+<p>Local codes, national formularies and in-house lab codes are where the effort goes. <a href="https://github.com/OHDSI/Usagi" target="_blank" rel="noopener">Usagi</a> suggests mappings from textual similarity between source descriptions and concept names, and a person with coding experience then approves, replaces or rejects each suggestion<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/designing-an-omop-etl/usagi-review.webp" alt="Usagi screen with an overview table of source codes and suggested concepts with match scores, a selected mapping panel, and a search panel with filters" width="1280" height="765" loading="lazy"></div><figcaption>Usagi's review screen: suggested matches with scores, the selected mapping, and a search panel for finding a better concept. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>The practices I would insist on all come from the book:</p>
+<ul>
+<li><b>Sort by frequency.</b> A code that is rarely used will rarely matter in a study. Map the codes that cover most of the records first.</li>
+<li><b>Concept 0 is allowed.</b> Some codes have no good target, and an honest 0 is better than a misleading match.</li>
+<li><b>Check the concept's context.</b> Look at its parents and children; an orphan concept with no hierarchy makes a poor target, because cohort definitions rely on the hierarchy.</li>
+<li><b>Record why.</b> Usagi supports comments on mappings. Use them, because the person reviewing next year will not remember.</li>
+<li><b>Export only approved mappings.</b> Usagi exports approved rows in the SOURCE_TO_CONCEPT_MAP format, with your own source_vocabulary_id, so your mappings stay distinguishable from the standard ones.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>Step 3: build with whatever the team can run</h2>
+<p>OHDSI deliberately does not prescribe an implementation stack. Sites have used SQL builders, SAS, C#, Java and Kettle; the book lists ETL-Synthea, a SQL builder, alongside .NET and AWS Lambda builders. It also notes that the community gave up on an "ultimate" user-friendly ETL tool after several attempts: such tools handle most of the work, but the rest always needs code specific to the source. My rule is simpler: choose the stack the team that will maintain it already knows.</p>
+<p>Two implementation details from the book are worth adopting. Intermediate tables, for example to assign visit_occurrence_id or to pre-resolve source codes to standard concepts, are encouraged, because mapping on the fly is slow. Relying on them after the build is not: the CDM should be complete without them. And the designers should stay available to the implementers, because logic that is obvious to the person who wrote it is often ambiguous to the person coding it.</p>
+</section>
+
+<section class="block">
+<h2>Step 4: check against the specification</h2>
+<p>The book's quality control steps are review by a second person, tracing one person's records through source and CDM, comparing overall counts, replicating a known study, and unit tests that encode each rule in the specification as a small synthetic record. I go through the layers, including the Data Quality Dashboard, in <a href="https://asksumanta.com/insights/omop-data-quality-checks/">OMOP data quality checks</a>. The design point here is that every one of these checks needs the specification to exist. Without it, a count difference cannot be classed as a bug or an intended exclusion.</p>
+<p>Where the specification has gaps, use the community conventions before inventing your own. The OHDSI conventions documented through the <a href="https://github.com/OHDSI/Themis" target="_blank" rel="noopener">THEMIS work group</a> answer questions such as what to do with a person who has no year of birth (drop them; missing month or day is allowed). Following them keeps your data consistent with the rest of the network<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Plan for maintenance from day one</h2>
+<p>The book lists four triggers for ETL maintenance: the source data changes, a bug is found, a new vocabulary release appears, or the CDM itself changes. Vocabularies can have several releases in a month; the book suggests adopting a new one once or twice a year, which means rerunning the ETL and its checks.</p>
+<table class="tbl">
+<thead><tr><th>Trigger</th><th>What to rerun</th><th>What to keep</th></tr></thead>
+<tbody>
+<tr><td>New source codes</td><td>Usagi with "apply previous mapping", then map only the new codes</td><td>Approved mappings and their comments</td></tr>
+<tr><td>New vocabulary release</td><td>Rebuild the Usagi index, find mapped concepts that are no longer standard</td><td>The vocabulary version each CDM build used</td></tr>
+<tr><td>Bug in the ETL</td><td>Triage by who uses the affected tables, then fix and add a unit test</td><td>The test, so the bug cannot return</td></tr>
+<tr><td>New CDM version</td><td>Specification and ETL for changed or added tables</td><td>The previous build until the new one passes checks</td></tr>
+</tbody>
+</table>
+<p>The book's example of triage is a cost column rounded to whole units: minor for researchers characterising conditions, critical for health economists. Bug priority depends on who uses the data, which is one more reason to know your users before you build. If you plan to feed the CDM from FHIR, the pipeline view is in <a href="https://asksumanta.com/insights/fhir-to-omop-architecture/">FHIR to OMOP architecture</a>, and <a href="https://asksumanta.com/insights/synthetic-patient-data-synthea/">synthetic patient data with Synthea</a> covers test data you can share freely.</p>
+<div class="callout"><p><b>The short version.</b> Scan the source, write the specification before the code, map the frequent codes properly and leave the rare ones, follow the community conventions, and budget for vocabulary updates as recurring work rather than a surprise.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>An OMOP conversion is often budgeted as a data engineering project. The engineering is the predictable part. The cost and risk sit in the specification, the code mapping and the maintenance, which need clinical and source-system knowledge that engineers alone do not have. Staff those parts explicitly, make the specification the reviewable contract, and the build becomes routine.</p>
+<p>If you are planning an OMOP conversion or rescuing one, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/designing-an-omop-etl/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>The FCA&#x27;s simpler advice rules are an architecture problem: building limited scope and AI-assisted advice that can prove itself</title><link>https://asksumanta.com/insights/fca-simplified-advice-rules-architecture/</link><guid isPermaLink="true">https://asksumanta.com/insights/fca-simplified-advice-rules-architecture/</guid><pubDate>Fri, 04 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>regulation</category><category>fintech</category><category>ai</category><description>The FCA&#x27;s PS26/27 lets UK firms offer limited scope advice from June 2027. The catch is evidence: scope, sufficiency and report timing all need a system of record.</description><content:encoded><![CDATA[<p><em>On 2 December the FCA published final rules that make it easier to give pensions and investment advice that is limited in scope. Firms can gather sufficient rather than all necessary information, write shorter suitability reports and layer disclosures across the journey. That removes paperwork, but not the burden of proof. The firms that benefit will be the ones whose systems record scope, reasoning and timing as data, not as long documents.</em></p><section class="block">
 <h2>What the FCA decided</h2>
 <p>The FCA's policy statement PS26/27 sets out final rules and guidance to make it easier for firms to offer pensions and investment advice that is more limited in scope, along with tiered ongoing advice services<sup class="cite"><a href="#ref-2">2</a></sup>. The rules come into force on 2 June 2027. They sit alongside targeted support, introduced in April 2026, for which the FCA says nineteen firms already have permission, and the FCA will run an Innovation Hub programme early next year to help firms design and launch limited scope services<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
 <p>The changes that matter for system design are in the detail<sup class="cite"><a href="#ref-3">3</a></sup>:</p>
@@ -2740,68 +2818,4 @@
 <li>Stress-test AI cost and capacity plans against slower growth and higher memory prices.</li>
 </ul>
 <p>See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-06/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Dark factories: what lights-out automation means for factories, software teams and back offices</title><link>https://asksumanta.com/insights/dark-factories-automating-work/</link><guid isPermaLink="true">https://asksumanta.com/insights/dark-factories-automating-work/</guid><pubDate>Thu, 05 Nov 2026 22:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>agents</category><category>leadership</category><description>Robots run more of the factory floor and AI agents ship code nobody reads. A CTO&#x27;s view on dark factories in manufacturing, software and back offices.</description><content:encoded><![CDATA[<p><em>A dark factory runs without people on the floor, so it needs no lights. The idea is decades old in manufacturing, is spreading fast with the latest wave of industrial robots, and has now been borrowed by software teams whose AI agents write, test and ship code that no human reads. The same question sits behind all three: what has to be true before you can safely take people out of the loop?</em></p><section class="block">
-<h2>An old idea, newly practical</h2>
-<p>"Lights out" manufacturing is not new. The idea of factories that run unattended has been around for decades, and the term "dark factory" comes from plants that can operate with the lights off because no one needs to see<sup class="cite"><a href="#ref-4">4</a></sup>. What is new is how fast the enabling technology is spreading. The International Federation of Robotics reported in September 2026 that China installed about 354,000 industrial robots in 2025, around 59% of new installations worldwide<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p>Even so, fully dark plants remain rare. In a September 2026 report on car manufacturing, experts said they knew of no fully lights-out mass vehicle plant, though some plants have sections where people are hardly seen<sup class="cite"><a href="#ref-3">3</a></sup>. The reality is a spectrum: more of each line runs unattended, while people handle changeovers, maintenance, exceptions and quality decisions.</p>
-</section>
-
-<section class="block">
-<h2>The same idea, applied to software</h2>
-<p>In 2026 the term crossed into software. A "dark software factory" is a pipeline where AI agents plan, write, test and ship code with little or no human reading of it. The most discussed example is a security company's small team that described a factory where humans write specifications and watch scores while agents do the rest, a model the Stanford CodeX blog questioned on the grounds of who can trust agent-validated testing<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
-<p>The more careful voices draw a lesson from manufacturing. OpenHands argues that the history matters more than the metaphor, and that the approach works best for well-defined work where correctness can be checked automatically<sup class="cite"><a href="#ref-5">5</a></sup>. Addy Osmani describes a spectrum between "light" and "dark" factories, rather than a switch<sup class="cite"><a href="#ref-6">6</a></sup>. That matches the factory floor: most of the value comes long before the last person leaves.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Fully dark</small><div class="dgm-nodes"><span>No one watching the line<em>rare in factories and software</em></span></div></div>
-<div class="dgm-tier"><small>Mostly unattended</small><div class="dgm-nodes"><span class="hl">People handle exceptions<em>where most value lands</em></span></div></div>
-<div class="dgm-tier"><small>Assisted</small><div class="dgm-nodes"><span>Machines do steps, people run the line<em>where most teams are</em></span></div></div>
-<div class="dgm-tier"><small>Foundations</small><div class="dgm-nodes"><span class="hl">Specifications<em>what good looks like</em></span><span class="hl">Automatic checks<em>proof it is good</em></span><span>Recovery<em>fix or roll back fast</em></span></div></div>
-</div>
-<figcaption>Automation is a spectrum. Every level rests on the same foundations.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>And to back offices</h2>
-<p>The same pattern is arriving in knowledge work: claims processing, reconciliation, document review, customer service. AI agents read inputs, apply rules and draft outputs, and people review exceptions. The site's case studies show where this works and where it should stop, from <a href="https://asksumanta.com/case-studies/uk-housing-repairs-ai-agents-adm/">repairs triage at a housing association</a> to <a href="https://asksumanta.com/case-studies/saudi-industrial-ai-agents-maintenance/">maintenance planning at an industrial operator</a>. In both, the agents do the reading and drafting, and people keep the decisions that affect customers or physical assets.</p>
-</section>
-
-<section class="block">
-<h2>What has to be true before you turn the lights off</h2>
-<p>Whether the line makes phones, software or insurance decisions, the preconditions look the same.</p>
-<p><strong>1. You can say precisely what "good" is.</strong> A machine can only hit a target it can measure. In software, that means executable specifications and tests that the agents cannot see or edit, so they cannot game them. In back offices, it means written rules and examples of correct outcomes.</p>
-<p><strong>2. You can check every output automatically.</strong> If quality depends on a person looking, the line is not dark; it has a hidden bottleneck. Invest in verification before generation. See <a href="https://asksumanta.com/insights/evaluating-ai-agents-reliability/">evaluating AI agents</a>.</p>
-<p><strong>3. Failures are contained and cheap to undo.</strong> Factories isolate a faulty station and replace a part without stopping the line. Software platforms do the same: detect the failed unit, replace it and keep everything else running, as the Kubernetes community describes for large distributed jobs<sup class="cite"><a href="#ref-8">8</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/dark-factories-automating-work/replace-failed-unit.webp" alt="Diagram of 512 pods where pod 4 has failed and is replaced by a new pod 4 prime, while all the other pods are restarted in place and reused" width="1440" height="340" loading="lazy"></div><figcaption>Replace the failed unit, keep the rest running: the property any unattended line needs. <span class="credit">Source: <a href="https://kubernetes.io/blog/2025/07/03/navigating-failures-in-pods-with-devices/" target="_blank" rel="noopener">Kubernetes blog, Sergey Kanzhelev and Mrunal Patel</a> · CC BY 4.0</span></figcaption></figure>
-<p><strong>4. Someone can stop the line.</strong> Every serious factory has a stop button and someone accountable for pressing it. For agents, that means identity per agent, limits on what each can do, and a way to stop one instantly; see the <a href="https://asksumanta.com/insights/tech-news-2026-11-04/">4 November tech news</a> on agent kill switches and <a href="https://asksumanta.com/insights/ai-agent-sandboxing-lessons-anthropic-s1/">agent sandboxing</a>.</p>
-<p><strong>5. People still understand the system.</strong> A plant whose engineers no longer understand its machines cannot improve it or recover from novel failures. A codebase nobody reads builds the same "comprehension debt". Keep people reading the parts that matter most, and design for explainability.</p>
-<div class="callout"><p>Dark factories are not built by removing people. They are built by making quality measurable, failure recoverable and control explicit, and then removing people from the parts where those three are true.</p></div>
-</section>
-
-<section class="block">
-<h2>A sensible path</h2>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Step 1</small><b>Measure</b><ul><li>Define good outcomes</li><li>Build automatic checks</li><li>Baseline today's quality</li></ul></div>
-<div><small>Step 2</small><b>Assist</b><ul><li>Automate well-specified steps</li><li>People review every output</li><li>Track where reviews change nothing</li></ul></div>
-<div><small>Step 3</small><b>Exception-only</b><ul><li>Remove review where checks are reliable</li><li>People handle exceptions</li><li>Stop button and limits</li></ul></div>
-<div><small>Step 4</small><b>Selective dark</b><ul><li>Fully unattended for narrow, reversible work</li><li>Regular audits</li><li>Keep people who understand it</li></ul></div>
-</div>
-<figcaption>Move up one step at a time, and only where the evidence says it is safe.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>What it means for teams and hiring</h2>
-<p>In factories and software alike, the work shifts rather than disappears. Fewer people do the repetitive middle; more of the value sits in specifying what good looks like, building the checks, designing for recovery and handling the exceptions machines cannot. Those roles need deeper understanding of the system, not less. Teams that cut the people who understand the system to fund automation tend to find out why they needed them during the first serious incident. See <a href="https://asksumanta.com/insights/team-topologies-for-ai-teams/">Team Topologies for AI teams</a> and <a href="https://asksumanta.com/insights/ai-coding-policy-engineering-teams/">AI coding policy for engineering teams</a>.</p>
-</section>
-
-<section class="block">
-<h2>CTO take</h2>
-<p>The dark factory is a useful destination to think about and a poor target to chase. The organisations getting real value, in manufacturing, software and back offices, are those that invest first in measurable quality, automatic checks, contained failure and clear control, and then automate as far as the evidence allows. That is a playbook any company can start on this quarter, whatever its sector or region. If you are deciding how far to automate, start with <a href="https://asksumanta.com/insights/fractional-cto-first-90-days-playbook/">a fractional CTO's first 90 days</a> or <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help teams decide where automation and AI agents can safely run unattended, and build the specifications, checks and controls that make it possible. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a> or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/dark-factories-automating-work/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-06/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) with Consent Mode v2 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'], wait_for_update: 500});
+  try { var c = localStorage.getItem('consent'); if (c === 'granted' || c === 'denied') gtag('consent', 'update', {analytics_storage: c}); } catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8TKBV1S98Q"></script>
+<script>
+  gtag('js', new Date());
+
+  gtag('config', 'G-8TKBV1S98Q', {content_group: (function(p){return p==='/'?'Home':p.indexOf('/insights/')===0?'Insights':p.indexOf('/case-studies/')===0?'Case studies':'Services';})(location.pathname)});
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Designing an OMOP ETL: scan, specify, map, then build</title>
+<meta name="description" content="An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code." />
+<meta name="keywords" content="OMOP ETL, OMOP CDM conversion, White Rabbit, Rabbit-in-a-Hat, Usagi, source_to_concept_map, OHDSI, ETL specification, OMOP vocabulary update, THEMIS conventions" />
+<meta name="author" content="Sumanta Mukhopadhyay" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://asksumanta.com/insights/designing-an-omop-etl/" />
+<meta name="theme-color" content="#fafafa" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: insights and case studies" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: daily tech news" href="/insights/news.xml" />
+<meta property="og:site_name" content="Sumanta Mukhopadhyay" />
+<meta property="og:title" content="Designing an OMOP ETL: scan, specify, map, then build" />
+<meta property="og:description" content="An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://asksumanta.com/insights/designing-an-omop-etl/" />
+<meta property="og:image" content="https://asksumanta.com/assets/og/designing-an-omop-etl.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Designing an OMOP ETL: scan, specify, map, then build" />
+<meta name="twitter:description" content="An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code." />
+<meta name="twitter:image" content="https://asksumanta.com/assets/og/designing-an-omop-etl.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "headline": "Designing an OMOP ETL: scan, specify, map, then build", "description": "An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.", "datePublished": "2026-12-05T21:30:00+04:00", "dateModified": "2026-12-05T21:30:00+04:00", "articleSection": "Healthcare data · Explainer", "genre": "Explainer", "citation": [{"@type": "CreativeWork", "name": "The Book of OHDSI: Extract Transform Load", "url": "https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html"}, {"@type": "CreativeWork", "name": "White Rabbit and Rabbit-in-a-Hat", "url": "https://github.com/OHDSI/WhiteRabbit"}, {"@type": "CreativeWork", "name": "Usagi", "url": "https://github.com/OHDSI/Usagi"}, {"@type": "CreativeWork", "name": "ETL-Synthea specification", "url": "https://ohdsi.github.io/ETL-Synthea/"}, {"@type": "CreativeWork", "name": "OMOP Common Data Model", "url": "https://ohdsi.github.io/CommonDataModel/"}, {"@type": "CreativeWork", "name": "THEMIS conventions work group", "url": "https://github.com/OHDSI/Themis"}], "author": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "publisher": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "mainEntityOfPage": "https://asksumanta.com/insights/designing-an-omop-etl/", "image": "https://asksumanta.com/assets/og/designing-an-omop-etl.png", "keywords": "OMOP ETL, OMOP CDM conversion, White Rabbit, Rabbit-in-a-Hat, Usagi, source_to_concept_map, OHDSI, ETL specification, OMOP vocabulary update, THEMIS conventions", "wordCount": 1455}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://asksumanta.com/"}, {"@type": "ListItem", "position": 2, "name": "Insights", "item": "https://asksumanta.com/insights/"}, {"@type": "ListItem", "position": 3, "name": "Designing an OMOP ETL: scan, specify, map, then build", "item": "https://asksumanta.com/insights/designing-an-omop-etl/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the first step in building an OMOP ETL?", "acceptedAnswer": {"@type": "Answer", "text": "Profile the source data before designing anything. OHDSI's White Rabbit scans tables, fields and value frequencies, and that scan report becomes the shared reference for data experts and CDM experts designing the mapping together."}}, {"@type": "Question", "name": "Do all source codes need to be mapped to standard concepts?", "acceptedAnswer": {"@type": "Answer", "text": "No. The Book of OHDSI recommends focusing on the most frequent codes, because rarely used codes are seldom worth the effort. Mapping some codes to concept 0 is acceptable, and the remainder can be handled later as use cases need them."}}, {"@type": "Question", "name": "Is an OMOP ETL a one-off project?", "acceptedAnswer": {"@type": "Answer", "text": "No. Source data changes, bugs are found, the OMOP vocabularies are updated, sometimes several times a month, and the CDM itself evolves. OHDSI suggests adopting a new vocabulary once or twice a year, which means rerunning the ETL and its checks."}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/site.css?v=cc95c21754" />
+<script>
+  document.documentElement.classList.add('js');
+  var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  try{if(!sessionStorage.getItem('booted')&&!/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('boot');sessionStorage.setItem('booted','1');}}catch(e){}
+</script>
+</head>
+<body class="sub is-post">
+<div class="progress" id="progress"></div>
+<nav class="topnav">
+  <div class="nav-in">
+    <a href="/" class="brand">Sumanta<span>.</span></a>
+    <div class="nav-links" id="navLinks">
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-services">Services<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-services"><div class="nd-grid"><a class="nd-i" href="/fractional-cto/"><b>Fractional CTO</b><span>Part-time technology leadership for startups and scale-ups</span></a><a class="nd-i" href="/ai-architect/"><b>AI &amp; LLM architecture</b><span>RAG, agents and private LLMs that make it to production</span></a><a class="nd-i" href="/ontology-knowledge-graph/"><b>Ontology &amp; knowledge graphs</b><span>Shared meaning for your data, analytics and AI</span></a><a class="nd-i" href="/healthcare-data-architecture/"><b>Healthcare data architecture</b><span>FHIR, OMOP and HIPAA-aligned data platforms</span></a><a class="nd-i" href="/technical-due-diligence/"><b>Technical due diligence</b><span>Independent technology assessment for investors</span></a><a class="nd-i" href="/regions/"><b>Fractional CTO worldwide</b><span>US, UK, Europe, Middle East, India, Singapore and Australia</span></a></div><div class="nd-side"><small>Not sure where to start?</small><p>Answer four questions and get a first diagnosis of your challenge.</p><a class="lnk" href="/#assess">Analyse your challenge →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-work">Work<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-work"><div class="nd-grid"><a class="nd-i" href="/case-studies/"><b>All case studies</b><span>81 anonymised engagements with architecture and flow diagrams</span></a><a class="nd-i" href="/case-studies/#use-cases"><b>Use cases</b><span>Problems I&#x27;m brought in to solve, by sector</span></a><a class="nd-i" href="/case-studies/#snapshots"><b>Engagement snapshots</b><span>Six common problems, the approach and the stack</span></a><a class="nd-i" href="/case-studies/uk-credit-union-cuso-shared-platform/"><b>Shared platform for UK credit unions</b><span>Credit unions · United Kingdom</span></a><a class="nd-i" href="/case-studies/india-amc-mutual-fund-net-settlement/"><b>Net settlement for an Indian AMC</b><span>Asset management · India</span></a><a class="nd-i" href="/case-studies/germany-hospital-ehds-dataset-readiness/"><b>EHDS dataset readiness in Germany</b><span>Hospitals · Germany</span></a></div><div class="nd-side"><small>Confidential by default</small><p>Every case study is an anonymised composite, cited to public sources.</p><a class="lnk" href="/case-studies/">Browse all →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-insights">Insights<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-insights"><div class="nd-grid"><a class="nd-i" href="/insights/"><b>All insights</b><span>181 articles on AI, data, cloud and leadership</span></a><a class="nd-i" href="/insights/#topic-news"><b>Daily tech news</b><span>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</span></a><a class="nd-i" href="/subscribe/"><b>Subscribe via RSS</b><span>Get every new post in Feedly, Inoreader or any reader</span></a><a class="nd-i" href="/insights/designing-an-omop-etl/"><b>Designing an OMOP ETL: scan, specify, map, then build</b></a><a class="nd-i" href="/insights/fca-simplified-advice-rules-architecture/"><b>The FCA&#x27;s simpler advice rules are an architecture problem: building limited scope and AI-assisted advice that can prove itself</b></a><a class="nd-i" href="/insights/tech-news-2026-12-04/"><b>Tech news, 4 December 2026: MedGemma 2, F5 and Zenity, MiniMax M4 on Huawei chips and Australia&#x27;s ADM transparency rule</b></a><a class="nd-i" href="/insights/kubernetes-upgrades-routine-playbook/"><b>Kubernetes upgrades as routine: a playbook for small platform teams</b></a><a class="nd-i" href="/insights/tech-news-2026-12-02/"><b>Tech news, 2 December 2026: AWS Ergo and Greenlight, React2Keys, Nvidia in Israel, EU AI Act marking and Marvell</b></a></div><div class="nd-side"><small>New every week</small><p>Explainers, playbooks and analysis of new standards and regulation.</p><a class="lnk" href="/insights/">Read the latest →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-about">About<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-about"><div class="nd-grid"><a class="nd-i" href="/about/"><b>About</b><span>Background, credentials and open-source work</span></a><a class="nd-i" href="/expertise/"><b>Expertise</b><span>Practice areas, reference architecture and industries</span></a><a class="nd-i" href="/how-i-work/"><b>How I work</b><span>Playbook, principles and engagement models</span></a><a class="nd-i" href="/how-i-work/#faq"><b>FAQ</b><span>Common questions about working together</span></a><a class="nd-i" href="/#contact"><b>Contact</b><span>Book a call or send a message</span></a></div><div class="nd-side"><small>Take a break</small><p>Defend production from incoming incidents in Orbital Ops, a free sci-fi browser game.</p><a class="lnk" href="/play/">Play now →</a></div></div></div>
+      <a class="nd-l" href="/play/">Play <em>new</em></a>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="kbtn" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+      <button type="button" class="snd" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+      <button class="theme" id="themeBtn" aria-label="Toggle colour theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+      <a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener" class="btn sm mag">Book a call</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="sub-hero">
+    <canvas class="sub-graph" aria-hidden="true"></canvas>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/insights/">Insights</a> <span>/</span> <em>Designing an OMOP ETL: scan, specify, map, then build</em></div>
+    <div class="kicker">Healthcare data · Explainer</div>
+    <h1>Designing an OMOP ETL: scan, specify, map, then build</h1>
+    <p class="sub-lede">Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.</p>
+    <div class="ameta"><span class="fmt">Explainer</span><span>Sumanta Mukhopadhyay</span><time datetime="2026-12-05T21:30:00+04:00">5 Dec 2026 · 21:30 GST</time><span>8 min read</span><span>6 sources</span></div><div class="atags"><span class="tagp">#healthcare</span><span class="tagp">#omop</span><span class="tagp">#data</span></div>
+    <div class="cta-row">
+      <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+      <a class="btn ghost mag" href="/#assess">Analyse your challenge</a>
+    </div>
+  </header>
+
+  <figure class="cover rise"><svg class="cover-svg" viewBox="0 0 1200 420" role="img" aria-label="Explainer cover art"><line x1="100" y1="0" x2="100" y2="420" class="cv-grid"/><line x1="200" y1="0" x2="200" y2="420" class="cv-grid"/><line x1="300" y1="0" x2="300" y2="420" class="cv-grid"/><line x1="400" y1="0" x2="400" y2="420" class="cv-grid"/><line x1="500" y1="0" x2="500" y2="420" class="cv-grid"/><line x1="600" y1="0" x2="600" y2="420" class="cv-grid"/><line x1="700" y1="0" x2="700" y2="420" class="cv-grid"/><line x1="800" y1="0" x2="800" y2="420" class="cv-grid"/><line x1="900" y1="0" x2="900" y2="420" class="cv-grid"/><line x1="1000" y1="0" x2="1000" y2="420" class="cv-grid"/><line x1="1100" y1="0" x2="1100" y2="420" class="cv-grid"/><line x1="0" y1="84" x2="1200" y2="84" class="cv-grid"/><line x1="0" y1="168" x2="1200" y2="168" class="cv-grid"/><line x1="0" y1="252" x2="1200" y2="252" class="cv-grid"/><line x1="0" y1="336" x2="1200" y2="336" class="cv-grid"/><line x1="1155" y1="173" x2="1123" y2="33" class="cv-edge hl" opacity="0.04"/><line x1="1155" y1="173" x2="1055" y2="174" class="cv-edge hl" opacity="0.33"/><line x1="888" y1="113" x2="830" y2="50" class="cv-edge" opacity="0.43"/><line x1="888" y1="113" x2="812" y2="188" class="cv-edge" opacity="0.28"/><line x1="888" y1="113" x2="997" y2="200" class="cv-edge" opacity="0.07"/><line x1="888" y1="113" x2="792" y2="143" class="cv-edge hl" opacity="0.32"/><line x1="888" y1="113" x2="915" y2="242" class="cv-edge" opacity="0.12"/><line x1="691" y1="382" x2="624" y2="343" class="cv-edge hl" opacity="0.48"/><line x1="691" y1="382" x2="543" y2="387" class="cv-edge hl" opacity="0.01"/><line x1="691" y1="382" x2="620" y2="320" class="cv-edge hl" opacity="0.37"/><line x1="691" y1="382" x2="664" y2="283" class="cv-edge hl" opacity="0.32"/><line x1="691" y1="382" x2="728" y2="307" class="cv-edge hl" opacity="0.45"/><line x1="830" y1="50" x2="812" y2="188" class="cv-edge" opacity="0.07"/><line x1="830" y1="50" x2="792" y2="143" class="cv-edge hl" opacity="0.32"/><line x1="830" y1="50" x2="742" y2="54" class="cv-edge" opacity="0.41"/><line x1="932" y1="347" x2="980" y2="342" class="cv-edge" opacity="0.68"/><line x1="932" y1="347" x2="982" y2="362" class="cv-edge" opacity="0.65"/><line x1="932" y1="347" x2="974" y2="307" class="cv-edge hl" opacity="0.61"/><line x1="932" y1="347" x2="915" y2="242" class="cv-edge" opacity="0.29"/><line x1="932" y1="347" x2="1060" y2="314" class="cv-edge" opacity="0.12"/><line x1="932" y1="347" x2="866" y2="334" class="cv-edge" opacity="0.55"/><line x1="624" y1="343" x2="543" y2="387" class="cv-edge" opacity="0.39"/><line x1="624" y1="343" x2="620" y2="320" class="cv-edge hl" opacity="0.84"/><line x1="624" y1="343" x2="609" y2="243" class="cv-edge hl" opacity="0.33"/><line x1="624" y1="343" x2="664" y2="283" class="cv-edge hl" opacity="0.52"/><line x1="624" y1="343" x2="728" y2="307" class="cv-edge" opacity="0.27"/><line x1="812" y1="188" x2="792" y2="143" class="cv-edge hl" opacity="0.67"/><line x1="812" y1="188" x2="728" y2="307" class="cv-edge" opacity="0.03"/><line x1="812" y1="188" x2="915" y2="242" class="cv-edge" opacity="0.22"/><line x1="543" y1="387" x2="620" y2="320" class="cv-edge hl" opacity="0.32"/><line x1="620" y1="320" x2="609" y2="243" class="cv-edge hl" opacity="0.48"/><line x1="620" y1="320" x2="664" y2="283" class="cv-edge hl" opacity="0.62"/><line x1="620" y1="320" x2="728" y2="307" class="cv-edge hl" opacity="0.28"/><line x1="980" y1="342" x2="982" y2="362" class="cv-edge" opacity="0.86"/><line x1="980" y1="342" x2="997" y2="200" class="cv-edge" opacity="0.05"/><line x1="980" y1="342" x2="974" y2="307" class="cv-edge hl" opacity="0.76"/><line x1="980" y1="342" x2="915" y2="242" class="cv-edge" opacity="0.21"/><line x1="980" y1="342" x2="1060" y2="314" class="cv-edge" opacity="0.43"/><line x1="980" y1="342" x2="866" y2="334" class="cv-edge" opacity="0.24"/><line x1="609" y1="243" x2="664" y2="283" class="cv-edge hl" opacity="0.55"/><line x1="609" y1="243" x2="542" y2="113" class="cv-edge hl" opacity="0.02"/><line x1="609" y1="243" x2="605" y2="129" class="cv-edge hl" opacity="0.24"/><line x1="609" y1="243" x2="728" y2="307" class="cv-edge hl" opacity="0.10"/><line x1="1055" y1="174" x2="997" y2="200" class="cv-edge hl" opacity="0.57"/><line x1="1055" y1="174" x2="1060" y2="314" class="cv-edge hl" opacity="0.07"/><line x1="664" y1="283" x2="728" y2="307" class="cv-edge hl" opacity="0.55"/><line x1="982" y1="362" x2="974" y2="307" class="cv-edge hl" opacity="0.63"/><line x1="982" y1="362" x2="915" y2="242" class="cv-edge" opacity="0.09"/><line x1="982" y1="362" x2="1060" y2="314" class="cv-edge" opacity="0.39"/><line x1="982" y1="362" x2="866" y2="334" class="cv-edge" opacity="0.20"/><line x1="997" y1="200" x2="974" y2="307" class="cv-edge hl" opacity="0.27"/><line x1="997" y1="200" x2="915" y2="242" class="cv-edge" opacity="0.39"/><line x1="997" y1="200" x2="1060" y2="314" class="cv-edge" opacity="0.13"/><line x1="974" y1="307" x2="915" y2="242" class="cv-edge hl" opacity="0.42"/><line x1="974" y1="307" x2="1060" y2="314" class="cv-edge hl" opacity="0.42"/><line x1="974" y1="307" x2="866" y2="334" class="cv-edge hl" opacity="0.26"/><line x1="542" y1="113" x2="605" y2="129" class="cv-edge" opacity="0.56"/><line x1="605" y1="129" x2="680" y2="50" class="cv-edge" opacity="0.28"/><line x1="792" y1="143" x2="680" y2="50" class="cv-edge hl" opacity="0.03"/><line x1="792" y1="143" x2="742" y2="54" class="cv-edge hl" opacity="0.32"/><line x1="728" y1="307" x2="866" y2="334" class="cv-edge" opacity="0.06"/><line x1="680" y1="50" x2="742" y2="54" class="cv-edge" opacity="0.59"/><line x1="915" y1="242" x2="866" y2="334" class="cv-edge" opacity="0.31"/><circle cx="1155" cy="173" r="6" class="cv-dot hl"/><circle cx="888" cy="113" r="3" class="cv-dot"/><circle cx="691" cy="382" r="6" class="cv-dot hl"/><circle cx="830" cy="50" r="3" class="cv-dot"/><circle cx="932" cy="347" r="3" class="cv-dot"/><circle cx="624" cy="343" r="3" class="cv-dot"/><circle cx="812" cy="188" r="3" class="cv-dot"/><circle cx="1123" cy="33" r="6" class="cv-dot hl"/><circle cx="543" cy="387" r="3" class="cv-dot"/><circle cx="620" cy="320" r="6" class="cv-dot hl"/><circle cx="980" cy="342" r="3" class="cv-dot"/><circle cx="609" cy="243" r="6" class="cv-dot hl"/><circle cx="1055" cy="174" r="6" class="cv-dot hl"/><circle cx="664" cy="283" r="6" class="cv-dot hl"/><circle cx="982" cy="362" r="3" class="cv-dot"/><circle cx="997" cy="200" r="3" class="cv-dot"/><circle cx="974" cy="307" r="6" class="cv-dot hl"/><circle cx="542" cy="113" r="3" class="cv-dot"/><circle cx="605" cy="129" r="3" class="cv-dot"/><circle cx="792" cy="143" r="6" class="cv-dot hl"/><circle cx="728" cy="307" r="3" class="cv-dot"/><circle cx="680" cy="50" r="3" class="cv-dot"/><circle cx="915" cy="242" r="3" class="cv-dot"/><circle cx="1060" cy="314" r="3" class="cv-dot"/><circle cx="742" cy="54" r="3" class="cv-dot"/><circle cx="866" cy="334" r="3" class="cv-dot"/><text x="60" y="90" class="cv-k">EXPLAINER · HEALTHCARE DATA · EXPLAINER</text><text x="60" y="350" class="cv-n">5 Dec 2026 · 21:30 GST</text></svg></figure>
+  <div class="post-wrap">
+    <article class="prose article">
+      <section class="block">
+<h2 id="design-and-build-are-different-jobs">Design and build are different jobs</h2>
+<p>The <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">ETL chapter of The Book of OHDSI</a> describes four steps, each owned by different people:</p>
+<ol>
+<li>Data experts and CDM experts design the ETL together.</li>
+<li>People with medical knowledge create the code mappings.</li>
+<li>A technical person implements the ETL.</li>
+<li>Everyone is involved in quality control.</li>
+</ol>
+<p>The point of the split is focus. Designing requires deep knowledge of the source and of the <a href="https://ohdsi.github.io/CommonDataModel/" target="_blank" rel="noopener">OMOP Common Data Model</a>; implementing requires knowing how to move large volumes of data efficiently. Doing both at once, the chapter warns, is how teams get stuck in detail before the logic is agreed<sup class="cite"><a href="#ref-1">1</a></sup>. In practice the most expensive mistake I see is a team writing transformation code from a verbal briefing, then discovering weeks later that a field meant something else.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Design</small><span class="dgm-nodes"><span class="hl">White Rabbit scan</span><span>Rabbit-in-a-Hat specification</span></span></div>
+<div class="dgm-tier"><small>Map</small><span class="dgm-nodes"><span>Existing vocabulary mappings</span><span class="hl">Usagi for local codes</span><span>source_to_concept_map</span></span></div>
+<div class="dgm-tier"><small>Build</small><span class="dgm-nodes"><span>SQL, Spark or any stack the team knows</span><span>Intermediate tables</span></span></div>
+<div class="dgm-tier"><small>Check</small><span class="dgm-nodes"><span>Peer review</span><span>Person-level trace</span><span class="hl">ETL unit tests</span><span>Count reconciliation</span></span></div>
+</div>
+<figcaption>Each layer has a different owner and a different artefact. The specification is the contract between them.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2 id="step-1-scan-before-you-specify">Step 1: scan before you specify</h2>
+<p><a href="https://github.com/OHDSI/WhiteRabbit" target="_blank" rel="noopener">White Rabbit</a> connects to the source (delimited files or common databases such as PostgreSQL, SQL Server, Oracle and Redshift) and produces a scan report: every table and field, data types, row counts, how often each field is empty and, optionally, the frequency of each value. Two defaults are worth knowing. Values appearing fewer than five times are suppressed by the "min cell count" setting, and by default 100,000 randomly selected rows per table are scanned. Both matter on sensitive data, and both should be set deliberately rather than left as they are<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>The scan describes; it does not interpret. The book's example is a sex column holding 1 and 2: White Rabbit will not tell you which is which, and the data holder has to. I treat every such question as a line item in the specification, with a named person who answered it.</p>
+<p>Rabbit-in-a-Hat then reads the scan and lets the design team draw connections from source tables and columns to CDM tables and columns, with logic and comments on each. It generates documentation, not code. That is a feature: the output is a specification that a reviewer can read and an implementer can build from<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/designing-an-omop-etl/etl-table-order.webp" alt="Diagram of the general flow of an OMOP ETL: the person table first, then observation_period and visit_occurrence, then clinical tables such as condition_occurrence, drug_exposure, measurement, observation and procedure_occurrence" width="1280" height="693" loading="lazy"></div><figcaption>Design in dependency order: PERSON first, then visits, then the clinical event tables that reference them. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>The order matters because the CDM is person-centric. Every clinical event table refers to PERSON through person_id, and the book recommends working out VISIT_OCCURRENCE before the clinical tables because they reference visit_occurrence_id. Visit logic is usually the hardest part of the design: what counts as one visit in your source rarely matches the CDM's idea of one<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<p>A good specification line reads like the published <a href="https://ohdsi.github.io/ETL-Synthea/" target="_blank" rel="noopener">ETL-Synthea specification</a>. For gender, for instance, it states that M becomes concept 8507, F becomes 8532, rows with missing gender are dropped, and why. Destination field, source field, logic and reasoning: nothing left for the implementer to guess<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2 id="step-2-map-the-codes-that-matter">Step 2: map the codes that matter</h2>
+<p>Start by checking what the OMOP vocabularies already cover. If your source uses ICD-10-CM, for example, the "Maps to" relationships in CONCEPT_RELATIONSHIP already give you the standard concept, and no manual work is needed. I covered how those vocabularies fit together in <a href="/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies explained</a>.</p>
+<p>Local codes, national formularies and in-house lab codes are where the effort goes. <a href="https://github.com/OHDSI/Usagi" target="_blank" rel="noopener">Usagi</a> suggests mappings from textual similarity between source descriptions and concept names, and a person with coding experience then approves, replaces or rejects each suggestion<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/designing-an-omop-etl/usagi-review.webp" alt="Usagi screen with an overview table of source codes and suggested concepts with match scores, a selected mapping panel, and a search panel with filters" width="1280" height="765" loading="lazy"></div><figcaption>Usagi's review screen: suggested matches with scores, the selected mapping, and a search panel for finding a better concept. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>The practices I would insist on all come from the book:</p>
+<ul>
+<li><b>Sort by frequency.</b> A code that is rarely used will rarely matter in a study. Map the codes that cover most of the records first.</li>
+<li><b>Concept 0 is allowed.</b> Some codes have no good target, and an honest 0 is better than a misleading match.</li>
+<li><b>Check the concept's context.</b> Look at its parents and children; an orphan concept with no hierarchy makes a poor target, because cohort definitions rely on the hierarchy.</li>
+<li><b>Record why.</b> Usagi supports comments on mappings. Use them, because the person reviewing next year will not remember.</li>
+<li><b>Export only approved mappings.</b> Usagi exports approved rows in the SOURCE_TO_CONCEPT_MAP format, with your own source_vocabulary_id, so your mappings stay distinguishable from the standard ones.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2 id="step-3-build-with-whatever-the-team-can-run">Step 3: build with whatever the team can run</h2>
+<p>OHDSI deliberately does not prescribe an implementation stack. Sites have used SQL builders, SAS, C#, Java and Kettle; the book lists ETL-Synthea, a SQL builder, alongside .NET and AWS Lambda builders. It also notes that the community gave up on an "ultimate" user-friendly ETL tool after several attempts: such tools handle most of the work, but the rest always needs code specific to the source. My rule is simpler: choose the stack the team that will maintain it already knows.</p>
+<p>Two implementation details from the book are worth adopting. Intermediate tables, for example to assign visit_occurrence_id or to pre-resolve source codes to standard concepts, are encouraged, because mapping on the fly is slow. Relying on them after the build is not: the CDM should be complete without them. And the designers should stay available to the implementers, because logic that is obvious to the person who wrote it is often ambiguous to the person coding it.</p>
+</section>
+
+<section class="block">
+<h2 id="step-4-check-against-the-specification">Step 4: check against the specification</h2>
+<p>The book's quality control steps are review by a second person, tracing one person's records through source and CDM, comparing overall counts, replicating a known study, and unit tests that encode each rule in the specification as a small synthetic record. I go through the layers, including the Data Quality Dashboard, in <a href="/insights/omop-data-quality-checks/">OMOP data quality checks</a>. The design point here is that every one of these checks needs the specification to exist. Without it, a count difference cannot be classed as a bug or an intended exclusion.</p>
+<p>Where the specification has gaps, use the community conventions before inventing your own. The OHDSI conventions documented through the <a href="https://github.com/OHDSI/Themis" target="_blank" rel="noopener">THEMIS work group</a> answer questions such as what to do with a person who has no year of birth (drop them; missing month or day is allowed). Following them keeps your data consistent with the rest of the network<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2 id="plan-for-maintenance-from-day-one">Plan for maintenance from day one</h2>
+<p>The book lists four triggers for ETL maintenance: the source data changes, a bug is found, a new vocabulary release appears, or the CDM itself changes. Vocabularies can have several releases in a month; the book suggests adopting a new one once or twice a year, which means rerunning the ETL and its checks.</p>
+<table class="tbl">
+<thead><tr><th>Trigger</th><th>What to rerun</th><th>What to keep</th></tr></thead>
+<tbody>
+<tr><td>New source codes</td><td>Usagi with "apply previous mapping", then map only the new codes</td><td>Approved mappings and their comments</td></tr>
+<tr><td>New vocabulary release</td><td>Rebuild the Usagi index, find mapped concepts that are no longer standard</td><td>The vocabulary version each CDM build used</td></tr>
+<tr><td>Bug in the ETL</td><td>Triage by who uses the affected tables, then fix and add a unit test</td><td>The test, so the bug cannot return</td></tr>
+<tr><td>New CDM version</td><td>Specification and ETL for changed or added tables</td><td>The previous build until the new one passes checks</td></tr>
+</tbody>
+</table>
+<p>The book's example of triage is a cost column rounded to whole units: minor for researchers characterising conditions, critical for health economists. Bug priority depends on who uses the data, which is one more reason to know your users before you build. If you plan to feed the CDM from FHIR, the pipeline view is in <a href="/insights/fhir-to-omop-architecture/">FHIR to OMOP architecture</a>, and <a href="/insights/synthetic-patient-data-synthea/">synthetic patient data with Synthea</a> covers test data you can share freely.</p>
+<div class="callout"><p><b>The short version.</b> Scan the source, write the specification before the code, map the frequent codes properly and leave the rare ones, follow the community conventions, and budget for vocabulary updates as recurring work rather than a surprise.</p></div>
+</section>
+
+<section class="block">
+<h2 id="the-cto-s-take">The CTO's take</h2>
+<p>An OMOP conversion is often budgeted as a data engineering project. The engineering is the predictable part. The cost and risk sit in the specification, the code mapping and the maintenance, which need clinical and source-system knowledge that engineers alone do not have. Staff those parts explicitly, make the specification the reviewable contract, and the build becomes routine.</p>
+<p>If you are planning an OMOP conversion or rescuing one, I am a <a href="/fractional-cto/">fractional CTO</a> and <a href="/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
+      <section class="refs" id="references"><div class="kicker">References</div><ol><li id="ref-1"><span class="rn">1</span><div><a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI: Extract Transform Load</a><small>OHDSI</small></div></li><li id="ref-2"><span class="rn">2</span><div><a href="https://github.com/OHDSI/WhiteRabbit" target="_blank" rel="noopener">White Rabbit and Rabbit-in-a-Hat</a><small>OHDSI</small></div></li><li id="ref-3"><span class="rn">3</span><div><a href="https://github.com/OHDSI/Usagi" target="_blank" rel="noopener">Usagi</a><small>OHDSI</small></div></li><li id="ref-4"><span class="rn">4</span><div><a href="https://ohdsi.github.io/ETL-Synthea/" target="_blank" rel="noopener">ETL-Synthea specification</a><small>OHDSI</small></div></li><li id="ref-5"><span class="rn">5</span><div><a href="https://ohdsi.github.io/CommonDataModel/" target="_blank" rel="noopener">OMOP Common Data Model</a><small>OHDSI</small></div></li><li id="ref-6"><span class="rn">6</span><div><a href="https://github.com/OHDSI/Themis" target="_blank" rel="noopener">THEMIS conventions work group</a><small>OHDSI</small></div></li></ol></section>
+      <div class="share"><span>Share</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fdesigning-an-omop-etl%2F" target="_blank" rel="noopener">LinkedIn</a><a href="https://x.com/intent/post?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fdesigning-an-omop-etl%2F&amp;text=Designing%20an%20OMOP%20ETL%3A%20scan%2C%20specify%2C%20map%2C%20then%20build" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=Designing%20an%20OMOP%20ETL%3A%20scan%2C%20specify%2C%20map%2C%20then%20build%20https%3A%2F%2Fasksumanta.com%2Finsights%2Fdesigning-an-omop-etl%2F" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="copy-link" data-url="https://asksumanta.com/insights/designing-an-omop-etl/">Copy link</button></div>
+      <aside class="author-box" aria-label="About the author">
+        <div class="ab-av" aria-hidden="true">SM</div>
+        <div><small>About the author</small><b>Sumanta Mukhopadhyay</b>
+        <p>Fractional CTO, principal engineer and AI architect based in India, the United States and the UAE. Works across ontology and knowledge graphs, production AI, healthcare data platforms and cloud infrastructure.</p>
+        <div class="ab-l"><a href="/about/">More about me</a><a href="/how-i-work/">How I work</a><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a call</a></div></div>
+      </aside>
+      <div class="pnav"><a class="pn prev" href="/insights/fca-simplified-advice-rules-architecture/"><small>← Previous</small><b>The FCA&#x27;s simpler advice rules are an architecture problem: building limited scope and AI-assisted advice that can prove itself</b></a></div>
+    </article>
+    <aside class="toc" aria-label="On this page"><div class="kicker">On this page</div><ol><li><a href="#design-and-build-are-different-jobs">Design and build are different jobs</a></li><li><a href="#step-1-scan-before-you-specify">Step 1: scan before you specify</a></li><li><a href="#step-2-map-the-codes-that-matter">Step 2: map the codes that matter</a></li><li><a href="#step-3-build-with-whatever-the-team-can-run">Step 3: build with whatever the team can run</a></li><li><a href="#step-4-check-against-the-specification">Step 4: check against the specification</a></li><li><a href="#plan-for-maintenance-from-day-one">Plan for maintenance from day one</a></li><li><a href="#the-cto-s-take">The CTO&#x27;s take</a></li></ol>
+      <a class="toc-cta" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a></aside>
+  </div>
+
+  <section class="sub-sec" id="faq">
+      <div class="kicker">FAQ</div>
+      <h2>Common questions</h2>
+      <div class="faq"><details class="rise"><summary>What is the first step in building an OMOP ETL?</summary><p>Profile the source data before designing anything. OHDSI&#x27;s White Rabbit scans tables, fields and value frequencies, and that scan report becomes the shared reference for data experts and CDM experts designing the mapping together.</p></details><details class="rise"><summary>Do all source codes need to be mapped to standard concepts?</summary><p>No. The Book of OHDSI recommends focusing on the most frequent codes, because rarely used codes are seldom worth the effort. Mapping some codes to concept 0 is acceptable, and the remainder can be handled later as use cases need them.</p></details><details class="rise"><summary>Is an OMOP ETL a one-off project?</summary><p>No. Source data changes, bugs are found, the OMOP vocabularies are updated, sometimes several times a month, and the CDM itself evolves. OHDSI suggests adopting a new vocabulary once or twice a year, which means rerunning the ETL and its checks.</p></details></div>
+    </section>
+  <section class="sub-sec">
+      <div class="kicker">Keep reading</div>
+      <h2>Related</h2>
+      <div class="rgrid"><a class="rcard rise" href="/ai-architect/"><small>Service</small><b>AI &amp; LLM architecture</b><span>I design and build AI systems that leadership can trust: grounded in your data, measured by evaluations, governed by your rules and priced so they make sense at scale.</span><i>→</i></a><a class="rcard rise" href="/fractional-cto/"><small>Service</small><b>Fractional CTO</b><span>I work as a part-time CTO for founders, CEOs and boards who need experienced technical judgement now, and a team that can carry it on after I step back.</span><i>→</i></a><a class="rcard rise" href="/insights/empirical-calibration-negative-controls/"><small>Insight</small><b>Empirical calibration explained: why observational health studies need negative controls</b><span>Real-world evidence is moving from research papers into regulatory submissions, payer decisions and product claims. Yet most observational studies report confidence intervals as if their design had no systematic error. OHDSI&#x27;s work on method validity shows how badly that assumption fails, and offers a practical fix: test the design on questions with known answers, then calibrate. Here is how it works, and what it means for the teams building evidence platforms.</span><i>→</i></a><a class="rcard rise" href="/insights/omop-characterisation-incidence/"><small>Insight</small><b>Characterisation on OMOP: describe your population before you predict or estimate anything</b><span>Health data teams are under pressure to jump straight to prediction models and causal studies. The most useful first step is less glamorous: describing the data and the people in it. OHDSI&#x27;s characterisation methods turn that into a repeatable, shareable discipline.</span><i>→</i></a></div>
+    </section>
+  <section class="sub-cta rise">
+      <div class="tagline"><i></i>Open to advisory, fractional CTO &amp; select builds</div>
+      <h2>Let's talk about what you're building.</h2>
+      <p>The fastest route is a free 30-minute call. Prefer to write? Send a message and I'll reply personally within two business days.</p>
+      <div class="cta-row">
+        <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+        <a class="btn ghost mag" href="mailto:sumantamukhopadhyaywork@gmail.com" data-contact="Re: Designing an OMOP ETL: scan, specify, map, then build">Send a message</a>
+        <a class="lnk" href="/#assess" style="align-self:center">or analyse your challenge first →</a>
+      </div>
+    </section>
+</main>
+
+<dialog id="contactModal" class="cm" aria-labelledby="cmTitle" data-lenis-prevent>
+  <form method="dialog" class="cm-x"><button aria-label="Close">×</button></form>
+  <div class="kicker">Start a conversation</div>
+  <h3 id="cmTitle">How would you like to reach me?</h3>
+  <div class="cm-opts">
+    <a class="cm-o pri" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener"><b>Book a 30-min call</b><span>Fastest. Pick any open slot on my calendar.</span><i>→</i></a>
+    <a class="cm-o" id="cmGmail" href="#" target="_blank" rel="noopener"><b>Write in Gmail</b><span>Opens a pre-filled draft in your browser.</span><i>→</i></a>
+    <a class="cm-o" id="cmMailto" href="mailto:sumantamukhopadhyaywork@gmail.com"><b>Use my email app</b><span>Outlook, Apple Mail or your default client.</span><i>→</i></a>
+    <button type="button" class="cm-o" id="cmCopy"><b>Copy email address</b><span>sumantamukhopadhyaywork@gmail.com</span><i>⧉</i></button>
+  </div>
+  <p class="cm-foot">I reply personally within two business days. Time zones from the Americas and Europe to the Middle East and Asia-Pacific.</p>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fc fbrand">
+        <a href="/" class="brand">Sumanta<span>.</span></a>
+        <p>Fractional CTO, principal engineer and AI architect. Ontology, AI, data platforms and cloud infrastructure across healthcare, fintech, SaaS, e-commerce and AI startups.</p>
+        <p class="floc">Global, remote-first · based in India, the US &amp; UAE · <a href="/regions/">where I work</a></p>
+      </div>
+      <div class="fc"><h4>Services</h4><ul><li><a href="/fractional-cto/">Fractional CTO</a></li><li><a href="/ai-architect/">AI &amp; LLM architecture</a></li><li><a href="/ontology-knowledge-graph/">Ontology &amp; knowledge graphs</a></li><li><a href="/healthcare-data-architecture/">Healthcare data architecture</a></li><li><a href="/technical-due-diligence/">Technical due diligence</a></li><li><a href="/regions/">Fractional CTO worldwide →</a></li></ul></div>
+      <div class="fc"><h4>Case studies</h4><ul><li><a href="/case-studies/uk-credit-union-cuso-shared-platform/">Shared platform for UK credit unions</a></li><li><a href="/case-studies/india-amc-mutual-fund-net-settlement/">Net settlement for an Indian AMC</a></li><li><a href="/case-studies/germany-hospital-ehds-dataset-readiness/">EHDS dataset readiness in Germany</a></li><li><a href="/case-studies/us-payment-processor-agent-initiated-payments/">Agent-initiated payments for a US processor</a></li><li><a href="/case-studies/#snapshots">Engagement snapshots</a></li><li><a href="/case-studies/">All case studies →</a></li></ul></div>
+      <div class="fc"><h4>Insights</h4><ul><li><a href="/insights/designing-an-omop-etl/">Designing an OMOP ETL: scan, specify, map, then build</a></li><li><a href="/insights/fca-simplified-advice-rules-architecture/">The FCA&#x27;s simpler advice rules are an architecture problem: building limited scope and AI-assisted advice that can prove itself</a></li><li><a href="/insights/tech-news-2026-12-04/">Tech news, 4 December 2026: MedGemma 2, F5 and Zenity, MiniMax M4 on Huawei chips and Australia&#x27;s ADM transparency rule</a></li><li><a href="/insights/kubernetes-upgrades-routine-playbook/">Kubernetes upgrades as routine: a playbook for small platform teams</a></li><li><a href="/insights/tech-news-2026-12-02/">Tech news, 2 December 2026: AWS Ergo and Greenlight, React2Keys, Nvidia in Israel, EU AI Act marking and Marvell</a></li><li><a href="/insights/">All articles →</a></li></ul></div>
+      <div class="fc"><h4>Connect</h4><ul>
+        <li><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call</a></li>
+        <li><a href="mailto:sumantamukhopadhyaywork@gmail.com?subject=Engagement%20enquiry" data-contact="Engagement enquiry">Send a message</a></li>
+        <li><a href="/#assess">Analyse your challenge</a></li>
+        <li><a href="/how-i-work/">How I work</a></li>
+        <li><a href="/expertise/">Expertise</a></li>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/play/">Play Orbital Ops</a></li>
+        <li><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a></li>
+      </ul></div>
+    </div>
+    <div class="fbot"><span>© <span id="yr">2026</span> Sumanta Mukhopadhyay</span><span class="sp"></span><a href="/privacy/">Privacy &amp; cookies</a><button type="button" class="cookie-link" data-cookie-settings>Cookie settings</button><a href="/subscribe/">RSS</a><a href="/sitemap.xml">Sitemap</a></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=fddb4ea7bf"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</body>
+</html>

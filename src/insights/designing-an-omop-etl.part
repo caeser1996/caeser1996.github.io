@@ -1,0 +1,81 @@
+<!--{"title": "Designing an OMOP ETL: scan, specify, map, then build", "description": "An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.", "h1": "Designing an OMOP ETL: scan, specify, map, then build", "kicker": "Healthcare data · Explainer", "lede": "Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.", "date": "2026-12-05", "datetime": "2026-12-05T21:30:00+04:00", "readtime": "8 min read", "format": "explainer", "tags": ["healthcare", "omop", "data"], "keywords": ["OMOP ETL", "OMOP CDM conversion", "White Rabbit", "Rabbit-in-a-Hat", "Usagi", "source_to_concept_map", "OHDSI", "ETL specification", "OMOP vocabulary update", "THEMIS conventions"], "faq": [["What is the first step in building an OMOP ETL?", "Profile the source data before designing anything. OHDSI's White Rabbit scans tables, fields and value frequencies, and that scan report becomes the shared reference for data experts and CDM experts designing the mapping together."], ["Do all source codes need to be mapped to standard concepts?", "No. The Book of OHDSI recommends focusing on the most frequent codes, because rarely used codes are seldom worth the effort. Mapping some codes to concept 0 is acceptable, and the remainder can be handled later as use cases need them."], ["Is an OMOP ETL a one-off project?", "No. Source data changes, bugs are found, the OMOP vocabularies are updated, sometimes several times a month, and the CDM itself evolves. OHDSI suggests adopting a new vocabulary once or twice a year, which means rerunning the ETL and its checks."]], "related": ["/ai-architect/", "/fractional-cto/", "/regions/"], "citations": [{"title": "The Book of OHDSI: Extract Transform Load", "url": "https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html", "publisher": "OHDSI"}, {"title": "White Rabbit and Rabbit-in-a-Hat", "url": "https://github.com/OHDSI/WhiteRabbit", "publisher": "OHDSI"}, {"title": "Usagi", "url": "https://github.com/OHDSI/Usagi", "publisher": "OHDSI"}, {"title": "ETL-Synthea specification", "url": "https://ohdsi.github.io/ETL-Synthea/", "publisher": "OHDSI"}, {"title": "OMOP Common Data Model", "url": "https://ohdsi.github.io/CommonDataModel/", "publisher": "OHDSI"}, {"title": "THEMIS conventions work group", "url": "https://github.com/OHDSI/Themis", "publisher": "OHDSI"}]}-->
+
+<section class="block">
+<h2>Design and build are different jobs</h2>
+<p>The <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">ETL chapter of The Book of OHDSI</a> describes four steps, each owned by different people:</p>
+<ol>
+<li>Data experts and CDM experts design the ETL together.</li>
+<li>People with medical knowledge create the code mappings.</li>
+<li>A technical person implements the ETL.</li>
+<li>Everyone is involved in quality control.</li>
+</ol>
+<p>The point of the split is focus. Designing requires deep knowledge of the source and of the <a href="https://ohdsi.github.io/CommonDataModel/" target="_blank" rel="noopener">OMOP Common Data Model</a>; implementing requires knowing how to move large volumes of data efficiently. Doing both at once, the chapter warns, is how teams get stuck in detail before the logic is agreed<sup class="cite"><a href="#ref-1">1</a></sup>. In practice the most expensive mistake I see is a team writing transformation code from a verbal briefing, then discovering weeks later that a field meant something else.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Design</small><span class="dgm-nodes"><span class="hl">White Rabbit scan</span><span>Rabbit-in-a-Hat specification</span></span></div>
+<div class="dgm-tier"><small>Map</small><span class="dgm-nodes"><span>Existing vocabulary mappings</span><span class="hl">Usagi for local codes</span><span>source_to_concept_map</span></span></div>
+<div class="dgm-tier"><small>Build</small><span class="dgm-nodes"><span>SQL, Spark or any stack the team knows</span><span>Intermediate tables</span></span></div>
+<div class="dgm-tier"><small>Check</small><span class="dgm-nodes"><span>Peer review</span><span>Person-level trace</span><span class="hl">ETL unit tests</span><span>Count reconciliation</span></span></div>
+</div>
+<figcaption>Each layer has a different owner and a different artefact. The specification is the contract between them.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Step 1: scan before you specify</h2>
+<p><a href="https://github.com/OHDSI/WhiteRabbit" target="_blank" rel="noopener">White Rabbit</a> connects to the source (delimited files or common databases such as PostgreSQL, SQL Server, Oracle and Redshift) and produces a scan report: every table and field, data types, row counts, how often each field is empty and, optionally, the frequency of each value. Two defaults are worth knowing. Values appearing fewer than five times are suppressed by the "min cell count" setting, and by default 100,000 randomly selected rows per table are scanned. Both matter on sensitive data, and both should be set deliberately rather than left as they are<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>The scan describes; it does not interpret. The book's example is a sex column holding 1 and 2: White Rabbit will not tell you which is which, and the data holder has to. I treat every such question as a line item in the specification, with a named person who answered it.</p>
+<p>Rabbit-in-a-Hat then reads the scan and lets the design team draw connections from source tables and columns to CDM tables and columns, with logic and comments on each. It generates documentation, not code. That is a feature: the output is a specification that a reviewer can read and an implementer can build from<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/designing-an-omop-etl/etl-table-order.webp" alt="Diagram of the general flow of an OMOP ETL: the person table first, then observation_period and visit_occurrence, then clinical tables such as condition_occurrence, drug_exposure, measurement, observation and procedure_occurrence" width="1280" height="693" loading="lazy"></div><figcaption>Design in dependency order: PERSON first, then visits, then the clinical event tables that reference them. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>The order matters because the CDM is person-centric. Every clinical event table refers to PERSON through person_id, and the book recommends working out VISIT_OCCURRENCE before the clinical tables because they reference visit_occurrence_id. Visit logic is usually the hardest part of the design: what counts as one visit in your source rarely matches the CDM's idea of one<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<p>A good specification line reads like the published <a href="https://ohdsi.github.io/ETL-Synthea/" target="_blank" rel="noopener">ETL-Synthea specification</a>. For gender, for instance, it states that M becomes concept 8507, F becomes 8532, rows with missing gender are dropped, and why. Destination field, source field, logic and reasoning: nothing left for the implementer to guess<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Step 2: map the codes that matter</h2>
+<p>Start by checking what the OMOP vocabularies already cover. If your source uses ICD-10-CM, for example, the "Maps to" relationships in CONCEPT_RELATIONSHIP already give you the standard concept, and no manual work is needed. I covered how those vocabularies fit together in <a href="/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies explained</a>.</p>
+<p>Local codes, national formularies and in-house lab codes are where the effort goes. <a href="https://github.com/OHDSI/Usagi" target="_blank" rel="noopener">Usagi</a> suggests mappings from textual similarity between source descriptions and concept names, and a person with coding experience then approves, replaces or rejects each suggestion<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/designing-an-omop-etl/usagi-review.webp" alt="Usagi screen with an overview table of source codes and suggested concepts with match scores, a selected mapping panel, and a search panel with filters" width="1280" height="765" loading="lazy"></div><figcaption>Usagi's review screen: suggested matches with scores, the selected mapping, and a search panel for finding a better concept. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>The practices I would insist on all come from the book:</p>
+<ul>
+<li><b>Sort by frequency.</b> A code that is rarely used will rarely matter in a study. Map the codes that cover most of the records first.</li>
+<li><b>Concept 0 is allowed.</b> Some codes have no good target, and an honest 0 is better than a misleading match.</li>
+<li><b>Check the concept's context.</b> Look at its parents and children; an orphan concept with no hierarchy makes a poor target, because cohort definitions rely on the hierarchy.</li>
+<li><b>Record why.</b> Usagi supports comments on mappings. Use them, because the person reviewing next year will not remember.</li>
+<li><b>Export only approved mappings.</b> Usagi exports approved rows in the SOURCE_TO_CONCEPT_MAP format, with your own source_vocabulary_id, so your mappings stay distinguishable from the standard ones.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>Step 3: build with whatever the team can run</h2>
+<p>OHDSI deliberately does not prescribe an implementation stack. Sites have used SQL builders, SAS, C#, Java and Kettle; the book lists ETL-Synthea, a SQL builder, alongside .NET and AWS Lambda builders. It also notes that the community gave up on an "ultimate" user-friendly ETL tool after several attempts: such tools handle most of the work, but the rest always needs code specific to the source. My rule is simpler: choose the stack the team that will maintain it already knows.</p>
+<p>Two implementation details from the book are worth adopting. Intermediate tables, for example to assign visit_occurrence_id or to pre-resolve source codes to standard concepts, are encouraged, because mapping on the fly is slow. Relying on them after the build is not: the CDM should be complete without them. And the designers should stay available to the implementers, because logic that is obvious to the person who wrote it is often ambiguous to the person coding it.</p>
+</section>
+
+<section class="block">
+<h2>Step 4: check against the specification</h2>
+<p>The book's quality control steps are review by a second person, tracing one person's records through source and CDM, comparing overall counts, replicating a known study, and unit tests that encode each rule in the specification as a small synthetic record. I go through the layers, including the Data Quality Dashboard, in <a href="/insights/omop-data-quality-checks/">OMOP data quality checks</a>. The design point here is that every one of these checks needs the specification to exist. Without it, a count difference cannot be classed as a bug or an intended exclusion.</p>
+<p>Where the specification has gaps, use the community conventions before inventing your own. The OHDSI conventions documented through the <a href="https://github.com/OHDSI/Themis" target="_blank" rel="noopener">THEMIS work group</a> answer questions such as what to do with a person who has no year of birth (drop them; missing month or day is allowed). Following them keeps your data consistent with the rest of the network<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Plan for maintenance from day one</h2>
+<p>The book lists four triggers for ETL maintenance: the source data changes, a bug is found, a new vocabulary release appears, or the CDM itself changes. Vocabularies can have several releases in a month; the book suggests adopting a new one once or twice a year, which means rerunning the ETL and its checks.</p>
+<table class="tbl">
+<thead><tr><th>Trigger</th><th>What to rerun</th><th>What to keep</th></tr></thead>
+<tbody>
+<tr><td>New source codes</td><td>Usagi with "apply previous mapping", then map only the new codes</td><td>Approved mappings and their comments</td></tr>
+<tr><td>New vocabulary release</td><td>Rebuild the Usagi index, find mapped concepts that are no longer standard</td><td>The vocabulary version each CDM build used</td></tr>
+<tr><td>Bug in the ETL</td><td>Triage by who uses the affected tables, then fix and add a unit test</td><td>The test, so the bug cannot return</td></tr>
+<tr><td>New CDM version</td><td>Specification and ETL for changed or added tables</td><td>The previous build until the new one passes checks</td></tr>
+</tbody>
+</table>
+<p>The book's example of triage is a cost column rounded to whole units: minor for researchers characterising conditions, critical for health economists. Bug priority depends on who uses the data, which is one more reason to know your users before you build. If you plan to feed the CDM from FHIR, the pipeline view is in <a href="/insights/fhir-to-omop-architecture/">FHIR to OMOP architecture</a>, and <a href="/insights/synthetic-patient-data-synthea/">synthetic patient data with Synthea</a> covers test data you can share freely.</p>
+<div class="callout"><p><b>The short version.</b> Scan the source, write the specification before the code, map the frequent codes properly and leave the rare ones, follow the community conventions, and budget for vocabulary updates as recurring work rather than a surprise.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>An OMOP conversion is often budgeted as a data engineering project. The engineering is the predictable part. The cost and risk sit in the specification, the code mapping and the maintenance, which need clinical and source-system knowledge that engineers alone do not have. Staff those parts explicitly, make the specification the reviewable contract, and the build becomes routine.</p>
+<p>If you are planning an OMOP conversion or rescuing one, I am a <a href="/fractional-cto/">fractional CTO</a> and <a href="/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
