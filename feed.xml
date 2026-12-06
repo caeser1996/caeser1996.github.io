@@ -1,6 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 05 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Designing an OMOP ETL: scan, specify, map, then build</title><link>https://asksumanta.com/insights/designing-an-omop-etl/</link><guid isPermaLink="true">https://asksumanta.com/insights/designing-an-omop-etl/</guid><pubDate>Sat, 05 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.</description><content:encoded><![CDATA[<p><em>Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 06 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Databases on Kubernetes: managed service, operator or virtual machine?</title><link>https://asksumanta.com/insights/databases-on-kubernetes-managed-operator-vm/</link><guid isPermaLink="true">https://asksumanta.com/insights/databases-on-kubernetes-managed-operator-vm/</guid><pubDate>Sun, 06 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>data</category><category>cloud</category><description>Should your database run on Kubernetes? Managed services, operators and VMs compared, plus what StatefulSets, disruption budgets and snapshots do and do not give you.</description><content:encoded><![CDATA[<p><em>Once a team runs everything else on Kubernetes, the database is the next question. Kubernetes can run stateful workloads well, but the primitives it provides are building blocks, not a database service. The honest comparison is not Kubernetes against the cloud: it is who carries the operational work of backups, failover, upgrades and restores, and whether they can prove a restore works. This is how I frame the choice.</em></p><section class="block">
+<h2>What Kubernetes actually gives a database</h2>
+<p>A StatefulSet promises four things: stable, unique network identifiers; stable, persistent storage; ordered, graceful deployment and scaling; and ordered, automated rolling updates<sup class="cite"><a href="#ref-1">1</a></sup>. Those are exactly what a replicated database needs underneath it. They are not a database service. Nothing in a StatefulSet knows which pod is the primary, how to promote a replica, or how to take a consistent backup.</p>
+<p>The documented limitations are worth reading before any decision<sup class="cite"><a href="#ref-1">1</a></sup>:</p>
+<ul>
+<li>Deleting or scaling down a StatefulSet does not delete its volumes, deliberately, because data safety matters more than tidiness. The optional <code>persistentVolumeClaimRetentionPolicy</code> lets you choose Retain or Delete separately for deletion and scale-down. Choose on purpose.</li>
+<li>There is no guarantee about how pods terminate when a StatefulSet is deleted; scaling to zero first is the documented way to get an ordered shutdown.</li>
+<li>With the default <code>OrderedReady</code> policy, a bad rolling update can leave the set in a broken state that needs manual repair.</li>
+</ul>
+<p>Everything above the storage and identity layer comes from the database's own replication, or from an operator: software that extends Kubernetes with custom resources and encodes what a human operator would do. The Kubernetes documentation's own example of an operator is a database one, handling configuration, upgrades and regular backups<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Your team</small><span class="dgm-nodes"><span class="hl">Restore tests</span><span>Capacity and version decisions</span><span>Incident response</span></span></div>
+<div class="dgm-tier"><small>Operator or DBA</small><span class="dgm-nodes"><span>Failover and promotion</span><span>Backups and point-in-time recovery</span><span>Minor and major upgrades</span></span></div>
+<div class="dgm-tier"><small>Database</small><span class="dgm-nodes"><span>Replication</span><span>Write-ahead log</span><span>Consistency</span></span></div>
+<div class="dgm-tier"><small>Kubernetes</small><span class="dgm-nodes"><span>StatefulSet identity and ordering</span><span>PersistentVolumes</span><span>Disruption budgets</span><span>Snapshots via CSI</span></span></div>
+</div>
+<figcaption>Kubernetes supplies the bottom layer. Every layer above it needs an owner, whichever option you choose.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>The three options compared</h2>
+<table class="tbl">
+<thead><tr><th></th><th>Managed service</th><th>Operator on Kubernetes</th><th>Virtual machines</th></tr></thead>
+<tbody>
+<tr><td>Failover</td><td>Provider</td><td>Operator, configured by you</td><td>Your tooling and runbooks</td></tr>
+<tr><td>Backups and restore</td><td>Provider feature; you still test restores</td><td>Operator feature; you own storage, retention and tests</td><td>Entirely yours</td></tr>
+<tr><td>Upgrades</td><td>Provider schedule, within limits</td><td>Operator-driven, at your pace</td><td>Manual or scripted</td></tr>
+<tr><td>Control over versions and extensions</td><td>Limited to what is offered</td><td>High</td><td>Highest</td></tr>
+<tr><td>Fits the platform workflow</td><td>Partly, through infrastructure as code</td><td>Fully: same GitOps, policy and observability</td><td>Separate tooling</td></tr>
+<tr><td>Main risk</td><td>Cost and lock-in at scale</td><td>Kubernetes and database expertise both needed</td><td>Toil and drift</td></tr>
+</tbody>
+</table>
+<p>My default for a small team with one critical relational database is the managed service. The operational work it removes is the work small teams most often skip, especially restore testing and failover drills. An operator becomes the better choice when you run many databases (per-tenant or per-environment), need versions or extensions a provider does not offer, must run on-premises or in a sovereign region, or already have the platform maturity to treat databases as one more workload. Virtual machines remain reasonable for a few large, stable databases with an experienced DBA who already has the tooling.</p>
+</section>
+
+<section class="block">
+<h2>Disruptions: where clusters and databases collide</h2>
+<p>A cluster is not static. Node upgrades, autoscaler consolidation and drains all evict pods; Kubernetes calls these voluntary disruptions, and notes that some autoscaler implementations cause them to compact nodes<sup class="cite"><a href="#ref-3">3</a></sup>. A PodDisruptionBudget limits how many pods of an application can be voluntarily disrupted at once, which is how a quorum-based database keeps a majority during maintenance.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kubernetes-upgrades-routine-playbook/kubectl-drain.webp" alt="Sequence diagram of kubectl drain: cordon the node to mark it unschedulable, get all pods on the node, filter mirror pods and DaemonSet-managed pods, then remove pods one API call per pod, which the API server passes to the kubelet" width="1280" height="1050" loading="lazy"></div><figcaption>A node drain evicts pods one by one. Evictions respect disruption budgets; deleting pods directly does not. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/docs/kubectl_drain.svg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
+<p>Two caveats from the documentation matter for databases<sup class="cite"><a href="#ref-3">3</a></sup>. Budgets only constrain voluntary disruptions that go through the Eviction API; deleting a pod or a deployment bypasses them. And involuntary disruptions, such as a node failure, cannot be prevented by a budget, although they count against it. A budget is therefore a guard for planned maintenance, not a high-availability design. The availability still comes from replication and failover. I cover drains and upgrade windows in <a href="https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/">the Kubernetes upgrades playbook</a>, and how consolidation behaves in <a href="https://asksumanta.com/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler or Karpenter</a>.</p>
+</section>
+
+<section class="block">
+<h2>Snapshots are not the backup</h2>
+<p>Kubernetes has a standard VolumeSnapshot API, and its documentation gives the example of a database administrator taking a snapshot before an edit or delete<sup class="cite"><a href="#ref-4">4</a></sup>. The fine print: snapshots work only with CSI drivers, a driver may or may not implement them, and installing the snapshot CRDs and controller is the distribution's responsibility.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/databases-on-kubernetes-managed-operator-vm/csi-snapshot-sidecars.webp" alt="Diagram of a CSI volume driver container and the external snapshotter and provisioner sidecars communicating over gRPC through a shared volume, with the sidecars talking to the Kubernetes API server, which uses etcd" width="1250" height="496" loading="lazy"></div><figcaption>Snapshots run through the CSI driver and its sidecars, so what you get depends on the storage underneath. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/blog/2018-10-09-volume-snapshot-alpha/snapshot.png" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
+<p>Volume group snapshots reached GA in Kubernetes v1.36. They take crash-consistent snapshots across several volumes at the same point in time, useful when data and logs sit on separate volumes, without quiescing the application<sup class="cite"><a href="#ref-5">5</a></sup>. Crash-consistent means what it says: the database will recover as if from a power cut. That is a good, fast safety point before a risky change, or a quick way to clone production-sized data into a test environment. It is not a backup strategy, because a snapshot usually lives in the same storage system as the volume it protects.</p>
+<p>The recovery path should be the database's own: continuous archiving or logical backups, written to separate storage, with point-in-time recovery, and restored on a schedule to prove they work.</p>
+</section>
+
+<section class="block">
+<h2>Before you move a database onto the cluster</h2>
+<ol class="dgm-flow g3">
+<li><b>Name the owner</b><span>One person or team accountable for failover, backups and upgrades</span></li>
+<li><b>Pick the operator</b><span>Mature, maintained, supports your version and backup target</span></li>
+<li><b>Set storage policy</b><span>Storage class, volume retention and expansion chosen deliberately</span></li>
+<li><b>Budget disruptions</b><span>A PodDisruptionBudget that keeps quorum during drains</span></li>
+<li><b>Back up off-cluster</b><span>Continuous archiving to separate storage, not only snapshots</span></li>
+<li><b>Drill it</b><span>Kill the primary and restore to a point in time, on a schedule</span></li>
+</ol>
+<p>If several tenants share the cluster, isolate databases as carefully as any other workload; the trade-offs are in <a href="https://asksumanta.com/insights/kubernetes-multi-tenancy/">Kubernetes multi-tenancy</a>. And set an availability target before choosing, using <a href="https://asksumanta.com/insights/slos-error-budgets-small-teams/">SLOs and error budgets</a>, because a 99.9% target and a 99.99% target lead to different answers.</p>
+<div class="callout"><p><b>The short version.</b> Kubernetes can host a database well, but it does not operate one. Choose the option where someone clearly owns failover and restores, and where a restore has been tested in the last quarter.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>The question I ask teams is not "can we run Postgres on Kubernetes?" but "when did we last restore production from backup, and how long did it take?" If nobody knows, a managed service is the safer choice for now, whatever the platform roadmap says. Teams that can answer it confidently are usually ready for an operator, and gain real consistency from running data on the same platform as everything else.</p>
+<p>If you are deciding where your data layer should run, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/databases-on-kubernetes-managed-operator-vm/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Designing an OMOP ETL: scan, specify, map, then build</title><link>https://asksumanta.com/insights/designing-an-omop-etl/</link><guid isPermaLink="true">https://asksumanta.com/insights/designing-an-omop-etl/</guid><pubDate>Sat, 05 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.</description><content:encoded><![CDATA[<p><em>Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.</em></p><section class="block">
 <h2>Design and build are different jobs</h2>
 <p>The <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">ETL chapter of The Book of OHDSI</a> describes four steps, each owned by different people:</p>
 <ol>
@@ -3145,49 +3215,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: separate staff access first; it removed the worst-case chain within weeks. Differently: commission an external test of the SSO implementation earlier; it found edge cases in provider-specific handling that internal reviews had missed. Related: <a href="https://asksumanta.com/insights/tech-news-2026-11-14/">the 14 November tech news</a>, the <a href="https://asksumanta.com/case-studies/south-africa-fintech-machine-agent-identity/">machine identity case study</a>, the <a href="https://asksumanta.com/case-studies/saas-multi-tenant-re-architecture/">multi-tenant SaaS case study</a> and the <a href="https://asksumanta.com/fractional-cto-united-kingdom/">UK page</a>.</p>
-<p>If one login bug could take an attacker from your sign-in page to production, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/uk-saas-sso-staff-access-hardening/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 14 November 2026: Nvidia&#x27;s CEO resigns, ChatGPT Wallet lets agents shop, Apify confirms a breach and the FBI recovers Binance funds</title><link>https://asksumanta.com/insights/tech-news-2026-11-14/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-14/</guid><pubDate>Sat, 14 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>security</category><category>agents</category><description>A CTO&#x27;s take: Jensen Huang resigns as Nvidia CEO, ChatGPT Wallet lets agents buy with approval, Apify confirms a breach and the FBI seizes $1.2B of Binance funds.</description><content:encoded><![CDATA[<p><em>Nvidia&#x27;s chief executive resigned, putting a leadership change at the centre of the AI hardware supply chain. OpenAI gave its agents a way to pay for things with approval each time, an automation platform confirmed customer data was accessed in an attack, and US authorities seized part of last month&#x27;s record Binance theft.</em></p><p>Today's brief covers stories from 12 to 13 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Agents</small><div class="dgm-nodes"><span class="hl">ChatGPT Wallet<em>agents that can pay</em></span></div></div>
-<div class="dgm-tier"><small>Platforms</small><div class="dgm-nodes"><span>Apify<em>customer tokens accessed</em></span></div></div>
-<div class="dgm-tier"><small>Hardware</small><div class="dgm-nodes"><span class="hl">Nvidia<em>CEO resigns, interim chief named</em></span></div></div>
-<div class="dgm-tier"><small>Enforcement</small><div class="dgm-nodes"><span>FBI and DOJ<em>$1.2B of Binance funds seized</em></span></div></div>
-</div>
-<figcaption>Agents gain a wallet while the platforms and keys around them keep getting attacked.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Jensen Huang resigns as Nvidia's chief executive</h2>
-<p>Nvidia said Jensen Huang has stepped down as president, chief executive and a board member, effective immediately, and that CFO Colette Kress will serve as interim CEO while the board searches for a permanent replacement<sup class="cite"><a href="#ref-1">1</a></sup>. The resignation followed reports about Huang's conduct that Nvidia had been investigating; the board said it expects operations, customer commitments and the product roadmap to continue without interruption<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> in the short term, chips already ordered will ship and roadmaps rarely change overnight. Over a year, a leadership change at the dominant AI hardware supplier can shift priorities, pricing and partnerships. This is a good moment to check how dependent your AI plans are on one vendor's hardware and software stack, and whether your serving layer could run on alternatives. See <a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">AI capacity contracts</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. OpenAI launches ChatGPT Wallet for agent purchases</h2>
-<p>OpenAI launched ChatGPT Wallet, which lets its agents complete purchases for users: people save a card, review the items and total, and approve each purchase, while merchants and agents receive tokenised card credentials rather than the real card number<sup class="cite"><a href="#ref-3">3</a></sup>. TechCrunch reports it is rolling out to eligible US users first, and that OpenAI plans to support purchases within preset spending limits later<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> agentic commerce is moving from demos to checkouts. If you run an online store, expect agent traffic at checkout: decide whether you will welcome or block it, make sure fraud rules do not reject legitimate agent purchases wholesale, and keep product data structured so agents describe it accurately. If you build agents, keep a human approval step for spending until you have strong limits and monitoring. See <a href="https://asksumanta.com/insights/agentic-infrastructure-skills-tools-sandboxes/">agentic infrastructure</a> and <a href="https://asksumanta.com/case-studies/agent-ready-travel-marketplace-sea/">the agent-ready marketplace case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. Apify confirms customer data was accessed</h2>
-<p>Web automation platform Apify confirmed that customer data was accessed in a cyberattack, including salted password hashes, two-factor recovery codes, phone numbers and authentication tokens linked to Google and GitHub sign-ins, with limited card details, SecurityWeek reports<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> recovery codes and sign-in tokens are as valuable as passwords. If your teams use Apify, rotate credentials and integration tokens, regenerate two-factor recovery codes and review connected GitHub and Google access. More broadly, list the automation and scraping tools that hold tokens to your code and accounts; they are part of your supply chain. See the <a href="https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/">third-party access case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. US authorities seize $1.2 billion of the stolen Binance funds</h2>
-<p>The FBI said US authorities have seized more than $1.2 billion of the cryptocurrency stolen from Binance last month, which it attributes to North Korean hackers known as TraderTraitor, out of more than $2.7 billion frozen with help from crypto firms<sup class="cite"><a href="#ref-6">6</a></sup>. CyberScoop reports authorities also seized infrastructure used in a related social engineering operation<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
-<p><strong>CTO take:</strong> recovery is welcome but partial; prevention still matters more. For anyone holding digital assets, the lessons from the Binance case remain custody design, withdrawal controls and resistance to social engineering of staff. See <a href="https://asksumanta.com/insights/binance-hack-custody-architecture-lessons/">custody architecture lessons from the Binance hack</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Review how dependent your AI roadmap is on one hardware vendor's stack.</li>
-<li>Decide how your checkout should treat AI agent purchases.</li>
-<li>Rotate tokens and recovery codes for automation tools that have disclosed breaches.</li>
-<li>List the third-party tools that hold tokens to your code repositories.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-14/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If one login bug could take an attacker from your sign-in page to production, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/uk-saas-sso-staff-access-hardening/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

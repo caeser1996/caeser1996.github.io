@@ -1,6 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sat, 05 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Designing an OMOP ETL: scan, specify, map, then build</title><link>https://asksumanta.com/insights/designing-an-omop-etl/</link><guid isPermaLink="true">https://asksumanta.com/insights/designing-an-omop-etl/</guid><pubDate>Sat, 05 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.</description><content:encoded><![CDATA[<p><em>Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sun, 06 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Databases on Kubernetes: managed service, operator or virtual machine?</title><link>https://asksumanta.com/insights/databases-on-kubernetes-managed-operator-vm/</link><guid isPermaLink="true">https://asksumanta.com/insights/databases-on-kubernetes-managed-operator-vm/</guid><pubDate>Sun, 06 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>data</category><category>cloud</category><description>Should your database run on Kubernetes? Managed services, operators and VMs compared, plus what StatefulSets, disruption budgets and snapshots do and do not give you.</description><content:encoded><![CDATA[<p><em>Once a team runs everything else on Kubernetes, the database is the next question. Kubernetes can run stateful workloads well, but the primitives it provides are building blocks, not a database service. The honest comparison is not Kubernetes against the cloud: it is who carries the operational work of backups, failover, upgrades and restores, and whether they can prove a restore works. This is how I frame the choice.</em></p><section class="block">
+<h2>What Kubernetes actually gives a database</h2>
+<p>A StatefulSet promises four things: stable, unique network identifiers; stable, persistent storage; ordered, graceful deployment and scaling; and ordered, automated rolling updates<sup class="cite"><a href="#ref-1">1</a></sup>. Those are exactly what a replicated database needs underneath it. They are not a database service. Nothing in a StatefulSet knows which pod is the primary, how to promote a replica, or how to take a consistent backup.</p>
+<p>The documented limitations are worth reading before any decision<sup class="cite"><a href="#ref-1">1</a></sup>:</p>
+<ul>
+<li>Deleting or scaling down a StatefulSet does not delete its volumes, deliberately, because data safety matters more than tidiness. The optional <code>persistentVolumeClaimRetentionPolicy</code> lets you choose Retain or Delete separately for deletion and scale-down. Choose on purpose.</li>
+<li>There is no guarantee about how pods terminate when a StatefulSet is deleted; scaling to zero first is the documented way to get an ordered shutdown.</li>
+<li>With the default <code>OrderedReady</code> policy, a bad rolling update can leave the set in a broken state that needs manual repair.</li>
+</ul>
+<p>Everything above the storage and identity layer comes from the database's own replication, or from an operator: software that extends Kubernetes with custom resources and encodes what a human operator would do. The Kubernetes documentation's own example of an operator is a database one, handling configuration, upgrades and regular backups<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Your team</small><span class="dgm-nodes"><span class="hl">Restore tests</span><span>Capacity and version decisions</span><span>Incident response</span></span></div>
+<div class="dgm-tier"><small>Operator or DBA</small><span class="dgm-nodes"><span>Failover and promotion</span><span>Backups and point-in-time recovery</span><span>Minor and major upgrades</span></span></div>
+<div class="dgm-tier"><small>Database</small><span class="dgm-nodes"><span>Replication</span><span>Write-ahead log</span><span>Consistency</span></span></div>
+<div class="dgm-tier"><small>Kubernetes</small><span class="dgm-nodes"><span>StatefulSet identity and ordering</span><span>PersistentVolumes</span><span>Disruption budgets</span><span>Snapshots via CSI</span></span></div>
+</div>
+<figcaption>Kubernetes supplies the bottom layer. Every layer above it needs an owner, whichever option you choose.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>The three options compared</h2>
+<table class="tbl">
+<thead><tr><th></th><th>Managed service</th><th>Operator on Kubernetes</th><th>Virtual machines</th></tr></thead>
+<tbody>
+<tr><td>Failover</td><td>Provider</td><td>Operator, configured by you</td><td>Your tooling and runbooks</td></tr>
+<tr><td>Backups and restore</td><td>Provider feature; you still test restores</td><td>Operator feature; you own storage, retention and tests</td><td>Entirely yours</td></tr>
+<tr><td>Upgrades</td><td>Provider schedule, within limits</td><td>Operator-driven, at your pace</td><td>Manual or scripted</td></tr>
+<tr><td>Control over versions and extensions</td><td>Limited to what is offered</td><td>High</td><td>Highest</td></tr>
+<tr><td>Fits the platform workflow</td><td>Partly, through infrastructure as code</td><td>Fully: same GitOps, policy and observability</td><td>Separate tooling</td></tr>
+<tr><td>Main risk</td><td>Cost and lock-in at scale</td><td>Kubernetes and database expertise both needed</td><td>Toil and drift</td></tr>
+</tbody>
+</table>
+<p>My default for a small team with one critical relational database is the managed service. The operational work it removes is the work small teams most often skip, especially restore testing and failover drills. An operator becomes the better choice when you run many databases (per-tenant or per-environment), need versions or extensions a provider does not offer, must run on-premises or in a sovereign region, or already have the platform maturity to treat databases as one more workload. Virtual machines remain reasonable for a few large, stable databases with an experienced DBA who already has the tooling.</p>
+</section>
+
+<section class="block">
+<h2>Disruptions: where clusters and databases collide</h2>
+<p>A cluster is not static. Node upgrades, autoscaler consolidation and drains all evict pods; Kubernetes calls these voluntary disruptions, and notes that some autoscaler implementations cause them to compact nodes<sup class="cite"><a href="#ref-3">3</a></sup>. A PodDisruptionBudget limits how many pods of an application can be voluntarily disrupted at once, which is how a quorum-based database keeps a majority during maintenance.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kubernetes-upgrades-routine-playbook/kubectl-drain.webp" alt="Sequence diagram of kubectl drain: cordon the node to mark it unschedulable, get all pods on the node, filter mirror pods and DaemonSet-managed pods, then remove pods one API call per pod, which the API server passes to the kubelet" width="1280" height="1050" loading="lazy"></div><figcaption>A node drain evicts pods one by one. Evictions respect disruption budgets; deleting pods directly does not. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/docs/kubectl_drain.svg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
+<p>Two caveats from the documentation matter for databases<sup class="cite"><a href="#ref-3">3</a></sup>. Budgets only constrain voluntary disruptions that go through the Eviction API; deleting a pod or a deployment bypasses them. And involuntary disruptions, such as a node failure, cannot be prevented by a budget, although they count against it. A budget is therefore a guard for planned maintenance, not a high-availability design. The availability still comes from replication and failover. I cover drains and upgrade windows in <a href="https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/">the Kubernetes upgrades playbook</a>, and how consolidation behaves in <a href="https://asksumanta.com/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler or Karpenter</a>.</p>
+</section>
+
+<section class="block">
+<h2>Snapshots are not the backup</h2>
+<p>Kubernetes has a standard VolumeSnapshot API, and its documentation gives the example of a database administrator taking a snapshot before an edit or delete<sup class="cite"><a href="#ref-4">4</a></sup>. The fine print: snapshots work only with CSI drivers, a driver may or may not implement them, and installing the snapshot CRDs and controller is the distribution's responsibility.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/databases-on-kubernetes-managed-operator-vm/csi-snapshot-sidecars.webp" alt="Diagram of a CSI volume driver container and the external snapshotter and provisioner sidecars communicating over gRPC through a shared volume, with the sidecars talking to the Kubernetes API server, which uses etcd" width="1250" height="496" loading="lazy"></div><figcaption>Snapshots run through the CSI driver and its sidecars, so what you get depends on the storage underneath. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/blog/2018-10-09-volume-snapshot-alpha/snapshot.png" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
+<p>Volume group snapshots reached GA in Kubernetes v1.36. They take crash-consistent snapshots across several volumes at the same point in time, useful when data and logs sit on separate volumes, without quiescing the application<sup class="cite"><a href="#ref-5">5</a></sup>. Crash-consistent means what it says: the database will recover as if from a power cut. That is a good, fast safety point before a risky change, or a quick way to clone production-sized data into a test environment. It is not a backup strategy, because a snapshot usually lives in the same storage system as the volume it protects.</p>
+<p>The recovery path should be the database's own: continuous archiving or logical backups, written to separate storage, with point-in-time recovery, and restored on a schedule to prove they work.</p>
+</section>
+
+<section class="block">
+<h2>Before you move a database onto the cluster</h2>
+<ol class="dgm-flow g3">
+<li><b>Name the owner</b><span>One person or team accountable for failover, backups and upgrades</span></li>
+<li><b>Pick the operator</b><span>Mature, maintained, supports your version and backup target</span></li>
+<li><b>Set storage policy</b><span>Storage class, volume retention and expansion chosen deliberately</span></li>
+<li><b>Budget disruptions</b><span>A PodDisruptionBudget that keeps quorum during drains</span></li>
+<li><b>Back up off-cluster</b><span>Continuous archiving to separate storage, not only snapshots</span></li>
+<li><b>Drill it</b><span>Kill the primary and restore to a point in time, on a schedule</span></li>
+</ol>
+<p>If several tenants share the cluster, isolate databases as carefully as any other workload; the trade-offs are in <a href="https://asksumanta.com/insights/kubernetes-multi-tenancy/">Kubernetes multi-tenancy</a>. And set an availability target before choosing, using <a href="https://asksumanta.com/insights/slos-error-budgets-small-teams/">SLOs and error budgets</a>, because a 99.9% target and a 99.99% target lead to different answers.</p>
+<div class="callout"><p><b>The short version.</b> Kubernetes can host a database well, but it does not operate one. Choose the option where someone clearly owns failover and restores, and where a restore has been tested in the last quarter.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>The question I ask teams is not "can we run Postgres on Kubernetes?" but "when did we last restore production from backup, and how long did it take?" If nobody knows, a managed service is the safer choice for now, whatever the platform roadmap says. Teams that can answer it confidently are usually ready for an operator, and gain real consistency from running data on the same platform as everything else.</p>
+<p>If you are deciding where your data layer should run, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/databases-on-kubernetes-managed-operator-vm/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Designing an OMOP ETL: scan, specify, map, then build</title><link>https://asksumanta.com/insights/designing-an-omop-etl/</link><guid isPermaLink="true">https://asksumanta.com/insights/designing-an-omop-etl/</guid><pubDate>Sat, 05 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.</description><content:encoded><![CDATA[<p><em>Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.</em></p><section class="block">
 <h2>Design and build are different jobs</h2>
 <p>The <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">ETL chapter of The Book of OHDSI</a> describes four steps, each owned by different people:</p>
 <ol>
@@ -2768,54 +2838,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I design agent platforms: skills and tool registries, sandboxed execution, identity and policy, and the telemetry that shows what agents actually do. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/agentic-infrastructure-skills-tools-sandboxes/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 6 November 2026: OpenAI&#x27;s GPT-6 Cyber, an AI stock selloff, Google in Wyoming, Micron pauses in Taiwan and an exploited Apple flaw</title><link>https://asksumanta.com/insights/tech-news-2026-11-06/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-06/</guid><pubDate>Fri, 06 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>security</category><category>platform</category><description>A CTO&#x27;s take: OpenAI&#x27;s gated GPT-6 Cyber, a 5.5% Nasdaq drop on AI fears, Google&#x27;s $17B Wyoming data centre, Micron&#x27;s Taiwan pause and an exploited Apple flaw.</description><content:encoded><![CDATA[<p><em>OpenAI released a cyber model that it rates at its highest risk tier and gates behind an application process. The same day, AI and chip stocks fell sharply as investors weighed the political backlash against data centres, Google answered that backlash with a $17 billion project that pays its own power bill, and a labour dispute paused a memory plant in Taiwan.</em></p><p>Today's brief covers stories from 4 to 5 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Models and security</small><div class="dgm-nodes"><span class="hl">GPT-6 Cyber<em>gated vulnerability research</em></span><span>Apple flaw<em>old bug, new exploitation</em></span></div></div>
-<div class="dgm-tier"><small>Capital</small><div class="dgm-nodes"><span>Nasdaq down about 5.5%<em>AI and chip stocks led</em></span></div></div>
-<div class="dgm-tier"><small>Data centres</small><div class="dgm-nodes"><span>Google in Wyoming<em>$17B, pays its own power</em></span></div></div>
-<div class="dgm-tier"><small>Components</small><div class="dgm-nodes"><span class="hl">Micron in Taiwan<em>memory plant paused</em></span></div></div>
-</div>
-<figcaption>Today's stories run from the models down to the memory chips they depend on.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. OpenAI releases GPT-6 Cyber to approved security teams</h2>
-<p>OpenAI released GPT-6 Cyber on 5 November, a version of its GPT-6 Astra model built for authorised vulnerability research, and rated it Critical, the top cybersecurity level in its Preparedness Framework<sup class="cite"><a href="#ref-1">1</a></sup>. Access is limited to approved security teams through an application process, and OpenAI says a Firefox research campaign produced evidence for 81 new vulnerabilities that Mozilla classified as high severity<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Most performance figures so far come from OpenAI's own testing.</p>
-<p><strong>CTO take:</strong> models that find and confirm bugs at this level shorten the time between a flaw existing and someone exploiting it, whoever gets access first. The defensive response is the same as for earlier cyber models: faster patching, a current inventory of what you run, and capacity to handle more vulnerability reports at once. Security teams that qualify should apply and point the model at their own code. See <a href="https://asksumanta.com/insights/defender-first-ai-models-vulnerability-management/">defender-first AI models and vulnerability management</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. AI and chip stocks lead a sharp market fall</h2>
-<p>The Nasdaq Composite fell about 5.5% on 5 November and the S&amp;P 500 about 4.4%, with Xinhua linking the chip selloff to concerns that the midterm results could bring tighter restrictions on data centre construction<sup class="cite"><a href="#ref-3">3</a></sup>. Axios reported that the fall put the Nasdaq into correction territory<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> one bad trading day does not change your roadmap, but it is a reminder that much AI pricing and capacity rests on investor confidence. If your plans assume AI costs keep falling and capacity keeps growing, test them against a slower path. Avoid long commitments to a single small provider, and keep the ability to move workloads; see <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a> and <a href="https://asksumanta.com/insights/ai-capacity-crunch-cloud-planning/">planning around the AI capacity crunch</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. Google plans a $17 billion data centre in Wyoming</h2>
-<p>Google announced a $17 billion data centre in Laramie County, its first in Wyoming, and said it will cover the full cost of the electricity the site uses<sup class="cite"><a href="#ref-5">5</a></sup>. WyoFile reports the project is to be partly powered by a planned fuel cell development with carbon capture, and that the site will use air cooling to protect local water supplies<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> after this week's ballot results, paying for your own power and avoiding water use are becoming the price of local consent. Expect new capacity to arrive slowly and in places with spare energy. If you choose cloud regions for AI work, ask your providers where their new capacity is and when it lands; see the <a href="https://asksumanta.com/case-studies/us-saas-multi-region-ai-capacity/">multi-region AI capacity case study</a> and the <a href="https://asksumanta.com/fractional-cto-united-states/">US page</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. Micron pauses a Taiwan memory plant after a union dispute</h2>
-<p>Bloomberg reported on 5 November that Micron has largely paused work on a roughly $4.5 billion plant in Taiwan after a dispute with its union over pay<sup class="cite"><a href="#ref-7">7</a></sup>. TheStreet reports the union is seeking a larger share of profits, the plant was meant to make memory for AI servers, and Micron says existing Taiwan operations are unaffected<sup class="cite"><a href="#ref-8">8</a></sup>.</p>
-<p><strong>CTO take:</strong> high-bandwidth memory is already one of the tightest parts of the AI supply chain, and this adds risk to future supply rather than today's. For most teams it means AI inference prices may stay high for longer, which makes efficiency work worth doing now: smaller models where they are good enough, caching and batching. See <a href="https://asksumanta.com/insights/ai-memory-squeeze-inference-architecture/">the AI memory squeeze and inference architecture</a> and <a href="https://asksumanta.com/insights/prompt-caching-llm-cost-latency/">prompt caching</a>.</p>
-</section>
-
-<section class="block">
-<h2>5. An old Apple flaw is being exploited</h2>
-<p>CISA added CVE-2024-27834, a flaw affecting several Apple products that was patched in 2024, to its Known Exploited Vulnerabilities catalogue on 4 November, giving US federal agencies until 18 November to fix it<sup class="cite"><a href="#ref-9">9</a></sup>. The Hacker News reports it is being used to deliver information-stealing malware<sup class="cite"><a href="#ref-9">9</a></sup>.</p>
-<p><strong>CTO take:</strong> a two-year-old bug being exploited means attackers are counting on devices that were never updated. Check your device management reports for Apple devices on old operating system versions, including ones that can no longer be updated, and decide whether they should still reach company systems.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>If your security team qualifies, apply for access to cyber-capable models and plan for more vulnerability reports.</li>
-<li>Find Apple devices on outdated software and restrict or replace them.</li>
-<li>Stress-test AI cost and capacity plans against slower growth and higher memory prices.</li>
-</ul>
-<p>See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-06/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/agentic-infrastructure-skills-tools-sandboxes/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

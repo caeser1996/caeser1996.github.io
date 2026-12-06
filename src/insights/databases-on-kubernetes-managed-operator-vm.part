@@ -1,0 +1,73 @@
+<!--{"title": "Databases on Kubernetes: managed service, operator or VM?", "description": "Should your database run on Kubernetes? Managed services, operators and VMs compared, plus what StatefulSets, disruption budgets and snapshots do and do not give you.", "h1": "Databases on Kubernetes: managed service, operator or virtual machine?", "kicker": "Cloud and platform · Comparison", "lede": "Once a team runs everything else on Kubernetes, the database is the next question. Kubernetes can run stateful workloads well, but the primitives it provides are building blocks, not a database service. The honest comparison is not Kubernetes against the cloud: it is who carries the operational work of backups, failover, upgrades and restores, and whether they can prove a restore works. This is how I frame the choice.", "date": "2026-12-06", "datetime": "2026-12-06T21:30:00+04:00", "readtime": "8 min read", "format": "comparison", "tags": ["kubernetes", "platform", "data", "cloud"], "keywords": ["databases on Kubernetes", "StatefulSet", "Kubernetes operator", "PostgreSQL on Kubernetes", "PodDisruptionBudget", "VolumeSnapshot", "volume group snapshots", "managed database", "persistentVolumeClaimRetentionPolicy", "stateful workloads"], "faq": [["Is it safe to run a production database on Kubernetes?", "It can be, but StatefulSets only provide stable identity, stable storage and ordered rollout. Replication, failover, backups and upgrades come from the database itself or an operator, so the question is whether your team can run and test those, not whether Kubernetes can host the pods."], ["Are Kubernetes volume snapshots a backup?", "Not on their own. Volume snapshots depend on the CSI driver, and a snapshot that lives in the same storage system shares its failure modes. Use them for fast clones and pre-change safety points, and keep logical or continuous database backups stored elsewhere as the real recovery path."], ["When should I choose a managed database service instead?", "When the team is small, the database is critical and there is no one who will own failover drills and restore tests. A managed service moves that routine work to the provider, at the cost of less control over versions, extensions and placement."]], "related": ["/fractional-cto/", "/ai-architect/", "/regions/"], "citations": [{"title": "StatefulSets", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/", "publisher": "Kubernetes documentation"}, {"title": "Operator pattern", "url": "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/", "publisher": "Kubernetes documentation"}, {"title": "Disruptions", "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/", "publisher": "Kubernetes documentation"}, {"title": "Volume Snapshots", "url": "https://kubernetes.io/docs/concepts/storage/volume-snapshots/", "publisher": "Kubernetes documentation"}, {"title": "Kubernetes v1.36: Moving Volume Group Snapshots to GA", "url": "https://kubernetes.io/blog/2026/05/08/kubernetes-v1-36-volume-group-snapshot-ga/", "publisher": "Kubernetes blog", "date": "2026-05-08"}]}-->
+
+<section class="block">
+<h2>What Kubernetes actually gives a database</h2>
+<p>A StatefulSet promises four things: stable, unique network identifiers; stable, persistent storage; ordered, graceful deployment and scaling; and ordered, automated rolling updates<sup class="cite"><a href="#ref-1">1</a></sup>. Those are exactly what a replicated database needs underneath it. They are not a database service. Nothing in a StatefulSet knows which pod is the primary, how to promote a replica, or how to take a consistent backup.</p>
+<p>The documented limitations are worth reading before any decision<sup class="cite"><a href="#ref-1">1</a></sup>:</p>
+<ul>
+<li>Deleting or scaling down a StatefulSet does not delete its volumes, deliberately, because data safety matters more than tidiness. The optional <code>persistentVolumeClaimRetentionPolicy</code> lets you choose Retain or Delete separately for deletion and scale-down. Choose on purpose.</li>
+<li>There is no guarantee about how pods terminate when a StatefulSet is deleted; scaling to zero first is the documented way to get an ordered shutdown.</li>
+<li>With the default <code>OrderedReady</code> policy, a bad rolling update can leave the set in a broken state that needs manual repair.</li>
+</ul>
+<p>Everything above the storage and identity layer comes from the database's own replication, or from an operator: software that extends Kubernetes with custom resources and encodes what a human operator would do. The Kubernetes documentation's own example of an operator is a database one, handling configuration, upgrades and regular backups<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Your team</small><span class="dgm-nodes"><span class="hl">Restore tests</span><span>Capacity and version decisions</span><span>Incident response</span></span></div>
+<div class="dgm-tier"><small>Operator or DBA</small><span class="dgm-nodes"><span>Failover and promotion</span><span>Backups and point-in-time recovery</span><span>Minor and major upgrades</span></span></div>
+<div class="dgm-tier"><small>Database</small><span class="dgm-nodes"><span>Replication</span><span>Write-ahead log</span><span>Consistency</span></span></div>
+<div class="dgm-tier"><small>Kubernetes</small><span class="dgm-nodes"><span>StatefulSet identity and ordering</span><span>PersistentVolumes</span><span>Disruption budgets</span><span>Snapshots via CSI</span></span></div>
+</div>
+<figcaption>Kubernetes supplies the bottom layer. Every layer above it needs an owner, whichever option you choose.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>The three options compared</h2>
+<table class="tbl">
+<thead><tr><th></th><th>Managed service</th><th>Operator on Kubernetes</th><th>Virtual machines</th></tr></thead>
+<tbody>
+<tr><td>Failover</td><td>Provider</td><td>Operator, configured by you</td><td>Your tooling and runbooks</td></tr>
+<tr><td>Backups and restore</td><td>Provider feature; you still test restores</td><td>Operator feature; you own storage, retention and tests</td><td>Entirely yours</td></tr>
+<tr><td>Upgrades</td><td>Provider schedule, within limits</td><td>Operator-driven, at your pace</td><td>Manual or scripted</td></tr>
+<tr><td>Control over versions and extensions</td><td>Limited to what is offered</td><td>High</td><td>Highest</td></tr>
+<tr><td>Fits the platform workflow</td><td>Partly, through infrastructure as code</td><td>Fully: same GitOps, policy and observability</td><td>Separate tooling</td></tr>
+<tr><td>Main risk</td><td>Cost and lock-in at scale</td><td>Kubernetes and database expertise both needed</td><td>Toil and drift</td></tr>
+</tbody>
+</table>
+<p>My default for a small team with one critical relational database is the managed service. The operational work it removes is the work small teams most often skip, especially restore testing and failover drills. An operator becomes the better choice when you run many databases (per-tenant or per-environment), need versions or extensions a provider does not offer, must run on-premises or in a sovereign region, or already have the platform maturity to treat databases as one more workload. Virtual machines remain reasonable for a few large, stable databases with an experienced DBA who already has the tooling.</p>
+</section>
+
+<section class="block">
+<h2>Disruptions: where clusters and databases collide</h2>
+<p>A cluster is not static. Node upgrades, autoscaler consolidation and drains all evict pods; Kubernetes calls these voluntary disruptions, and notes that some autoscaler implementations cause them to compact nodes<sup class="cite"><a href="#ref-3">3</a></sup>. A PodDisruptionBudget limits how many pods of an application can be voluntarily disrupted at once, which is how a quorum-based database keeps a majority during maintenance.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/kubernetes-upgrades-routine-playbook/kubectl-drain.webp" alt="Sequence diagram of kubectl drain: cordon the node to mark it unschedulable, get all pods on the node, filter mirror pods and DaemonSet-managed pods, then remove pods one API call per pod, which the API server passes to the kubelet" width="1280" height="1050" loading="lazy"></div><figcaption>A node drain evicts pods one by one. Evictions respect disruption budgets; deleting pods directly does not. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/docs/kubectl_drain.svg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
+<p>Two caveats from the documentation matter for databases<sup class="cite"><a href="#ref-3">3</a></sup>. Budgets only constrain voluntary disruptions that go through the Eviction API; deleting a pod or a deployment bypasses them. And involuntary disruptions, such as a node failure, cannot be prevented by a budget, although they count against it. A budget is therefore a guard for planned maintenance, not a high-availability design. The availability still comes from replication and failover. I cover drains and upgrade windows in <a href="/insights/kubernetes-upgrades-routine-playbook/">the Kubernetes upgrades playbook</a>, and how consolidation behaves in <a href="/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler or Karpenter</a>.</p>
+</section>
+
+<section class="block">
+<h2>Snapshots are not the backup</h2>
+<p>Kubernetes has a standard VolumeSnapshot API, and its documentation gives the example of a database administrator taking a snapshot before an edit or delete<sup class="cite"><a href="#ref-4">4</a></sup>. The fine print: snapshots work only with CSI drivers, a driver may or may not implement them, and installing the snapshot CRDs and controller is the distribution's responsibility.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/databases-on-kubernetes-managed-operator-vm/csi-snapshot-sidecars.webp" alt="Diagram of a CSI volume driver container and the external snapshotter and provisioner sidecars communicating over gRPC through a shared volume, with the sidecars talking to the Kubernetes API server, which uses etcd" width="1250" height="496" loading="lazy"></div><figcaption>Snapshots run through the CSI driver and its sidecars, so what you get depends on the storage underneath. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/blog/2018-10-09-volume-snapshot-alpha/snapshot.png" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
+<p>Volume group snapshots reached GA in Kubernetes v1.36. They take crash-consistent snapshots across several volumes at the same point in time, useful when data and logs sit on separate volumes, without quiescing the application<sup class="cite"><a href="#ref-5">5</a></sup>. Crash-consistent means what it says: the database will recover as if from a power cut. That is a good, fast safety point before a risky change, or a quick way to clone production-sized data into a test environment. It is not a backup strategy, because a snapshot usually lives in the same storage system as the volume it protects.</p>
+<p>The recovery path should be the database's own: continuous archiving or logical backups, written to separate storage, with point-in-time recovery, and restored on a schedule to prove they work.</p>
+</section>
+
+<section class="block">
+<h2>Before you move a database onto the cluster</h2>
+<ol class="dgm-flow g3">
+<li><b>Name the owner</b><span>One person or team accountable for failover, backups and upgrades</span></li>
+<li><b>Pick the operator</b><span>Mature, maintained, supports your version and backup target</span></li>
+<li><b>Set storage policy</b><span>Storage class, volume retention and expansion chosen deliberately</span></li>
+<li><b>Budget disruptions</b><span>A PodDisruptionBudget that keeps quorum during drains</span></li>
+<li><b>Back up off-cluster</b><span>Continuous archiving to separate storage, not only snapshots</span></li>
+<li><b>Drill it</b><span>Kill the primary and restore to a point in time, on a schedule</span></li>
+</ol>
+<p>If several tenants share the cluster, isolate databases as carefully as any other workload; the trade-offs are in <a href="/insights/kubernetes-multi-tenancy/">Kubernetes multi-tenancy</a>. And set an availability target before choosing, using <a href="/insights/slos-error-budgets-small-teams/">SLOs and error budgets</a>, because a 99.9% target and a 99.99% target lead to different answers.</p>
+<div class="callout"><p><b>The short version.</b> Kubernetes can host a database well, but it does not operate one. Choose the option where someone clearly owns failover and restores, and where a restore has been tested in the last quarter.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>The question I ask teams is not "can we run Postgres on Kubernetes?" but "when did we last restore production from backup, and how long did it take?" If nobody knows, a managed service is the safer choice for now, whatever the platform roadmap says. Teams that can answer it confidently are usually ready for an operator, and gain real consistency from running data on the same platform as everything else.</p>
+<p>If you are deciding where your data layer should run, I am a <a href="/fractional-cto/">fractional CTO</a> and <a href="/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
