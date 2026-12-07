@@ -1,6 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 07 Dec 2026 09:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 7 December 2026: SEBI&#x27;s disaster recovery rules, exploited Azure API Management and PingIDM flaws, Qwen4 open weights and FDA&#x27;s AI device monitoring</title><link>https://asksumanta.com/insights/tech-news-2026-12-07/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-07/</guid><pubDate>Mon, 07 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>regulation</category><category>security</category><category>healthcare</category><description>A CTO&#x27;s take: SEBI tightens exchange disaster recovery, CISA flags exploited Azure API Management and PingIDM flaws, Qwen4 goes open-weight, FDA picks ECRI to watch AI.</description><content:encoded><![CDATA[<p><em>India&#x27;s market regulator told exchanges, clearing corporations and depositories to prove failover with longer, harder drills and to hunt down configuration drift. CISA added actively exploited flaws in Azure API Management and PingIDM to its catalogue with a three-day federal deadline. Alibaba published the first open-weight Qwen4 model, and the FDA contracted ECRI to watch how AI devices perform once they are in hospitals.</em></p><p>This brief covers stories from 3 to 6 December.</p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 07 Dec 2026 16:10:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Prescribing by video, provably: rebuilding a US telehealth platform for DEA&#x27;s special registration</title><link>https://asksumanta.com/case-studies/us-telehealth-dea-special-registration/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/us-telehealth-dea-special-registration/</guid><pubDate>Mon, 07 Dec 2026 16:10:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>architecture</category><category>regulation</category><description>How a US telehealth platform can rebuild controlled-substance prescribing for the DEA special registration rule: eligibility gates, state checks and audit-grade records.</description><content:encoded><![CDATA[<p><em>A US virtual mental health and addiction care provider had relied on temporary flexibilities to prescribe controlled substances by video. The DEA has now finalised a permanent special registration framework with two registration tiers, state registrations and heightened record-keeping and reporting. The work was to move every prescription decision behind an explicit, versioned eligibility gate that can explain, for any prescription, why it was allowed.</em></p><h2>The situation</h2>
+<p>A US virtual care provider offering mental health and addiction treatment ran a national network of clinicians seeing patients by video. A meaningful share of its care involved controlled substances. For years it had prescribed under temporary telemedicine flexibilities, and its systems reflected that: whether a prescription was allowed lived in policy documents, clinician training and a few hard-coded checks in the e-prescribing integration.</p>
+<p><strong>Why now.</strong> The Ryan Haight Act generally requires an in-person medical evaluation before a controlled substance is prescribed, with an exception for the practice of telemedicine as the Act defines it. On 2 December 2026 the DEA published a final rule creating a permanent special registration framework with two sub-types: a Telemedicine Prescribing Registration for schedules III to V, and an Advanced Telemedicine Prescribing Registration for qualified specialised practitioners, such as psychiatrists and hospice physicians, covering schedules II to V. It also creates heightened prescription, record-keeping and reporting requirements. The rule is effective on 1 January 2027, and the temporary authority remains in effect until the end of 15 August 2027<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Summaries of the rule also describe state telemedicine registrations for the states where patients are treated, and note that practitioners prescribing only to patients they have already seen in person do not need a special registration<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<p>The provider's clinical and compliance leaders brought me in as fractional CTO to turn the rule into an architecture, and to lead the change without interrupting care.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><strong>No controlled-substance prescription leaves without a check</strong>: registration tier, drug schedule, the patient's state and in-person evaluation status, evaluated at the moment of prescribing.</li>
+<li><strong>Rules as data, not code</strong>: the rule's details, counsel's interpretation and future amendments had to be changeable by a governed configuration release, not a code deployment.</li>
+<li><strong>Every decision explainable</strong>: for any prescription, show the rule version, the facts used and where each fact came from.</li>
+<li><strong>Clinicians not left guessing</strong>: a blocked prescription must say why and what would resolve it, inside the visit.</li>
+<li><strong>Reporting from the record</strong>: the record-keeping and reporting duties had to be met from data captured at the time, not reconstructed from notes.</li>
+<li><strong>Care continuity through the transition</strong>: patients already in treatment could not be dropped while registrations were obtained.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Clinical apps</small><div class="dgm-nodes"><span>Visit and charting<em>video, notes, orders</em></span><span>Prescribing screen<em>shows gate result and reasons</em></span></div></div>
+<div class="dgm-tier"><small>Facts</small><div class="dgm-nodes"><span>Registration registry<em>tier, number, states, expiry</em></span><span>Patient location<em>confirmed at each visit</em></span><span>In-person evaluation record<em>who, when, where, evidence</em></span><span>Drug schedule reference<em>maintained list</em></span></div></div>
+<div class="dgm-tier"><small>Decision</small><div class="dgm-nodes"><span class="hl">Eligibility gate<em>policy decision service, versioned rules</em></span><span class="hl">Decision log<em>append-only, facts and rule version</em></span></div></div>
+<div class="dgm-tier"><small>Execution</small><div class="dgm-nodes"><span>E-prescribing integration<em>only accepts gate-approved requests</em></span><span>Pharmacy messaging<em>status back to the record</em></span></div></div>
+<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span>Reporting mart<em>built from the decision log</em></span><span>Compliance dashboards<em>blocks, overrides, expiries</em></span><span>Traces<em>kept in full for controlled substances</em></span></div></div>
+</div>
+<figcaption>Facts from separate systems meet in one gate, and the e-prescribing integration only trusts the gate. Evidence is produced as a by-product, not afterwards.</figcaption>
+</figure>
+<p>The key structural decision was to make the e-prescribing integration refuse any controlled-substance request that does not carry a valid, recent approval from the gate. Before, checks lived in the user interface and could be bypassed by a workflow change or a new client. Putting the gate in front of the only path out of the building made it impossible to forget.</p>
+<p>Patient location turned out to be a first-class fact. A clinician's state registrations only matter relative to where the patient is during the visit, so location is confirmed at the start of each visit, recorded with its source, and passed to the gate. Registration data was moved out of spreadsheets into a registry with an owner, expiry alerts and a history of changes.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Visit</b><span>Patient location confirmed and recorded at the start of the video visit</span></li>
+<li><b>Order</b><span>Clinician selects a medication; schedule looked up from the reference list</span></li>
+<li class="hl"><b>Gate</b><span>Registration tier, states, evaluation status and schedule checked against the current rule version</span></li>
+<li class="hl"><b>Record</b><span>Decision, facts, sources and rule version written to the append-only log</span></li>
+<li><b>Send</b><span>Approved request passed to e-prescribing; blocked ones explained to the clinician</span></li>
+<li><b>Report</b><span>Reporting mart and dashboards updated from the decision log</span></li>
+</ol>
+<figcaption>Six steps, one decision point. The record is written before the prescription leaves.</figcaption>
+</figure>
+
+<h2>The hard part: encoding a rule that is still being interpreted</h2>
+<p>Counsel's reading of the rule developed over weeks, and some provisions phase in later. Hard-coding the logic would have meant a release every time an interpretation changed. Instead, rules were written as versioned configuration with three properties: each rule cites the provision and counsel's note it implements; each version is tested against a library of synthetic visits, from routine refills to edge cases such as a patient travelling across a state line; and each release is approved by both compliance and clinical leadership. The decision log stores the version used, so a prescription allowed under last month's interpretation remains explainable after the rules change.</p>
+<p>The second hard part was evidence. Distributed tracing was already in place for reliability, but traces were sampled. For controlled-substance prescribing, a missing trace is missing evidence, so the collector's tail sampling was configured to keep every trace that passed through the gate, while sampling the rest of the platform as before. The decision log remained the system of record; traces were the supporting detail for investigating a disputed decision.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/us-telehealth-dea-special-registration/tail-sampling.webp" alt="Diagram of a tail sampling processor holding a trace with a root span and two child spans, waiting until all spans are done before deciding whether to keep the trace" width="1280" height="832" loading="lazy"></div><figcaption>Tail sampling decides once the whole trace is complete, so every trace that touched the prescribing gate can be kept in full. <span class="credit">Source: <a href="https://opentelemetry.io/docs/concepts/sampling/" target="_blank" rel="noopener">OpenTelemetry documentation</a> · CC BY 4.0</span></figcaption></figure>
+<p>The sampling policies are covered in OpenTelemetry's documentation<sup class="cite"><a href="#ref-5">5</a></sup>; deployment patterns for the collector are in <a href="https://asksumanta.com/insights/opentelemetry-collector-deployment-patterns/">OpenTelemetry Collector deployment patterns</a>.</p>
+<div class="callout"><p>A prescribing rule you cannot explain after the fact is not a control. Store the facts, their sources and the rule version with every decision, and the audit becomes a query.</p></div>
+<p>Related reading: <a href="https://asksumanta.com/insights/smart-on-fhir-ai-apps-authorisation/">SMART on FHIR authorisation</a>, <a href="https://asksumanta.com/insights/hipaa-security-rule-proposal-ai-platforms/">HIPAA Security Rule changes for platforms</a> and <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contracts</a> for the facts the gate depends on.</p>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Compliance and counsel</small><ol><li>Rule interpretation, provision by provision</li><li class="hl">Approval of each rule version</li><li>Reporting definitions</li></ol></div>
+<div class="dgm-lane"><small>Clinical leadership</small><ol><li>In-person evaluation workflow</li><li class="hl">Blocked-prescription messages and escalation</li><li>Clinician registration drive</li></ol></div>
+<div class="dgm-lane"><small>Engineering</small><ol><li>Registration registry and location capture</li><li class="hl">Eligibility gate and decision log</li><li>E-prescribing enforcement and reporting mart</li></ol></div>
+</div>
+<figcaption>Counsel owned meaning, clinicians owned workflow, engineering owned enforcement and evidence.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Inventory</b><ul><li>Every controlled-substance path mapped</li><li>Registration data gathered</li><li>Patients by treatment type and state</li></ul></div>
+<div><small>Phase 2</small><b>Observe</b><ul><li>Gate running in shadow mode</li><li>Would-block cases reviewed</li><li>Rules and messages tuned</li></ul></div>
+<div><small>Phase 3</small><b>Enforce</b><ul><li>E-prescribing accepts only gate approvals</li><li>Override path with second approver</li><li>Dashboards live</li></ul></div>
+<div><small>Phase 4</small><b>Sustain</b><ul><li>Rule releases with test library</li><li>Registration renewals tracked</li><li>Reporting rehearsed</li></ul></div>
+</div>
+<figcaption>Shadow mode first, so the gate's mistakes were found on paper rather than at a patient's pharmacy.</figcaption>
+</figure>
+<p>Shadow mode was the most valuable phase. Running the gate alongside existing workflows, without blocking, showed which patients would have been affected and why, and gave clinical leadership time to plan in-person evaluations and registrations before enforcement began.</p>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Enforce at the e-prescribing integration</td><td>Checks in the clinician interface only</td><td>One path out that cannot be bypassed by a new screen or client</td></tr>
+<tr><td>Rules as versioned, approved configuration</td><td>Logic in application code</td><td>Interpretation changes without code releases; every version explainable</td></tr>
+<tr><td>Append-only decision log as system of record</td><td>Reconstruct from charts and pharmacy data</td><td>Reporting and audit from facts captured at the time</td></tr>
+<tr><td>Shadow mode before enforcement</td><td>Switch on at the effective date</td><td>Find false blocks before they interrupt treatment</td></tr>
+<tr><td>Keep every gate trace in full</td><td>Uniform sampling</td><td>Complete evidence where it matters, normal cost elsewhere</td></tr>
+<tr><td>Documented override with a second approver</td><td>No override, or clinician-only override</td><td>Clinical judgement preserved, with accountability recorded</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: treat patient location and registration data as first-class, owned data before writing a single rule. The gate is only as good as its facts, and both were weaker than anyone expected. Differently: involve pharmacy partners earlier. How rejected or cancelled prescriptions flowed back from pharmacies affected the record-keeping design, and we learned it late.</p>
+<p>If you run a telehealth or digital health platform in the US and need regulation turned into architecture, my <a href="https://asksumanta.com/fractional-cto-united-states/">work with US organisations</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and AI architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/us-telehealth-dea-special-registration/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 7 December 2026: SEBI&#x27;s disaster recovery rules, exploited Azure API Management and PingIDM flaws, Qwen4 open weights and FDA&#x27;s AI device monitoring</title><link>https://asksumanta.com/insights/tech-news-2026-12-07/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-07/</guid><pubDate>Mon, 07 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>regulation</category><category>security</category><category>healthcare</category><description>A CTO&#x27;s take: SEBI tightens exchange disaster recovery, CISA flags exploited Azure API Management and PingIDM flaws, Qwen4 goes open-weight, FDA picks ECRI to watch AI.</description><content:encoded><![CDATA[<p><em>India&#x27;s market regulator told exchanges, clearing corporations and depositories to prove failover with longer, harder drills and to hunt down configuration drift. CISA added actively exploited flaws in Azure API Management and PingIDM to its catalogue with a three-day federal deadline. Alibaba published the first open-weight Qwen4 model, and the FDA contracted ECRI to watch how AI devices perform once they are in hospitals.</em></p><p>This brief covers stories from 3 to 6 December.</p>
 <figure class="dgm">
 <div class="dgm-stack">
 <div class="dgm-tier"><small>Rules</small><div class="dgm-nodes"><span class="hl">SEBI BCP and DR circular<em>drills, drift, trade data recovery</em></span><span>FDA and ECRI<em>watching AI devices after approval</em></span></div></div>
@@ -3118,63 +3203,4 @@
 <li>Check that virtualisation backups are isolated from gateway networks.</li>
 </ul>
 <p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-15/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>AI agents can now pay: what ChatGPT Wallet means for merchants, payment teams and anyone building agents</title><link>https://asksumanta.com/insights/ai-agents-can-pay-agentic-commerce/</link><guid isPermaLink="true">https://asksumanta.com/insights/ai-agents-can-pay-agentic-commerce/</guid><pubDate>Sat, 14 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>agents</category><category>ai</category><category>architecture</category><description>ChatGPT Wallet lets agents buy with approval and tokenised cards. A CTO&#x27;s take on agent checkout traffic, fraud rules and approval design for merchants and builders.</description><content:encoded><![CDATA[<p><em>On 13 November, OpenAI launched ChatGPT Wallet, letting its agents complete purchases for users with approval each time and tokenised card credentials. Card networks have been building agent payment schemes for months. Agent-initiated checkout is no longer a demo: it is traffic that will reach your store, your fraud rules and your support team. Here is how to prepare, whether you sell online or build agents yourself.</em></p><section class="block">
-<h2>What launched</h2>
-<p>ChatGPT Wallet lets OpenAI's agents complete purchases for users: people save a card, the agent shows the items, total and card before checkout, and the user approves each purchase; merchants and agents receive tokenised card credentials rather than the real card number<sup class="cite"><a href="#ref-1">1</a></sup>. It is rolling out first to eligible users in the US, and OpenAI plans to support purchases within preset spending limits later<sup class="cite"><a href="#ref-2">2</a></sup>. Cards from Visa, Mastercard and American Express work at launch<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p>It lands on rails the card networks have been building: Visa and Mastercard launched agent payment programmes that issue tokens for approved agents and verify them at the network<sup class="cite"><a href="#ref-4">4</a></sup>. Reporting on the launch notes OpenAI warned that some sites may block agent purchases unintentionally and that fraud systems may flag legitimate agent orders<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-</section>
-
-<section class="block">
-<h2>How an agent purchase flows</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Intent</b><span>The user asks the agent to find and buy something</span></li>
-<li><b>Browse</b><span>The agent reads product data and builds a basket</span></li>
-<li class="hl"><b>Approve</b><span>The user sees items, total and card, and approves</span></li>
-<li><b>Token</b><span>A network token is issued for this purchase only</span></li>
-<li class="hl"><b>Checkout</b><span>The merchant receives the order and token; fraud checks run</span></li>
-<li><b>After-sale</b><span>Returns, support and disputes stay with the merchant</span></li>
-</ol>
-<figcaption>Two moments carry most of the risk: the approval the user sees and the fraud decision the merchant makes.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>For merchants: four things to decide now</h2>
-<p><strong>1. Welcome, tolerate or block agents.</strong> Bot protection tuned against scrapers will often block agent checkouts too. Decide your policy deliberately. If you want agent sales, learn to recognise verified agents, for example through signed agent requests, rather than opening the door to every bot.</p>
-<p><strong>2. Tune fraud rules for a new pattern.</strong> Agent orders can look unusual: fast, consistent, from new devices, with tokens rather than typed card details. Review rules that would decline them wholesale, and watch approval rates for agent traffic separately from human traffic.</p>
-<p><strong>3. Make product data agent-readable.</strong> Agents buy what your data says. Accurate structured data on price, stock, sizes, delivery and returns reduces wrong orders and disputes; see <a href="https://asksumanta.com/insights/structured-data-for-ai-search/">structured data for AI search</a>.</p>
-<p><strong>4. Plan for after the sale.</strong> Returns, customer service and disputes stay with you. Make sure support can see that an order came through an agent and what the customer approved, so arguments about "I did not mean to buy that" can be resolved.</p>
-</section>
-
-<section class="block">
-<h2>For anyone building agents that spend money</h2>
-<p>The approval step is the most important design decision. A good confirmation shows exactly what will happen, in plain terms, inside the conversation, and needs a deliberate action to proceed. MCP's Apps extension shows the pattern for any agent action: an interactive card in the chat that the user confirms<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/ai-agents-can-pay-agentic-commerce/in-chat-confirmation.webp" alt="Chat interface where an agent shows an interactive card summarising an action, listing what it will change and offering a Confirm button for the user" width="1060" height="740" loading="lazy"></div><figcaption>An in-chat confirmation card: the user sees exactly what the agent will do and confirms it. Payments need the same clarity, plus amount, merchant and card. <span class="credit">Source: <a href="https://blog.modelcontextprotocol.io/posts/2025-11-21-mcp-apps/" target="_blank" rel="noopener">Model Context Protocol Blog, MCP Apps</a> · CC BY 4.0</span></figcaption></figure>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Before payment</small><div class="dgm-nodes"><span class="hl">Clear summary<em>items, total, merchant, card</em></span><span>Deliberate approval<em>biometric or explicit confirm</em></span></div></div>
-<div class="dgm-tier"><small>Limits</small><div class="dgm-nodes"><span>Per-purchase and daily caps</span><span>Merchant and category allowlists</span></div></div>
-<div class="dgm-tier"><small>Credentials</small><div class="dgm-nodes"><span class="hl">Single-use tokens<em>never the real card</em></span></div></div>
-<div class="dgm-tier"><small>After</small><div class="dgm-nodes"><span>Receipt and audit trail</span><span>Easy cancel and dispute route</span></div></div>
-</div>
-<figcaption>Layers for agents that spend money. Autonomy grows only as the lower layers prove themselves.</figcaption>
-</figure>
-<div class="callout"><p>An agent that can pay is an agent that can be tricked into paying. Keep a human approval on every purchase until limits, allowlists and monitoring have earned the right to remove it.</p></div>
-<p>Prompt injection matters more once money moves: a product page or email that instructs the agent to buy something is an attack. Treat every page the agent reads as untrusted; see <a href="https://asksumanta.com/insights/prompt-injection-defence-for-agents/">prompt injection defence for agents</a>.</p>
-</section>
-
-<section class="block">
-<h2>Where this is heading</h2>
-<p>Expect three things: agent traffic growing first in the US and then elsewhere as networks and wallets expand; pressure to allow purchases within limits without per-transaction approval; and regulators asking who is liable when an agent buys the wrong thing. Payment and consumer protection rules differ widely by market, so merchants selling internationally should watch how each region treats agent-initiated payments. See <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-</section>
-
-<section class="block">
-<h2>CTO take</h2>
-<p>For merchants, the cost of preparing is small: a deliberate bot policy, fraud rules reviewed for agent traffic, clean product data and support tooling that shows how an order was made. For agent builders, the hard part is not the payment API but the approval experience and the limits around it. Both groups should start now, while volumes are low enough to learn. Read alongside <a href="https://asksumanta.com/insights/tech-news-2026-11-14/">the 14 November tech news</a>, <a href="https://asksumanta.com/insights/idempotent-payments-order-pipelines/">idempotent payments</a> and the <a href="https://asksumanta.com/case-studies/agent-ready-travel-marketplace-sea/">agent-ready marketplace case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help retailers and platforms prepare for agent traffic and help teams design agents that act safely with money and data. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/ai-agents-can-pay-agentic-commerce/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-15/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
