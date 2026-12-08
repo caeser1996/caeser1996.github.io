@@ -1,0 +1,83 @@
+<!--{"title": "Human approval for AI agent actions: a design checklist", "description": "Approval prompts are the most common agent control and the easiest to get wrong. A checklist for deciding what needs approval, who approves, and what they see first.", "h1": "Human approval for AI agent actions: a design checklist", "kicker": "AI architecture · Checklist", "lede": "Almost every agent design ends with the same safety answer: a human approves the risky steps. It is a good answer only if the approval is designed. Ask for it too often and people click through; ask in the wrong place and the agent routes around it; show the wrong information and the approver is rubber-stamping. Here is the checklist I use, with examples from how GitHub and the Model Context Protocol handle it.", "date": "2026-12-08", "datetime": "2026-12-08T21:30:00+04:00", "readtime": "7 min read", "format": "checklist", "tags": ["ai", "agents", "architecture"], "keywords": ["human in the loop AI agents", "agent approval workflow", "human approval agent actions", "MCP elicitation", "MCP tool confirmation", "agent confidence threshold", "approval fatigue", "AI agent guardrails", "agent action review", "agentic AI design"], "faq": [["Which AI agent actions should require human approval?", "Actions that are hard to reverse, affect other people, move money or data outside your control, change permissions, or run code with access to secrets. Reversible, low-impact actions inside a sandbox usually should not, because too many prompts train people to approve without reading."], ["Is a confidence score enough to decide when an agent needs approval?", "It is a useful input but not enough on its own. Combine it with the type of action: some actions should always need approval regardless of confidence, and the threshold should be a setting the owner of the system can tighten or relax."], ["Where should the approval check be enforced?", "In the system that executes the action, not only in the agent's prompt or user interface. If the executing system cannot verify an approval, a prompt injection or a new client can bypass it."]], "related": ["/ai-architect/", "/fractional-cto/", "/regions/"], "citations": [{"title": "Configuring settings for GitHub Copilot in the cloud", "url": "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/configuring-agent-settings", "publisher": "GitHub Docs"}, {"title": "Managing rationale, confidence, and approvals for issues", "url": "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/manage-rationale-confidence-approvals", "publisher": "GitHub Docs"}, {"title": "Building a secure cloud environment for agents in your enterprise", "url": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails", "publisher": "GitHub Docs"}, {"title": "Model Context Protocol specification: Tools", "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools", "publisher": "Model Context Protocol"}, {"title": "Model Context Protocol specification: Elicitation", "url": "https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation", "publisher": "Model Context Protocol"}]}-->
+
+<section class="block">
+<h2>Why approval needs design</h2>
+<p>The Model Context Protocol specification is explicit that, for trust, safety and security, there should always be a human in the loop with the ability to deny tool invocations, and that applications should show which tools are exposed, signal clearly when they are invoked, and present confirmation prompts for operations<sup class="cite"><a href="#ref-4">4</a></sup>. That is the right default. The hard part is everything the sentence leaves open: which operations, which human, what they see, and where the check is enforced.</p>
+<p>Get those wrong and approval fails in one of three ways. People approve without reading because they are asked too often. The agent, or a prompt injection, finds a path that skips the check. Or the approver sees a summary written by the agent and approves the agent's own description of what it is about to do.</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Propose</b><span>Agent produces an action with arguments, not prose</span></li>
+<li><b>Classify</b><span>Policy decides: run, ask, or refuse, from action type and context</span></li>
+<li class="hl"><b>Present</b><span>Approver sees the exact effect, the evidence and the risk</span></li>
+<li class="hl"><b>Decide</b><span>Approve, edit, reject or escalate, with a reason captured</span></li>
+<li><b>Execute</b><span>Executing system verifies the approval matches the action</span></li>
+<li><b>Record</b><span>Proposal, decision, approver and outcome logged together</span></li>
+</ol>
+<figcaption>An approval is a workflow with six steps. Most designs only build the fourth.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>1. Decide what needs approval</h2>
+<ul>
+<li><b>Classify actions, not tools.</b> The same tool can read a file or delete a branch. Classify each operation by reversibility, blast radius, who else it affects, and whether it moves data or money out of your control.</li>
+<li><b>Use always-ask lists for irreversible actions.</b> Payments, permission changes, external messages, deletions and anything that touches secrets should need approval whatever the agent's confidence.</li>
+<li><b>Let routine actions run.</b> Every unnecessary prompt teaches approvers to click through the necessary ones. Reversible actions inside a sandbox rarely need a human.</li>
+<li><b>Make the threshold a setting.</b> GitHub's issue automation shows a good pattern: each change carries a rationale and a confidence level, and the repository's automation level routes it. Changes below the threshold are held as suggestions; the default, Cautious, applies only high-confidence changes automatically, and the levels run from Full control, where everything is held, to Full automation<sup class="cite"><a href="#ref-2">2</a></sup>. Owners can tighten or relax it without changing the agent.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>2. Enforce it where the action happens</h2>
+<ul>
+<li><b>The executor checks, not the agent.</b> An approval requirement written into the prompt is a suggestion. The system that performs the action should refuse anything without a valid approval for that exact action.</li>
+<li><b>Gate the privileged step, not only the proposal.</b> GitHub's cloud agent is a clear example. By default, Actions workflows do not run automatically when the agent pushes to a pull request; someone must click "Approve and run workflows". The documentation warns that letting them run without approval may allow unreviewed code written by the agent to gain write access to the repository or reach Actions secrets<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+<li><b>Protect the agent's own configuration.</b> GitHub recommends protecting agent and MCP configuration files with CODEOWNERS and required review, so changes to what the agent can do need approval from specific teams<sup class="cite"><a href="#ref-3">3</a></sup>. An approval gate the agent can edit is not a gate.</li>
+</ul>
+<figure class="fig"><div class="im"><img src="/assets/img/human-approval-ai-agent-actions-checklist/approve-and-run-workflows.webp" alt="Pull request merge box showing changes approved by one reviewer, a warning that one workflow is awaiting approval because users without write permissions need approval to run workflows, and an Approve and run workflows button" width="1280" height="689" loading="lazy"></div><figcaption>The approval sits on the privileged step: workflows with access to secrets wait for a person with write access. <span class="credit">Source: <a href="https://github.com/github/docs/blob/main/assets/images/help/copilot/cloud-agent/approve-and-run-workflows.png" target="_blank" rel="noopener">GitHub Docs repository</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>3. Show the approver the right thing</h2>
+<ul>
+<li><b>Show the effect, not the agent's summary.</b> Render the actual arguments: the recipient and amount, the diff, the query, the permission being granted. A paragraph written by the agent is exactly what an injected instruction would control.</li>
+<li><b>Show the evidence and the rationale separately.</b> Rationale and confidence help, and GitHub attaches both to agent changes<sup class="cite"><a href="#ref-2">2</a></sup>, but the approver also needs the source data the agent acted on.</li>
+<li><b>Allow edit and escalate, not only yes or no.</b> Many good approvals are "yes, but change this field" or "not mine to decide".</li>
+<li><b>Keep secrets out of the conversation.</b> When an approval needs credentials, MCP requires servers to use URL mode elicitation, so sensitive information does not pass through the client, and requires clients to offer clear decline and cancel options<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>4. Choose the right approver</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Requester</small><ol><li>Approves routine steps in their own task</li><li>Sees what the agent will change</li></ol></div>
+<div class="dgm-lane"><small>Owner of the affected system</small><ol><li class="hl">Approves actions on systems they own</li><li>Sets the automation level</li></ol></div>
+<div class="dgm-lane"><small>Second approver</small><ol><li>High-value or irreversible actions</li><li class="hl">Never the same person who asked</li></ol></div>
+</div>
+<figcaption>The person who asked the agent to act is often the wrong person to approve its riskiest step.</figcaption>
+</figure>
+<ul>
+<li><b>Separate requester and approver for high-impact actions,</b> as you would for a payment or a production change made by a person.</li>
+<li><b>Route by ownership.</b> An action on the finance system goes to its owner, not to whoever started the agent.</li>
+<li><b>Set timeouts with a safe default.</b> An unanswered approval should expire and leave nothing done, not proceed.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>5. Measure whether approval is working</h2>
+<ul>
+<li><b>Approval rate by action type.</b> If people approve almost everything of one type, either the agent is good enough to automate it or approvers have stopped reading. Sample and check which.</li>
+<li><b>Time to decide.</b> Very fast approvals on complex actions are a warning sign.</li>
+<li><b>Edits and rejections.</b> These are your best evaluation data; feed them into the agent's test set, as described in <a href="/insights/evaluating-ai-agents-reliability/">evaluating AI agents</a>.</li>
+<li><b>One record per decision.</b> Proposal, what the approver saw, decision, reason and outcome, traceable end to end; <a href="/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a> covers the tracing side.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Ask rarely, ask the right person, show the real effect, enforce the check in the system that acts, and measure whether approvers are still reading.</p></div>
+<p>Related reading: <a href="/insights/mcp-apps-tool-annotations/">MCP tool annotations</a> for classifying tools, <a href="/insights/prompt-injection-defence-for-agents/">prompt injection defence</a> for why the agent's own summary cannot be trusted, and <a href="/insights/fca-agentic-ai-architecture-money-moving-agents/">agents that move money</a> for a regulated example.</p>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Human approval is often added at the end of an agent project as reassurance for a risk committee. Treat it instead as a product feature with its own design, metrics and owner. Done well, it is also how you earn the right to automate more: the approval data shows which actions the agent handles reliably, and the threshold can move with evidence rather than optimism.</p>
+<p>If you are putting agents into production and want the control design right, I am an <a href="/ai-architect/">AI architect</a> and <a href="/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>

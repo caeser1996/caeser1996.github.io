@@ -1,6 +1,86 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Mon, 07 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>SEBI&#x27;s new disaster recovery rules, read as an engineering checklist for any platform that cannot go down</title><link>https://asksumanta.com/insights/sebi-disaster-recovery-rules-resilience-engineering/</link><guid isPermaLink="true">https://asksumanta.com/insights/sebi-disaster-recovery-rules-resilience-engineering/</guid><pubDate>Mon, 07 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>regulation</category><category>platform</category><category>architecture</category><description>SEBI&#x27;s 3 December circular on exchange disaster recovery reads like an engineering checklist. What each rule means, and why it matters for any critical platform.</description><content:encoded><![CDATA[<p><em>On 3 December 2026 India&#x27;s securities regulator told stock exchanges, clearing corporations and depositories how to make disaster recovery real: harder drills, failure scenarios planned over time, fault tolerance tested within each site, system limits written down and configuration drift caught before it matters. It is aimed at market infrastructure in India, but almost every line is a practice any engineering team running a critical service should already have. This is what each requirement means in engineering terms, and where teams usually fall short.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Tue, 08 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Human approval for AI agent actions: a design checklist</title><link>https://asksumanta.com/insights/human-approval-ai-agent-actions-checklist/</link><guid isPermaLink="true">https://asksumanta.com/insights/human-approval-ai-agent-actions-checklist/</guid><pubDate>Tue, 08 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>agents</category><category>architecture</category><description>Approval prompts are the most common agent control and the easiest to get wrong. A checklist for deciding what needs approval, who approves, and what they see first.</description><content:encoded><![CDATA[<p><em>Almost every agent design ends with the same safety answer: a human approves the risky steps. It is a good answer only if the approval is designed. Ask for it too often and people click through; ask in the wrong place and the agent routes around it; show the wrong information and the approver is rubber-stamping. Here is the checklist I use, with examples from how GitHub and the Model Context Protocol handle it.</em></p><section class="block">
+<h2>Why approval needs design</h2>
+<p>The Model Context Protocol specification is explicit that, for trust, safety and security, there should always be a human in the loop with the ability to deny tool invocations, and that applications should show which tools are exposed, signal clearly when they are invoked, and present confirmation prompts for operations<sup class="cite"><a href="#ref-4">4</a></sup>. That is the right default. The hard part is everything the sentence leaves open: which operations, which human, what they see, and where the check is enforced.</p>
+<p>Get those wrong and approval fails in one of three ways. People approve without reading because they are asked too often. The agent, or a prompt injection, finds a path that skips the check. Or the approver sees a summary written by the agent and approves the agent's own description of what it is about to do.</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Propose</b><span>Agent produces an action with arguments, not prose</span></li>
+<li><b>Classify</b><span>Policy decides: run, ask, or refuse, from action type and context</span></li>
+<li class="hl"><b>Present</b><span>Approver sees the exact effect, the evidence and the risk</span></li>
+<li class="hl"><b>Decide</b><span>Approve, edit, reject or escalate, with a reason captured</span></li>
+<li><b>Execute</b><span>Executing system verifies the approval matches the action</span></li>
+<li><b>Record</b><span>Proposal, decision, approver and outcome logged together</span></li>
+</ol>
+<figcaption>An approval is a workflow with six steps. Most designs only build the fourth.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>1. Decide what needs approval</h2>
+<ul>
+<li><b>Classify actions, not tools.</b> The same tool can read a file or delete a branch. Classify each operation by reversibility, blast radius, who else it affects, and whether it moves data or money out of your control.</li>
+<li><b>Use always-ask lists for irreversible actions.</b> Payments, permission changes, external messages, deletions and anything that touches secrets should need approval whatever the agent's confidence.</li>
+<li><b>Let routine actions run.</b> Every unnecessary prompt teaches approvers to click through the necessary ones. Reversible actions inside a sandbox rarely need a human.</li>
+<li><b>Make the threshold a setting.</b> GitHub's issue automation shows a good pattern: each change carries a rationale and a confidence level, and the repository's automation level routes it. Changes below the threshold are held as suggestions; the default, Cautious, applies only high-confidence changes automatically, and the levels run from Full control, where everything is held, to Full automation<sup class="cite"><a href="#ref-2">2</a></sup>. Owners can tighten or relax it without changing the agent.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>2. Enforce it where the action happens</h2>
+<ul>
+<li><b>The executor checks, not the agent.</b> An approval requirement written into the prompt is a suggestion. The system that performs the action should refuse anything without a valid approval for that exact action.</li>
+<li><b>Gate the privileged step, not only the proposal.</b> GitHub's cloud agent is a clear example. By default, Actions workflows do not run automatically when the agent pushes to a pull request; someone must click "Approve and run workflows". The documentation warns that letting them run without approval may allow unreviewed code written by the agent to gain write access to the repository or reach Actions secrets<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+<li><b>Protect the agent's own configuration.</b> GitHub recommends protecting agent and MCP configuration files with CODEOWNERS and required review, so changes to what the agent can do need approval from specific teams<sup class="cite"><a href="#ref-3">3</a></sup>. An approval gate the agent can edit is not a gate.</li>
+</ul>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/human-approval-ai-agent-actions-checklist/approve-and-run-workflows.webp" alt="Pull request merge box showing changes approved by one reviewer, a warning that one workflow is awaiting approval because users without write permissions need approval to run workflows, and an Approve and run workflows button" width="1280" height="689" loading="lazy"></div><figcaption>The approval sits on the privileged step: workflows with access to secrets wait for a person with write access. <span class="credit">Source: <a href="https://github.com/github/docs/blob/main/assets/images/help/copilot/cloud-agent/approve-and-run-workflows.png" target="_blank" rel="noopener">GitHub Docs repository</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>3. Show the approver the right thing</h2>
+<ul>
+<li><b>Show the effect, not the agent's summary.</b> Render the actual arguments: the recipient and amount, the diff, the query, the permission being granted. A paragraph written by the agent is exactly what an injected instruction would control.</li>
+<li><b>Show the evidence and the rationale separately.</b> Rationale and confidence help, and GitHub attaches both to agent changes<sup class="cite"><a href="#ref-2">2</a></sup>, but the approver also needs the source data the agent acted on.</li>
+<li><b>Allow edit and escalate, not only yes or no.</b> Many good approvals are "yes, but change this field" or "not mine to decide".</li>
+<li><b>Keep secrets out of the conversation.</b> When an approval needs credentials, MCP requires servers to use URL mode elicitation, so sensitive information does not pass through the client, and requires clients to offer clear decline and cancel options<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>4. Choose the right approver</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Requester</small><ol><li>Approves routine steps in their own task</li><li>Sees what the agent will change</li></ol></div>
+<div class="dgm-lane"><small>Owner of the affected system</small><ol><li class="hl">Approves actions on systems they own</li><li>Sets the automation level</li></ol></div>
+<div class="dgm-lane"><small>Second approver</small><ol><li>High-value or irreversible actions</li><li class="hl">Never the same person who asked</li></ol></div>
+</div>
+<figcaption>The person who asked the agent to act is often the wrong person to approve its riskiest step.</figcaption>
+</figure>
+<ul>
+<li><b>Separate requester and approver for high-impact actions,</b> as you would for a payment or a production change made by a person.</li>
+<li><b>Route by ownership.</b> An action on the finance system goes to its owner, not to whoever started the agent.</li>
+<li><b>Set timeouts with a safe default.</b> An unanswered approval should expire and leave nothing done, not proceed.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>5. Measure whether approval is working</h2>
+<ul>
+<li><b>Approval rate by action type.</b> If people approve almost everything of one type, either the agent is good enough to automate it or approvers have stopped reading. Sample and check which.</li>
+<li><b>Time to decide.</b> Very fast approvals on complex actions are a warning sign.</li>
+<li><b>Edits and rejections.</b> These are your best evaluation data; feed them into the agent's test set, as described in <a href="https://asksumanta.com/insights/evaluating-ai-agents-reliability/">evaluating AI agents</a>.</li>
+<li><b>One record per decision.</b> Proposal, what the approver saw, decision, reason and outcome, traceable end to end; <a href="https://asksumanta.com/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a> covers the tracing side.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Ask rarely, ask the right person, show the real effect, enforce the check in the system that acts, and measure whether approvers are still reading.</p></div>
+<p>Related reading: <a href="https://asksumanta.com/insights/mcp-apps-tool-annotations/">MCP tool annotations</a> for classifying tools, <a href="https://asksumanta.com/insights/prompt-injection-defence-for-agents/">prompt injection defence</a> for why the agent's own summary cannot be trusted, and <a href="https://asksumanta.com/insights/fca-agentic-ai-architecture-money-moving-agents/">agents that move money</a> for a regulated example.</p>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Human approval is often added at the end of an agent project as reassurance for a risk committee. Treat it instead as a product feature with its own design, metrics and owner. Done well, it is also how you earn the right to automate more: the approval data shows which actions the agent handles reliably, and the threshold can move with evidence rather than optimism.</p>
+<p>If you are putting agents into production and want the control design right, I am an <a href="https://asksumanta.com/ai-architect/">AI architect</a> and <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/human-approval-ai-agent-actions-checklist/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>SEBI&#x27;s new disaster recovery rules, read as an engineering checklist for any platform that cannot go down</title><link>https://asksumanta.com/insights/sebi-disaster-recovery-rules-resilience-engineering/</link><guid isPermaLink="true">https://asksumanta.com/insights/sebi-disaster-recovery-rules-resilience-engineering/</guid><pubDate>Mon, 07 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>regulation</category><category>platform</category><category>architecture</category><description>SEBI&#x27;s 3 December circular on exchange disaster recovery reads like an engineering checklist. What each rule means, and why it matters for any critical platform.</description><content:encoded><![CDATA[<p><em>On 3 December 2026 India&#x27;s securities regulator told stock exchanges, clearing corporations and depositories how to make disaster recovery real: harder drills, failure scenarios planned over time, fault tolerance tested within each site, system limits written down and configuration drift caught before it matters. It is aimed at market infrastructure in India, but almost every line is a practice any engineering team running a critical service should already have. This is what each requirement means in engineering terms, and where teams usually fall short.</em></p><section class="block">
 <h2>What SEBI published</h2>
 <p>The circular, dated 3 December 2026 and addressed to all stock exchanges, clearing corporations and depositories, adds to the existing business continuity and disaster recovery framework in three areas: shorter and more effective DR drills, operational resilience at the primary data centre, and recovery of trade data after a disruption<sup class="cite"><a href="#ref-1">1</a></sup>. SEBI says the changes draw on lessons from how institutions have run drills and recovery, representations from the institutions, and discussions with its Technical Advisory Committee.</p>
 <p>The timeline is short. Drill changes and the trade data recovery framework apply within three months, by 1 March 2027. The primary-site resilience measures apply within six months, by 1 June 2027. Standard operating procedures go on an annual review cycle<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
@@ -2753,70 +2833,4 @@
 <li>Check where machine and operational data from regulated markets is processed.</li>
 </ul>
 <p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-08/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Microsoft drops older Oracle GPUs: what it means for anyone signing AI capacity deals</title><link>https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/</link><guid isPermaLink="true">https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/</guid><pubDate>Sat, 07 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>platform</category><category>architecture</category><description>Microsoft is winding down rented AI capacity on older Nvidia chips. A CTO&#x27;s take on GPU ageing, contract terms and keeping AI workloads portable across generations.</description><content:encoded><![CDATA[<p><em>Microsoft is winding down a 2023 arrangement to rent AI computing from Oracle, reportedly because the capacity ran on older Nvidia chips that no longer met its needs. If one of the largest AI buyers can find rented GPUs falling short within a few years, smaller buyers committing to multi-year capacity should look hard at what they are signing. Here is how I think about GPU ageing, contract terms and the architecture that keeps you free to move.</em></p><section class="block">
-<h2>What happened</h2>
-<p>Microsoft is winding down a 2023 arrangement to rent AI computing capacity from Oracle and did not renew it, The Next Web reports, citing Bloomberg; the capacity reportedly ran on older-generation Nvidia chips that no longer met Microsoft's needs<sup class="cite"><a href="#ref-1">1</a></sup>. Oracle responded that demand for its AI infrastructure remains strong, including for earlier-generation GPUs<sup class="cite"><a href="#ref-1">1</a></sup>. Both statements can be true, and the gap between them is the useful lesson: a GPU can be obsolete for one buyer's workload and perfectly good for another's.</p>
-</section>
-
-<section class="block">
-<h2>How fast do AI chips age?</h2>
-<p>Nobody agrees. Large cloud companies depreciate servers over roughly five to six years, while some critics argue the real useful life of AI chips is two to three years and that profits are overstated as a result<sup class="cite"><a href="#ref-2">2</a></sup>. Others argue that older GPUs "cascade" to less demanding work, so long accounting lives bend rather than break<sup class="cite"><a href="#ref-3">3</a></sup>. Amazon moved the other way from its peers in 2025, shortening the assumed life of a subset of servers from six years to five and citing the pace of AI and machine learning development<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p>For a buyer, the accounting debate matters less than a simpler distinction: a chip has a <em>physical</em> life, how long it keeps working, and an <em>economic</em> life for a given workload, how long it stays the cheapest way to do that job. Economic life is short for frontier training and large-model serving, and much longer for smaller models, embeddings and batch work.</p>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Newest generation</small><b>Frontier work</b><ul><li>Training</li><li>Largest models</li><li>Latency-critical serving</li></ul></div>
-<div><small>Previous generation</small><b>Mainstream serving</b><ul><li>Mid-sized models</li><li>Fine-tuning</li><li>Most production inference</li></ul></div>
-<div><small>Older generations</small><b>Efficient work</b><ul><li>Small and quantised models</li><li>Embeddings and batch jobs</li><li>Evaluation runs</li></ul></div>
-<div><small>End of life</small><b>Retire</b><ul><li>Cost per output too high</li><li>Power better spent elsewhere</li><li>Support ends</li></ul></div>
-</div>
-<figcaption>The same chip moves down the value chain. Match your workloads to where each generation is still the cheapest option.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>What this means for capacity contracts</h2>
-<p>Most companies do not rent AI capacity at Microsoft's scale, but many now sign reserved GPU commitments with cloud providers or specialist GPU clouds. The terms that matter most are the ones that protect you when a generation ages faster than expected.</p>
-<table class="tbl">
-<thead><tr><th>Term</th><th>Risky version</th><th>Safer version</th></tr></thead>
-<tbody>
-<tr><td>Length</td><td>Longer than the chip's economic life for your workload</td><td>Matched to that life, with renewal options</td></tr>
-<tr><td>Hardware</td><td>Fixed to one named generation</td><td>Right to move to newer generations on agreed terms</td></tr>
-<tr><td>Price</td><td>Per GPU-hour only</td><td>Per GPU-hour with a path to performance-based or per-output pricing</td></tr>
-<tr><td>Flexibility</td><td>Fixed region and volume</td><td>Ability to shift between regions and step volume up or down</td></tr>
-<tr><td>Exit</td><td>No break clause</td><td>Defined exit or conversion terms</td></tr>
-</tbody>
-</table>
-<p>Providers will not offer all of these, and each one costs something. The point is to price the risk deliberately rather than discover it in year three. See <a href="https://asksumanta.com/insights/ai-capacity-crunch-cloud-planning/">planning around the AI capacity crunch</a> and <a href="https://asksumanta.com/insights/focus-finops-ai-cost-allocation/">AI cost allocation</a>.</p>
-</section>
-
-<section class="block">
-<h2>The architecture that keeps you free to move</h2>
-<p>Contract rights are only useful if your workloads can actually move. Four habits make that cheap:</p>
-<ul>
-<li><strong>Ask for capabilities, not machines.</strong> Describe what a workload needs (memory, accelerator type, zone) and let the platform pick the hardware. Kubernetes node provisioners such as Karpenter choose instance types from requirements, so changing hardware becomes a configuration change<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
-<li><strong>Route by task.</strong> Put a gateway between product features and models, so a task can move to a different model, size or provider without code changes; see <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a>.</li>
-<li><strong>Make models fit older hardware.</strong> Quantised and smaller models extend the economic life of older GPUs for many tasks, if your evaluations confirm the quality holds.</li>
-<li><strong>Evaluate per generation.</strong> Run the same evaluation set on each hardware and model combination before moving traffic; see <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</li>
-</ul>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/microsoft-oracle-gpu-capacity-contracts/node-claims.webp" alt="Headlamp Karpenter plugin showing a node claim with its name, Ready status, the instance type chosen by the provisioner, CPU, zone and age" width="1521" height="225" loading="lazy"></div><figcaption>The provisioner picked the instance type from the workload's requirements: the pattern that turns a hardware change into a configuration change. <span class="credit">Source: <a href="https://kubernetes.io/blog/2025/10/06/introducing-headlamp-plugin-for-karpenter/" target="_blank" rel="noopener">Kubernetes blog, René Dudfield and Anirban Singha</a> · CC BY 4.0</span></figcaption></figure>
-<div class="callout"><p>Buy GPU capacity the way you would buy any fast-depreciating asset: short enough to stay current, flexible enough to move, and with workloads designed to use whatever generation is cheapest for the job.</p></div>
-</section>
-
-<section class="block">
-<h2>Who should act</h2>
-<ul>
-<li><strong>Companies with reserved GPU commitments</strong>: list each contract's term, hardware generation and exit terms against your workload mix.</li>
-<li><strong>Companies about to sign</strong>: negotiate generation and region flexibility before price; it is worth more over the term.</li>
-<li><strong>Teams running their own GPUs</strong>: plan how each generation moves down to cheaper work, rather than treating hardware as either current or scrap. See the <a href="https://asksumanta.com/case-studies/us-saas-multi-region-ai-capacity/">multi-region AI capacity case study</a>.</li>
-</ul>
-</section>
-
-<section class="block">
-<h2>CTO take</h2>
-<p>Microsoft's decision is less a verdict on Oracle than a reminder that AI hardware has the economics of a fast-moving consumable, not a building. The buyers who do well will treat capacity as a portfolio: newest chips for the few workloads that need them, older ones for everything they can still do cheaply, and contracts and architecture that let work move between them as prices and needs change. Read alongside <a href="https://asksumanta.com/insights/tech-news-2026-11-07/">the 7 November tech news</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help companies plan AI capacity, review GPU and model contracts, and build platforms that move workloads between providers and hardware generations. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-08/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
