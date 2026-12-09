@@ -1,0 +1,64 @@
+<!--{"title": "Developer onboarding: time to first merged change as a CTO metric", "description": "Slow onboarding is usually an environment problem, not a people problem. Why a CTO should own time to first merged change, and how dev containers make it repeatable.", "h1": "Developer onboarding: time to first merged change is a CTO metric", "kicker": "Leadership · Engineering", "lede": "Every engineering leader says onboarding matters, and most leave it to a wiki page and a buddy. The cost shows up quietly: new hires spend their first days fighting a laptop setup that nobody has run from scratch in a year. I treat one number as the CTO's to own, the time from a new engineer's first day to their first merged change, and the fastest way to move it is to make the development environment part of the codebase.", "date": "2026-12-09", "datetime": "2026-12-09T21:30:00+04:00", "readtime": "6 min read", "format": "essay", "tags": ["leadership", "engineering", "platform"], "keywords": ["developer onboarding", "time to first commit", "time to first merged change", "engineering onboarding metric", "dev containers", "devcontainer.json", "GitHub Codespaces prebuilds", "developer experience", "CTO onboarding", "new engineer ramp up"], "faq": [["What is time to first merged change?", "The elapsed time from a new engineer's start date to the merge of their first change into the main branch. It measures whether the environment, access, review process and first task all work for someone who has never seen the codebase."], ["Why should a CTO own the onboarding metric?", "Because the causes cross team boundaries: laptop and access provisioning, environment setup, documentation, review capacity and the choice of first task. No single team owns all of them, so the number drifts unless someone senior watches it."], ["Do dev containers fix onboarding?", "They fix the largest and most repeatable part, the environment. A dev container configuration in the repository defines the tools, runtimes and extensions a project needs, so a new engineer gets the same environment as everyone else. Access, context and a good first task still need deliberate design."]], "related": ["/fractional-cto/", "/regions/", "/insights/fractional-cto-first-90-days-playbook/"], "citations": [{"title": "Introduction to dev containers", "url": "https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/adding-a-dev-container-configuration/introduction-to-dev-containers", "publisher": "GitHub Docs"}, {"title": "About GitHub Codespaces prebuilds", "url": "https://docs.github.com/en/codespaces/prebuilding-your-codespaces/about-github-codespaces-prebuilds", "publisher": "GitHub Docs"}, {"title": "Specifying recommended secrets for a repository", "url": "https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/configuring-dev-containers/specifying-recommended-secrets-for-a-repository", "publisher": "GitHub Docs"}, {"title": "Setting a minimum specification for codespace machines", "url": "https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/configuring-dev-containers/setting-a-minimum-specification-for-codespace-machines", "publisher": "GitHub Docs"}]}-->
+
+<section class="block">
+<h2>Why one number</h2>
+<p>Onboarding fails in ways that are easy to excuse one at a time. The laptop arrived late. The README was out of date. The database seed script needed a credential nobody remembered. The reviewer was on leave. Each is small, and none belongs to a single team, which is why the total rarely gets fixed.</p>
+<p>Time to first merged change gathers all of them into one number. It starts on the engineer's first day and stops when their first change reaches the main branch. To be fast, everything has to work for someone with no context: access, environment, build, tests, documentation, review and the choice of a first task. It is also honest. A change is merged or it is not, and nobody can argue about whether it counts.</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Access</b><span>Accounts, repository permissions and secrets ready before day one</span></li>
+<li class="hl"><b>Environment</b><span>Working build and tests from a clean start, without tribal knowledge</span></li>
+<li><b>Context</b><span>Architecture map, decision records and who owns what</span></li>
+<li><b>First task</b><span>Small, real and chosen in advance, not found on the day</span></li>
+<li class="hl"><b>Review</b><span>A named reviewer with time set aside to respond quickly</span></li>
+<li><b>Merge</b><span>The clock stops when the change reaches main</span></li>
+</ol>
+<figcaption>Six stages sit between a start date and a first merged change. The environment is usually the slowest and the most fixable.</figcaption>
+</figure>
+<p>I do not set a target for it in hours or days. Teams, codebases and first tasks vary too much. What matters is the trend across new starters and the reasons recorded when it is slow. Ask each new engineer to note where they lost time, and you will have a backlog for the platform team that no survey would give you.</p>
+</section>
+
+<section class="block">
+<h2>Make the environment part of the codebase</h2>
+<p>The largest and most repeatable cause of slow onboarding is the development environment. A setup document describes what someone once did on their own machine. A configuration file in the repository is what the machine actually runs, and it is tested every time anyone uses it.</p>
+<p>Dev containers are the common way to do this. A dev container is a Docker container configured to provide a fully featured development environment, and the configuration lives in a <code>.devcontainer</code> directory in the repository, with <code>devcontainer.json</code> as the primary file<sup class="cite"><a href="#ref-1">1</a></sup>. That file defines the frameworks, tools, extensions and port forwarding the project needs. A repository can hold a single configuration, different configurations for different branches, or several alternatives in their own subdirectories, for example one for front-end work and one for database work<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>The leadership point is ownership. Once the environment is code, a change that breaks it is visible in review, and keeping it working is a normal engineering task rather than a favour someone does for the next new hire.</p>
+</section>
+
+<section class="block">
+<h2>Take setup off the critical path</h2>
+<p>A defined environment can still be slow to build. Cloning a large repository, installing dependencies and running setup commands can take long enough that people avoid rebuilding, and the environment drifts again.</p>
+<p>GitHub Codespaces handles this with prebuilds. GitHub's guidance is that if creating a codespace for a repository takes more than two minutes, you are likely to benefit from prebuilds, because the source code, extensions, dependencies and configuration have already been downloaded and applied<sup class="cite"><a href="#ref-2">2</a></sup>. A prebuild configuration runs a GitHub Actions workflow that creates a temporary codespace, runs setup up to and including the <code>onCreateCommand</code> and <code>updateContentCommand</code> steps, and stores a snapshot. By default the prebuilds are updated whenever changes are pushed<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/developer-onboarding-time-to-first-change/prebuild-setup.webp" alt="Codespaces repository settings showing the Prebuild configuration section with a Set up prebuild button and a message that no prebuilds are configured" width="1280" height="538" loading="lazy"></div><figcaption>Prebuilds are configured per repository in its Codespaces settings. <span class="credit">Source: <a href="https://docs.github.com/en/codespaces/prebuilding-your-codespaces/about-github-codespaces-prebuilds" target="_blank" rel="noopener">GitHub Docs</a> · CC BY 4.0</span></figcaption></figure>
+<p>Two cautions. Prebuilds consume storage and Actions minutes, which are billable<sup class="cite"><a href="#ref-2">2</a></sup>, so the cost belongs in the same conversation as the time saved. And the same split between work done ahead of time and work done at start-up applies to any approach, including dev containers run locally: put the slow, shared steps in the image and keep the per-person steps small.</p>
+</section>
+
+<section class="block">
+<h2>Design the parts a container cannot</h2>
+<ul>
+<li><b>Secrets.</b> Separate secrets the organisation provides from those each person must supply. GitHub's recommended secrets let a dev container configuration prompt people to set their own secrets, such as a personal API key, when they create a codespace, while keys shared across a team can be set at repository or organisation level<sup class="cite"><a href="#ref-3">3</a></sup>. The common onboarding failure is a secret that only one person knows how to obtain.</li>
+<li><b>Machine size.</b> An under-powered environment looks like a slow engineer. A <code>hostRequirements</code> setting in <code>devcontainer.json</code> can stop under-resourced machine types being used for a repository<sup class="cite"><a href="#ref-4">4</a></sup>, which turns an argument about laptops into a line of configuration.</li>
+<li><b>Context.</b> No tool explains why the system is shaped the way it is. A short architecture map and a set of <a href="/insights/architecture-decision-records-fractional-cto/">architecture decision records</a> save more questions than any amount of setup automation.</li>
+<li><b>The first task.</b> Choose it before the start date. It should touch real code, go through the normal review path and be small enough to merge in the first week. A task found on the morning of day one is usually either trivial or blocked.</li>
+<li><b>Review capacity.</b> Name the reviewer in advance and agree how quickly they will respond. The first review is also the new engineer's first lesson in how the team works, so it deserves care rather than a rushed approval.</li>
+</ul>
+<table class="tbl">
+<thead><tr><th>Cause of delay</th><th>Owner</th><th>Fix that lasts</th></tr></thead>
+<tbody>
+<tr><td>Missing accounts or permissions</td><td>IT or platform</td><td>Provisioning triggered by the hiring system, checked before day one</td></tr>
+<tr><td>Environment does not build</td><td>Platform team</td><td>Dev container in the repository, rebuilt on every change</td></tr>
+<tr><td>Slow environment creation</td><td>Platform team</td><td>Prebuilt images or snapshots, with the cost tracked</td></tr>
+<tr><td>Unknown secrets</td><td>Service owners</td><td>Named secrets with descriptions, shared ones set centrally</td></tr>
+<tr><td>No suitable first task</td><td>Engineering manager</td><td>A small backlog of starter tasks kept current</td></tr>
+<tr><td>Slow first review</td><td>Team lead</td><td>Named reviewer with agreed response time</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Onboarding is the one time someone looks at your engineering system with fresh eyes and reports honestly on it. Every rough edge a new hire hits is one your existing team has learned to route around, and pays for in smaller ways every week. Owning time to first merged change is a cheap way to find those edges, and making the environment part of the codebase is the change that pays back fastest.</p>
+<p>It also matters more than it used to. Teams increasingly hand work to coding agents that start from the same blank environment a new hire does. An environment a newcomer can build without help is one an agent can build too.</p>
+<div class="callout"><p><b>The short version.</b> Measure the time from start date to first merged change, record why it is slow, put the environment in the repository, prebuild the slow parts, and choose the first task and reviewer before day one.</p></div>
+<p>If you are scaling a team and want onboarding to stop being a tax on your senior engineers, I am a <a href="/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the result to a call. The <a href="/insights/fractional-cto-first-90-days-playbook/">first 90 days playbook</a> covers where onboarding fits in a wider engineering review.</p>
+</section>
