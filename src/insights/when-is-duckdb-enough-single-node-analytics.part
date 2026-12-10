@@ -1,0 +1,65 @@
+<!--{"title": "When is DuckDB enough? A playbook for single-node analytics", "description": "AWS is putting DuckDB behind Athena. Before you add a warehouse or a Spark cluster, here is how to tell when one well-used node is enough, and where it stops.", "h1": "When is DuckDB enough? A playbook for single-node analytics", "kicker": "Data platforms · Playbook", "lede": "At re:Invent on 1 December, AWS said it is building DuckDB into Athena and plans to take it to EMR and Redshift, calling it a big bet. The bet is that one well-used machine now handles a large share of analytical work that used to need a cluster. I think that is right for many teams, and I also see the failure mode: an in-process engine pushed into a job that needs a server. Here is the playbook I use to decide.", "date": "2026-12-10", "datetime": "2026-12-10T21:30:00+04:00", "readtime": "7 min read", "format": "playbook", "tags": ["data", "architecture", "analytics"], "keywords": ["when to use DuckDB", "DuckDB vs data warehouse", "DuckDB vs Spark", "single node analytics", "in-process analytics database", "DuckDB concurrency", "DuckDB memory requirements", "DuckDB Iceberg", "Athena DuckDB", "DuckDB Quack protocol"], "faq": [["When is DuckDB enough instead of a data warehouse?", "When one process does the writing, the working set fits a single machine with spilling to disk, and readers can work from files, a read-only database or a lakehouse table. It stops being enough when many processes must write the same database at once, or when access control and governance must be enforced by a server rather than by file permissions."], ["Can several processes write to one DuckDB database?", "Not through the in-process file directly. DuckDB's documentation says one process can read and write, or several processes can read in read-only mode. Concurrent writers need the Quack client-server protocol, or the DuckLake format with a shared PostgreSQL catalog."], ["How much memory does DuckDB need?", "DuckDB's documentation gives a minimum of about 125 MB per thread and recommends 1 to 4 GB per thread, with aggregation-heavy workloads at the lower end and join-heavy workloads at the upper end. It can spill to disk for larger-than-memory grouping, joins, sorting and window functions."]], "related": ["/fractional-cto/", "/regions/", "/insights/lakehouse-catalog-strategy-iceberg/"], "citations": [{"title": "Faced with AI agent quack-up, AWS embraces Duck", "url": "https://www.theregister.com/ai-and-ml/2026/12/01/faced-with-ai-agent-quack-up-aws-embraces-duck/5313745", "publisher": "The Register"}, {"title": "Concurrency", "url": "https://duckdb.org/docs/stable/connect/concurrency", "publisher": "DuckDB documentation"}, {"title": "Environment: hardware configuration and memory", "url": "https://duckdb.org/docs/stable/guides/performance/environment", "publisher": "DuckDB documentation"}, {"title": "Tuning workloads", "url": "https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads", "publisher": "DuckDB documentation"}, {"title": "Announcing DuckDB 2.0.0 LTS", "url": "https://duckdb.org/2026/10/21/announcing-duckdb-200.html", "publisher": "DuckDB"}, {"title": "Iceberg extension", "url": "https://duckdb.org/docs/stable/core_extensions/iceberg/overview", "publisher": "DuckDB documentation"}]}-->
+
+<section class="block">
+<h2>What AWS announced, and why it matters</h2>
+<p>AWS is integrating DuckDB into Athena, now in preview, as part of refitting its analytics services for AI agents. AWS says the DuckDB engine cut costs by 50 percent on queries beyond 100 GB and runs queries twice as fast as Athena engine version 3. Those are AWS's own figures and worth testing on your workload. For queries that need more than one machine, a plugin called DuckDB Scales is in preview, with AWS planning to open-source it when the engine reaches general availability in 2027. EMR and Redshift are next<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>The reasoning matters more than the product. AWS's Mai-Lan Tomsen Bukovec described agents breaking a question into many smaller queries run in parallel, and argued that a single cloud node is now powerful enough that an engine which uses all of it is the right building block. She also said AWS is choosing DuckDB as the universal SQL engine for its analytics services<sup class="cite"><a href="#ref-1">1</a></sup>. Whether or not you use AWS, that is a signal to revisit how much distributed infrastructure your analytics really needs.</p>
+</section>
+
+<section class="block">
+<h2>Step 1: be clear what "in-process" means</h2>
+<p>DuckDB runs inside your application, notebook or job, not as a separate server. That is why it is easy to adopt, and it is also the constraint that decides most architecture questions. In-process mode has two options: one process can read and write, or several processes can read in read-only mode. Inside that one writer process, multiple threads can write, with optimistic concurrency control. Two transactions that modify the same rows produce a conflict error, and the documented workaround is to retry<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>The documentation also warns about file locks on shared directories, such as network-attached storage or file systems accessed from different operating systems<sup class="cite"><a href="#ref-2">2</a></sup>. In practice, the first design question is not "how big is the data" but "how many processes need to write, and where does the file live".</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Tier 1</small><span class="dgm-nodes"><b>Embedded</b><em>One job, notebook or service owns the file. Others read exports or a read-only copy.</em></span></div>
+<div class="dgm-tier hl"><small>Tier 2</small><span class="dgm-nodes"><b>Lakehouse tables</b><em>Many engines read and write open tables in object storage, coordinated by a catalog.</em></span></div>
+<div class="dgm-tier"><small>Tier 3</small><span class="dgm-nodes"><b>Served</b><em>A database server handles concurrent writers, authentication and access control.</em></span></div>
+</div>
+<figcaption>Three ways to run the same engine. Move up a tier only when the writer pattern or governance requires it, not because the data got bigger.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Step 2: size the machine from the queries</h2>
+<p>DuckDB's guidance is specific. The minimum is about 125 MB of memory per thread, and the recommendation is 1 to 4 GB per thread. Aggregation-heavy workloads need roughly 1 to 2 GB per thread and join-heavy workloads 3 to 4 GB, because the queries, not the raw data size, drive memory. When work exceeds memory, DuckDB spills to disk for grouping, joins, sorting and window functions<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<p>Two details catch teams out. Parallelism is based on row groups of 122,880 rows by default, so a query needs to scan at least that many rows per thread to use all of them. And large imports or exports can run out of memory while preserving insertion order; setting <code>preserve_insertion_order</code> to false lets DuckDB reorder results that have no <code>ORDER BY</code><sup class="cite"><a href="#ref-4">4</a></sup>. The documentation's own advice is to identify the concern, change one setting and measure, rather than copy a fixed value<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<ul>
+<li><b>Start from your heaviest real query,</b> not from total data volume. A large table scanned with a filter is cheap; a many-to-many join is not.</li>
+<li><b>Give it fast local disk,</b> because spilling is how larger-than-memory work completes.</li>
+<li><b>Record the machine size you needed</b> next to each pipeline. It is the number that tells you when a single node is getting tight.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>Step 3: decide how other people and engines get the data</h2>
+<p>A single-node engine is easy until someone else needs the output. There are three good patterns, and one bad one.</p>
+<table class="tbl">
+<thead><tr><th>Pattern</th><th>How it works</th><th>Use when</th></tr></thead>
+<tbody>
+<tr><td>Files out</td><td>The job writes Parquet or similar files that others read</td><td>Outputs are batch, consumers are few, and freshness is daily or hourly</td></tr>
+<tr><td>Open tables</td><td>The job reads and writes Iceberg tables through a catalog</td><td>Several engines share data, and you want schema evolution and snapshots</td></tr>
+<tr><td>Served database</td><td>A DuckDB server accepts remote clients over a protocol</td><td>Several processes must write the same database, or clients need one endpoint</td></tr>
+<tr><td>Shared file (avoid)</td><td>Many processes open one database file on a network share</td><td>Not recommended: in-process mode allows only one writer, and locks on shared storage are fragile</td></tr>
+</tbody>
+</table>
+<p>For open tables, DuckDB's Iceberg extension can read a single table directly from storage without a catalog, read-only, or attach an Iceberg REST catalog, which unlocks the full feature set including writes<sup class="cite"><a href="#ref-6">6</a></sup>. For a served database, DuckDB 2.0 ships a polished version of the Quack client-server protocol, first released in 1.5.3, and a <code>CONNECT</code> statement for attaching to a remote database<sup class="cite"><a href="#ref-5">5</a></sup>. The concurrency documentation also points to DuckLake with PostgreSQL as the catalog database, so several DuckDB instances can read and write the same data through a central catalog<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/when-is-duckdb-enough-single-node-analytics/lakehouse-metadata-layers.webp" alt="Diagram with a database and metadata layer containing a catalog with a current metadata pointer, metadata snapshots, manifest lists and manifests, above a data layer of data files" width="1280" height="1019" loading="lazy"></div><figcaption>A lakehouse table is a metadata layer, catalog to manifests, over a layer of data files. Where that metadata lives decides how many writers can coordinate. <span class="credit">Source: <a href="https://github.com/duckdb/duckdb-web" target="_blank" rel="noopener">DuckDB Foundation, duckdb-web</a> · MIT licence</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>Step 4: know the signals that you have outgrown it</h2>
+<ul>
+<li><b>Concurrent writers.</b> More than one process needs to write the same database at the same time. Move to a served tier or a shared catalog, not a bigger machine.</li>
+<li><b>Governance by server.</b> You need row-level security, per-user audit or central credentials. File permissions are not an access-control model for regulated data.</li>
+<li><b>Machine size creeping up.</b> The pipeline needs the largest instance you are willing to pay for, and the heaviest query still spills heavily. That is when a distributed engine, or the multi-node option AWS is previewing, earns its complexity.</li>
+<li><b>Interactive concurrency.</b> Dozens of analysts or agents run queries at once against the same data. A warehouse or served engine handles queueing and isolation that an embedded process will not.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Size the machine from the heaviest query, keep one writer per database file, share data through files or open tables, and move to a server only when writers or governance demand it.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>The interesting part of this announcement is not one vendor adopting one engine. It is a hyperscaler saying, in effect, that a cluster is no longer the default unit of analytics. For many small and mid-sized data teams, that has been true for a while, and they are paying for warehouse capacity and Spark clusters that a single well-sized node would cover. The discipline is to keep the architecture honest about writers and governance, because those, not data volume, are what break single-node designs.</p>
+<p>If you are reviewing a data platform and want a second opinion on what to keep, shrink or replace, I am a <a href="/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the result to a call. For the table-format side, see <a href="/insights/lakehouse-catalog-strategy-iceberg/">choosing a lakehouse catalog</a> and <a href="/insights/apache-iceberg-v3-lakehouse/">whether to upgrade to Iceberg v3</a>.</p>
+</section>

@@ -1,6 +1,68 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Wed, 09 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Developer onboarding: time to first merged change is a CTO metric</title><link>https://asksumanta.com/insights/developer-onboarding-time-to-first-change/</link><guid isPermaLink="true">https://asksumanta.com/insights/developer-onboarding-time-to-first-change/</guid><pubDate>Wed, 09 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>engineering</category><category>platform</category><description>Slow onboarding is usually an environment problem, not a people problem. Why a CTO should own time to first merged change, and how dev containers make it repeatable.</description><content:encoded><![CDATA[<p><em>Every engineering leader says onboarding matters, and most leave it to a wiki page and a buddy. The cost shows up quietly: new hires spend their first days fighting a laptop setup that nobody has run from scratch in a year. I treat one number as the CTO&#x27;s to own, the time from a new engineer&#x27;s first day to their first merged change, and the fastest way to move it is to make the development environment part of the codebase.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Thu, 10 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>When is DuckDB enough? A playbook for single-node analytics</title><link>https://asksumanta.com/insights/when-is-duckdb-enough-single-node-analytics/</link><guid isPermaLink="true">https://asksumanta.com/insights/when-is-duckdb-enough-single-node-analytics/</guid><pubDate>Thu, 10 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>architecture</category><category>analytics</category><description>AWS is putting DuckDB behind Athena. Before you add a warehouse or a Spark cluster, here is how to tell when one well-used node is enough, and where it stops.</description><content:encoded><![CDATA[<p><em>At re:Invent on 1 December, AWS said it is building DuckDB into Athena and plans to take it to EMR and Redshift, calling it a big bet. The bet is that one well-used machine now handles a large share of analytical work that used to need a cluster. I think that is right for many teams, and I also see the failure mode: an in-process engine pushed into a job that needs a server. Here is the playbook I use to decide.</em></p><section class="block">
+<h2>What AWS announced, and why it matters</h2>
+<p>AWS is integrating DuckDB into Athena, now in preview, as part of refitting its analytics services for AI agents. AWS says the DuckDB engine cut costs by 50 percent on queries beyond 100 GB and runs queries twice as fast as Athena engine version 3. Those are AWS's own figures and worth testing on your workload. For queries that need more than one machine, a plugin called DuckDB Scales is in preview, with AWS planning to open-source it when the engine reaches general availability in 2027. EMR and Redshift are next<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>The reasoning matters more than the product. AWS's Mai-Lan Tomsen Bukovec described agents breaking a question into many smaller queries run in parallel, and argued that a single cloud node is now powerful enough that an engine which uses all of it is the right building block. She also said AWS is choosing DuckDB as the universal SQL engine for its analytics services<sup class="cite"><a href="#ref-1">1</a></sup>. Whether or not you use AWS, that is a signal to revisit how much distributed infrastructure your analytics really needs.</p>
+</section>
+
+<section class="block">
+<h2>Step 1: be clear what "in-process" means</h2>
+<p>DuckDB runs inside your application, notebook or job, not as a separate server. That is why it is easy to adopt, and it is also the constraint that decides most architecture questions. In-process mode has two options: one process can read and write, or several processes can read in read-only mode. Inside that one writer process, multiple threads can write, with optimistic concurrency control. Two transactions that modify the same rows produce a conflict error, and the documented workaround is to retry<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>The documentation also warns about file locks on shared directories, such as network-attached storage or file systems accessed from different operating systems<sup class="cite"><a href="#ref-2">2</a></sup>. In practice, the first design question is not "how big is the data" but "how many processes need to write, and where does the file live".</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Tier 1</small><span class="dgm-nodes"><b>Embedded</b><em>One job, notebook or service owns the file. Others read exports or a read-only copy.</em></span></div>
+<div class="dgm-tier hl"><small>Tier 2</small><span class="dgm-nodes"><b>Lakehouse tables</b><em>Many engines read and write open tables in object storage, coordinated by a catalog.</em></span></div>
+<div class="dgm-tier"><small>Tier 3</small><span class="dgm-nodes"><b>Served</b><em>A database server handles concurrent writers, authentication and access control.</em></span></div>
+</div>
+<figcaption>Three ways to run the same engine. Move up a tier only when the writer pattern or governance requires it, not because the data got bigger.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Step 2: size the machine from the queries</h2>
+<p>DuckDB's guidance is specific. The minimum is about 125 MB of memory per thread, and the recommendation is 1 to 4 GB per thread. Aggregation-heavy workloads need roughly 1 to 2 GB per thread and join-heavy workloads 3 to 4 GB, because the queries, not the raw data size, drive memory. When work exceeds memory, DuckDB spills to disk for grouping, joins, sorting and window functions<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<p>Two details catch teams out. Parallelism is based on row groups of 122,880 rows by default, so a query needs to scan at least that many rows per thread to use all of them. And large imports or exports can run out of memory while preserving insertion order; setting <code>preserve_insertion_order</code> to false lets DuckDB reorder results that have no <code>ORDER BY</code><sup class="cite"><a href="#ref-4">4</a></sup>. The documentation's own advice is to identify the concern, change one setting and measure, rather than copy a fixed value<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<ul>
+<li><b>Start from your heaviest real query,</b> not from total data volume. A large table scanned with a filter is cheap; a many-to-many join is not.</li>
+<li><b>Give it fast local disk,</b> because spilling is how larger-than-memory work completes.</li>
+<li><b>Record the machine size you needed</b> next to each pipeline. It is the number that tells you when a single node is getting tight.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>Step 3: decide how other people and engines get the data</h2>
+<p>A single-node engine is easy until someone else needs the output. There are three good patterns, and one bad one.</p>
+<table class="tbl">
+<thead><tr><th>Pattern</th><th>How it works</th><th>Use when</th></tr></thead>
+<tbody>
+<tr><td>Files out</td><td>The job writes Parquet or similar files that others read</td><td>Outputs are batch, consumers are few, and freshness is daily or hourly</td></tr>
+<tr><td>Open tables</td><td>The job reads and writes Iceberg tables through a catalog</td><td>Several engines share data, and you want schema evolution and snapshots</td></tr>
+<tr><td>Served database</td><td>A DuckDB server accepts remote clients over a protocol</td><td>Several processes must write the same database, or clients need one endpoint</td></tr>
+<tr><td>Shared file (avoid)</td><td>Many processes open one database file on a network share</td><td>Not recommended: in-process mode allows only one writer, and locks on shared storage are fragile</td></tr>
+</tbody>
+</table>
+<p>For open tables, DuckDB's Iceberg extension can read a single table directly from storage without a catalog, read-only, or attach an Iceberg REST catalog, which unlocks the full feature set including writes<sup class="cite"><a href="#ref-6">6</a></sup>. For a served database, DuckDB 2.0 ships a polished version of the Quack client-server protocol, first released in 1.5.3, and a <code>CONNECT</code> statement for attaching to a remote database<sup class="cite"><a href="#ref-5">5</a></sup>. The concurrency documentation also points to DuckLake with PostgreSQL as the catalog database, so several DuckDB instances can read and write the same data through a central catalog<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/when-is-duckdb-enough-single-node-analytics/lakehouse-metadata-layers.webp" alt="Diagram with a database and metadata layer containing a catalog with a current metadata pointer, metadata snapshots, manifest lists and manifests, above a data layer of data files" width="1280" height="1019" loading="lazy"></div><figcaption>A lakehouse table is a metadata layer, catalog to manifests, over a layer of data files. Where that metadata lives decides how many writers can coordinate. <span class="credit">Source: <a href="https://github.com/duckdb/duckdb-web" target="_blank" rel="noopener">DuckDB Foundation, duckdb-web</a> · MIT licence</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>Step 4: know the signals that you have outgrown it</h2>
+<ul>
+<li><b>Concurrent writers.</b> More than one process needs to write the same database at the same time. Move to a served tier or a shared catalog, not a bigger machine.</li>
+<li><b>Governance by server.</b> You need row-level security, per-user audit or central credentials. File permissions are not an access-control model for regulated data.</li>
+<li><b>Machine size creeping up.</b> The pipeline needs the largest instance you are willing to pay for, and the heaviest query still spills heavily. That is when a distributed engine, or the multi-node option AWS is previewing, earns its complexity.</li>
+<li><b>Interactive concurrency.</b> Dozens of analysts or agents run queries at once against the same data. A warehouse or served engine handles queueing and isolation that an embedded process will not.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Size the machine from the heaviest query, keep one writer per database file, share data through files or open tables, and move to a server only when writers or governance demand it.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>The interesting part of this announcement is not one vendor adopting one engine. It is a hyperscaler saying, in effect, that a cluster is no longer the default unit of analytics. For many small and mid-sized data teams, that has been true for a while, and they are paying for warehouse capacity and Spark clusters that a single well-sized node would cover. The discipline is to keep the architecture honest about writers and governance, because those, not data volume, are what break single-node designs.</p>
+<p>If you are reviewing a data platform and want a second opinion on what to keep, shrink or replace, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. For the table-format side, see <a href="https://asksumanta.com/insights/lakehouse-catalog-strategy-iceberg/">choosing a lakehouse catalog</a> and <a href="https://asksumanta.com/insights/apache-iceberg-v3-lakehouse/">whether to upgrade to Iceberg v3</a>.</p>
+</section><p><a href="https://asksumanta.com/insights/when-is-duckdb-enough-single-node-analytics/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Developer onboarding: time to first merged change is a CTO metric</title><link>https://asksumanta.com/insights/developer-onboarding-time-to-first-change/</link><guid isPermaLink="true">https://asksumanta.com/insights/developer-onboarding-time-to-first-change/</guid><pubDate>Wed, 09 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>engineering</category><category>platform</category><description>Slow onboarding is usually an environment problem, not a people problem. Why a CTO should own time to first merged change, and how dev containers make it repeatable.</description><content:encoded><![CDATA[<p><em>Every engineering leader says onboarding matters, and most leave it to a wiki page and a buddy. The cost shows up quietly: new hires spend their first days fighting a laptop setup that nobody has run from scratch in a year. I treat one number as the CTO&#x27;s to own, the time from a new engineer&#x27;s first day to their first merged change, and the fastest way to move it is to make the development environment part of the codebase.</em></p><section class="block">
 <h2>Why one number</h2>
 <p>Onboarding fails in ways that are easy to excuse one at a time. The laptop arrived late. The README was out of date. The database seed script needed a credential nobody remembered. The reviewer was on leave. Each is small, and none belongs to a single team, which is why the total rarely gets fixed.</p>
 <p>Time to first merged change gathers all of them into one number. It starts on the engineer's first day and stops when their first change reaches the main branch. To be fast, everything has to work for someone with no context: access, environment, build, tests, documentation, review and the choice of a first task. It is also honest. A change is merged or it is not, and nobody can argue about whether it counts.</p>
@@ -2790,49 +2852,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help engineering teams adopt AI coding tools safely: policies, managed settings, secret controls and the identity model behind them. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/coding-agent-secrets-dont-ask-again/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 9 November 2026: secrets in Claude Code settings files, AI buyers squeeze chip supply, Fortinet advisories due and Anthropic&#x27;s IPO timing</title><link>https://asksumanta.com/insights/tech-news-2026-11-09/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-09/</guid><pubDate>Mon, 09 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>platform</category><description>A CTO&#x27;s take: secrets leaked via Claude Code&#x27;s &#x27;don&#x27;t ask again&#x27; file, AI buyers crowding out chip supply, Fortinet advisories due and doubts on Anthropic&#x27;s IPO timing.</description><content:encoded><![CDATA[<p><em>A quiet weekend, with a few stories that matter for engineering teams. Researchers found real credentials committed to public GitHub repositories through an AI coding tool&#x27;s local settings file. A chipmaker said AI customers were taking capacity everyone else needs. Fortinet&#x27;s advisories for already-released critical fixes land on Tuesday, and investors are questioning the timing and price of Anthropic&#x27;s listing.</em></p><p>Today's brief covers stories from 5 to 8 November, a quiet weekend.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Developer tools</small><div class="dgm-nodes"><span class="hl">Claude Code settings<em>secrets committed to git</em></span></div></div>
-<div class="dgm-tier"><small>Network edge</small><div class="dgm-nodes"><span>Fortinet<em>advisories due 10 November</em></span></div></div>
-<div class="dgm-tier"><small>Supply</small><div class="dgm-nodes"><span class="hl">Microchip<em>AI buyers take capacity</em></span></div></div>
-<div class="dgm-tier"><small>Capital</small><div class="dgm-nodes"><span>Anthropic IPO<em>timing and price questioned</em></span></div></div>
-</div>
-<figcaption>From a file on a developer's laptop to the capital markets funding AI: this week's stories.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Claude Code's "don't ask again" file has leaked secrets to public GitHub</h2>
-<p>Security firm Apiiro reported that choosing "Yes, and don't ask again" in Claude Code can save the approved command, including any password or key in it, to <code>.claude/settings.local.json</code> in the project, and that copies of this file had been committed to public GitHub repositories<sup class="cite"><a href="#ref-1">1</a></sup>. The Hacker News reports Apiiro found real credentials in 1,122 of the public copies it examined<sup class="cite"><a href="#ref-1">1</a></sup>. Apiiro advises searching repositories and their history for these files, removing them from tracking and adding them to each repository's .gitignore<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> AI coding tools create new files on developers' machines, and some of them hold secrets. Search your organisation's repositories and history for <code>.claude/</code> settings files today, rotate anything found, and add agent configuration paths to a shared .gitignore template and to your secret scanning rules. More broadly, keep credentials out of commands entirely: agents should get access through short-lived tokens, not pasted keys. See <a href="https://asksumanta.com/insights/ai-coding-policy-engineering-teams/">AI coding policy for engineering teams</a> and <a href="https://asksumanta.com/case-studies/south-africa-fintech-machine-agent-identity/">the machine and agent identity case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Microchip says AI customers are crowding out chip supply</h2>
-<p>Microchip Technology's shares fell sharply after its quarterly results on 6 November, and its CEO told investors that AI customers had taken over supplier capacity, Yahoo Finance reports<sup class="cite"><a href="#ref-3">3</a></sup>. TIKR reports lead times for standard parts have stretched well beyond their usual range<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> the AI build-out is now competing for ordinary components, not just GPUs and memory. If you build hardware, from IoT devices to industrial equipment, check lead times for your bill of materials now, qualify second sources and hold buffer stock for critical parts. Software-only teams will feel it through slower delivery of servers and network equipment. See <a href="https://asksumanta.com/insights/ai-memory-squeeze-inference-architecture/">the AI memory squeeze</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. Fortinet's advisories for critical fixes arrive on 10 November</h2>
-<p>Fortinet released fixes for critical and high-severity flaws in FortiOS, FortiManager, FortiAnalyzer and other products in October, and said full advisories would follow on 10 November<sup class="cite"><a href="#ref-6">6</a></sup>. Belgium's Centre for Cybersecurity has urged organisations to patch immediately<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> once advisories are public, attackers can compare patched and unpatched versions quickly. Any Fortinet device still unpatched on Tuesday, especially one facing the internet, should be treated as urgent. Confirm versions across every site, including branch offices and devices managed by partners.</p>
-</section>
-
-<section class="block">
-<h2>4. Investors question the timing and price of Anthropic's IPO</h2>
-<p>Reuters reported that potential investors doubted Anthropic could hold its roadshow in time for a November listing and saw the discussed $1.5 trillion valuation as the high end, partly because of the tech stock selloff; Anthropic declined to comment<sup class="cite"><a href="#ref-7">7</a></sup>. Yahoo Finance reports similar investor pushback on price<sup class="cite"><a href="#ref-8">8</a></sup>.</p>
-<p><strong>CTO take:</strong> for customers, an AI provider's listing date matters less than its long-term ability to fund capacity and keep prices stable. Whichever providers you use, avoid depending on one for everything, keep contracts flexible and keep the ability to route work elsewhere; see <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Search repositories and git history for <code>.claude/settings.local.json</code> and similar agent files; rotate any secrets found.</li>
-<li>Add agent configuration paths to .gitignore templates and secret scanning.</li>
-<li>Patch every Fortinet device before the 10 November advisories.</li>
-<li>Check component lead times for any hardware on your roadmap.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-09/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/coding-agent-secrets-dont-ask-again/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
