@@ -1,6 +1,97 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Wed, 09 Dec 2026 16:00:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Skills you own, agents you can change: making AI agent know-how portable at a Latin American software firm</title><link>https://asksumanta.com/case-studies/latam-software-firm-portable-agent-skills/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/latam-software-firm-portable-agent-skills/</guid><pubDate>Wed, 09 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>agents</category><category>architecture</category><description>How a Latin American software firm can make AI agent skills and client knowledge portable across vendors: open formats, client segregation and a safe skill supply chain.</description><content:encoded><![CDATA[<p><em>A software services firm in Argentina delivering for clients in North America and Europe had teams using three different AI coding agents, each with its own instructions, prompts and hand-built integrations. What the firm had learned about delivering well was scattered across tools it did not control. The work was to turn that know-how into versioned, open-format skills and knowledge the firm owns, keep each client&#x27;s material separate, and make switching agents a configuration change rather than a rewrite.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 16:00:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>One good node, open tables: right-sizing analytics for a European online marketplace</title><link>https://asksumanta.com/case-studies/eu-marketplace-single-node-analytics-iceberg/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/eu-marketplace-single-node-analytics-iceberg/</guid><pubDate>Fri, 11 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>architecture</category><category>cloud</category><description>How a European online marketplace can replace an oversized analytics stack with single-node DuckDB jobs over Iceberg tables, without losing concurrency or governance.</description><content:encoded><![CDATA[<p><em>An online marketplace in Central Europe ran a Spark cluster and a cloud warehouse for a data volume that, on inspection, fitted comfortably on a single large machine. Costs and on-call load were out of proportion to the work. The task was to shrink the platform without breaking the people and systems that depended on it, and without painting the company into a corner when data grew again.</em></p><h2>The situation</h2>
+<p>An online marketplace based in Poland, selling across several European Union countries, had built its analytics platform during a period of rapid growth. It ran a managed Spark cluster for transformation jobs and a cloud data warehouse for reporting, with dashboards, finance reports and a seller analytics feature all reading from the warehouse. Growth had since levelled off, but the platform had not been revisited. The data team spent much of its time on cluster tuning and cost reviews rather than on the questions the business was asking.</p>
+<p>The first step was a profile, not a proposal. We listed every scheduled job and every regular query, with how much data each actually scanned and joined. Most jobs filtered heavily before joining, and the largest working sets fitted in the memory of a single large cloud machine, with spill to disk for the few heavy joins.</p>
+<p><strong>Why now.</strong> On 1 December 2026 AWS said it is integrating DuckDB into Athena, in preview, and plans to take it to EMR and Redshift, with an AWS executive arguing that a single cloud node is now a powerful enough building block for much analytical work<sup class="cite"><a href="#ref-1">1</a></sup>. Six weeks earlier, DuckDB 2.0 had shipped as a long-term support release with a polished client-server protocol, Quack, removing the main objection to an in-process engine for shared access<sup class="cite"><a href="#ref-2">2</a></sup>. Together they made a single-node design a mainstream choice rather than a contrarian one.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>No reader breaks.</b> Dashboards, finance exports and the seller analytics feature had to keep working throughout, with the same numbers.</li>
+<li><b>Data stays open.</b> Shared data had to live in a format other engines could read, so the company could add or change engines later without another migration.</li>
+<li><b>Concurrency by design.</b> The design had to respect how an in-process engine handles writers, rather than hoping two jobs never collide.</li>
+<li><b>Governance does not regress.</b> Access to personal data about buyers and sellers had to stay at least as controlled as before, consistent with the company's GDPR obligations.</li>
+<li><b>A way back.</b> There had to be a clear, pre-agreed trigger for adding distributed compute if growth returned.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Consumers</small><div class="dgm-nodes"><span>Dashboards<em>through the served node</em></span><span>Finance exports<em>files from scheduled jobs</em></span><span>Seller analytics<em>pre-computed tables</em></span></div></div>
+<div class="dgm-tier"><small>Serving</small><div class="dgm-nodes"><span class="hl">DuckDB Quack server<em>read access over HTTPS behind a proxy</em></span></div></div>
+<div class="dgm-tier"><small>Compute</small><div class="dgm-nodes"><span class="hl">Single-node DuckDB jobs<em>one container per job, sized per job</em></span><span>SQL models in Git<em>reviewed like code</em></span></div></div>
+<div class="dgm-tier"><small>Tables</small><div class="dgm-nodes"><span>Iceberg REST catalog<em>commits metadata, issues credentials</em></span><span>Iceberg tables<em>one owning job each</em></span></div></div>
+<div class="dgm-tier"><small>Storage</small><div class="dgm-nodes"><span>Object storage<em>EU region, versioned buckets</em></span></div></div>
+</div>
+<figcaption>The target platform. Compute became disposable single-node jobs; everything durable lived in open tables behind a catalog.</figcaption>
+</figure>
+<p>Two DuckDB constraints shaped the design. In-process, one process can read and write a database, or several can read it in read-only mode; concurrent writes from multiple processes need either the Quack protocol or a shared catalog<sup class="cite"><a href="#ref-3">3</a></sup>. And writing to Iceberg requires an attached catalog, because the catalog commits the new table metadata; DuckDB supports inserts, updates, deletes, <code>MERGE INTO</code> and schema changes through an Iceberg REST catalog<sup class="cite"><a href="#ref-5">5</a></sup>. So jobs never shared a DuckDB file. Each job read the Iceberg tables it needed, computed in its own process and committed to the tables it owned.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/eu-marketplace-single-node-analytics-iceberg/iceberg-catalog-layers.webp" alt="Diagram of an Iceberg table: a database layer holding the Iceberg catalog with a current metadata pointer, a metadata layer of metadata files with snapshots, manifest lists and manifest files, and a data layer of data files" width="1280" height="948" loading="lazy"></div><figcaption>An Iceberg table is a catalog pointer, a metadata layer and data files. The catalog's atomic pointer update is what let independent jobs commit safely. <span class="credit">Source: <a href="https://github.com/duckdb/duckdb-web" target="_blank" rel="noopener">DuckDB Foundation, duckdb-web</a> · MIT licence</span></figcaption></figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Land</b><span>Operational exports and events written as files to object storage</span></li>
+<li><b>Ingest</b><span>An ingest job per source commits raw Iceberg tables</span></li>
+<li class="hl"><b>Model</b><span>SQL model jobs read raw tables and commit curated tables they own</span></li>
+<li><b>Check</b><span>Row counts and reconciliations against the old platform during migration</span></li>
+<li class="hl"><b>Serve</b><span>The Quack server attaches curated tables read-only for dashboards</span></li>
+<li><b>Export</b><span>Finance and seller outputs written as files on schedule</span></li>
+</ol>
+<figcaption>Every arrow is a table commit or a file. No step depends on another job's process staying alive.</figcaption>
+</figure>
+
+<h2>The hard part: concurrency and access without a warehouse</h2>
+<p>A warehouse quietly does two things that a single-node engine does not: it lets many sessions write at once, and it enforces who can see what. Both had to be designed back in.</p>
+<p>For writers, the rule was one owning job per table, recorded in the repository next to the model and checked in review. Jobs that needed another team's data read it; they never wrote it. That kept commits simple and made failures local. DuckDB uses optimistic concurrency control, and conflicting transactions fail rather than block, with the documented workaround being to retry<sup class="cite"><a href="#ref-3">3</a></sup>; designing out shared writers meant retries were rare and harmless.</p>
+<p>For readers, dashboards connected to a DuckDB server running the Quack protocol, which travels over HTTP or HTTPS, so standard reverse proxies, load balancers and firewalls handle it, and which issues an authentication token clients must present<sup class="cite"><a href="#ref-6">6</a></sup>. The server attached only curated tables, and tables containing buyer or seller personal data were published in a pseudonymised form for general use, with the identifiable versions readable only by the few jobs that needed them. Access was granted through catalog credentials and storage permissions per job, not one shared key.</p>
+<div class="callout"><p>The single-node design works when the platform makes two promises explicit: one writer per table, and access decided by the catalog and storage, not by who has a copy of a database file.</p></div>
+<table class="tbl">
+<thead><tr><th>Concern</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>Concurrent writers</td><td>Warehouse sessions, implicit</td><td>One owning job per table, explicit and reviewed</td></tr>
+<tr><td>Reader access</td><td>Warehouse roles</td><td>Quack server with token auth, curated tables only</td></tr>
+<tr><td>Personal data</td><td>Column grants in the warehouse</td><td>Pseudonymised curated tables, restricted raw tables</td></tr>
+<tr><td>Engine lock-in</td><td>Proprietary warehouse storage</td><td>Iceberg tables any engine can read</td></tr>
+</tbody>
+</table>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Leadership</small><ol><li>Agreed readers that must not break</li><li class="hl">Approved the trigger for adding a cluster back</li><li>Signed off decommissioning</li></ol></div>
+<div class="dgm-lane"><small>Data team</small><ol><li>Profiled jobs and queries</li><li class="hl">Ported models, one owner per table</li><li>Ran reconciliations in parallel</li></ol></div>
+<div class="dgm-lane"><small>Platform team</small><ol><li>Catalog and storage permissions</li><li>Job sizing on the existing cluster</li><li class="hl">Quack server behind the proxy</li></ol></div>
+</div>
+<figcaption>Leadership owned the constraints, the data team owned correctness, and the platform team owned access and capacity.</figcaption>
+</figure>
+<p>Jobs ran as containers on the Kubernetes cluster the company already operated, each with a memory request set from its heaviest query. DuckDB's guidance of 1 to 4 GB of memory per thread, with join-heavy work at the top of that range, gave a starting point that the team then adjusted from measurements<sup class="cite"><a href="#ref-4">4</a></sup>. Old and new platforms ran side by side with daily reconciliations until each reader had been switched and its numbers agreed.</p>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Profile</b><ul><li>Every job and regular query listed</li><li>Working set and joins measured</li><li>Readers and owners identified</li></ul></div>
+<div><small>Phase 2</small><b>Foundation</b><ul><li>Iceberg catalog and storage</li><li>Ingest jobs committing raw tables</li><li>Per-job credentials</li></ul></div>
+<div><small>Phase 3</small><b>Migrate</b><ul><li>Models ported table by table</li><li>Reconciliation against old outputs</li><li>Readers switched one at a time</li></ul></div>
+<div><small>Phase 4</small><b>Retire</b><ul><li>Cluster and warehouse decommissioned</li><li>Runbooks for the new jobs</li><li>Growth triggers monitored</li></ul></div>
+</div>
+<figcaption>Four phases, with the old platform retired only after every reader had moved and reconciled.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Compute model</td><td>Single-node DuckDB jobs</td><td>A ceiling on the largest single query, monitored with an agreed trigger</td></tr>
+<tr><td>Table format</td><td>Apache Iceberg through a REST catalog</td><td>A catalog to operate; in return, any engine can read the data</td></tr>
+<tr><td>Shared access</td><td>Quack server for dashboards</td><td>A newer protocol, so it sat behind a proxy and served read-only tables</td></tr>
+<tr><td>Writers</td><td>One owning job per table</td><td>Some models were split so each table had a single owner</td></tr>
+<tr><td>Hosting</td><td>Existing Kubernetes cluster</td><td>Job sizing became a platform responsibility</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: profile before proposing. The decision rested on measurements of the company's own queries, which made the conversation with finance and the data team short and factual. The background argument is in <a href="https://asksumanta.com/insights/when-is-duckdb-enough-single-node-analytics/">when is DuckDB enough</a>, and the catalog choice in <a href="https://asksumanta.com/insights/lakehouse-catalog-strategy-iceberg/">the lakehouse catalog is your real lock-in</a>.</p>
+<p>Differently: agree the table ownership map before porting any models. Splitting a model late, because two jobs turned out to write the same table, cost more than drawing the map first would have. I would also put pseudonymisation in the first curated tables rather than adding it during migration.</p>
+<p>If you are running a data platform that has outgrown its budget rather than its data, see how I work across <a href="https://asksumanta.com/fractional-cto-europe/">Europe</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and data architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/eu-marketplace-single-node-analytics-iceberg/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Skills you own, agents you can change: making AI agent know-how portable at a Latin American software firm</title><link>https://asksumanta.com/case-studies/latam-software-firm-portable-agent-skills/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/latam-software-firm-portable-agent-skills/</guid><pubDate>Wed, 09 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>agents</category><category>architecture</category><description>How a Latin American software firm can make AI agent skills and client knowledge portable across vendors: open formats, client segregation and a safe skill supply chain.</description><content:encoded><![CDATA[<p><em>A software services firm in Argentina delivering for clients in North America and Europe had teams using three different AI coding agents, each with its own instructions, prompts and hand-built integrations. What the firm had learned about delivering well was scattered across tools it did not control. The work was to turn that know-how into versioned, open-format skills and knowledge the firm owns, keep each client&#x27;s material separate, and make switching agents a configuration change rather than a rewrite.</em></p><h2>The situation</h2>
 <p>A software services firm based in Argentina, with delivery teams across Latin America, built and maintained systems for clients in North America and Europe. Its engineers had adopted AI coding agents quickly, but not uniformly: different teams used different agents, sometimes because a client required one, sometimes by preference. Each team had written its own instructions, prompt snippets and small integrations into the firm's ticketing, documentation and deployment tools.</p>
 <p>The result was that the firm's most valuable asset, its accumulated way of delivering, was spread across tool-specific configuration. Good practices did not travel between teams, client-specific knowledge sometimes sat in places shared across clients, and changing agent for a client meant rebuilding everything.</p>
 <p><strong>Why now.</strong> On 7 December 2026 Nvidia, OpenAI, Microsoft and Notion published an "Interoperable Context" letter launching a working group to make skills, knowledge bases and documents portable between AI products, building on existing standards such as the Model Context Protocol and AGENTS.md; coverage notes that memories may stay private and that no specification had been published at launch<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Meanwhile the Agent Skills specification is already an open standard used by several agents<sup class="cite"><a href="#ref-3">3</a></sup>. The firm's leadership saw that the portable parts already existed and brought me in as fractional CTO and AI architect to build on them rather than wait.</p>
@@ -3916,81 +4007,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: make prices and policies machine-readable first; it improved the human site too. Differently: involve finance and customer service earlier. Approval, refund and dispute flows for agent bookings raised more questions than the APIs did. Related reading: <a href="https://asksumanta.com/insights/structured-data-for-ai-search/">structured data for AI search</a> and <a href="https://asksumanta.com/insights/mcp-registry-enterprise-subregistry/">MCP registries for enterprises</a>.</p>
-<p>If your customers are starting to arrive through AI assistants, my <a href="https://asksumanta.com/ai-architect/">AI architecture work</a> and <a href="https://asksumanta.com/fractional-cto-singapore/">work in Singapore and Southeast Asia</a> explain how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/agent-ready-travel-marketplace-sea/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Consent that actually propagates: preparing an Indian digital lender for the DPDP Rules</title><link>https://asksumanta.com/case-studies/india-dpdp-consent-platform-lending/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/india-dpdp-consent-platform-lending/</guid><pubDate>Thu, 29 Oct 2026 07:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>security</category><category>architecture</category><description>How an Indian digital lender can prepare for the DPDP Rules: purpose-level consent, withdrawal that reaches every partner, real erasure and evidence for audits.</description><content:encoded><![CDATA[<p><em>An Indian digital lender collected consent in its app but could not say, for any one customer, which partners held their data, for what purpose, or whether a withdrawal had reached them. With the DPDP Rules phasing in, the goal was a consent and data-rights platform that turns legal obligations into events every system honours.</em></p><h2>The situation</h2>
-<p>A digital lender in India served customers through a mobile app, with credit decisions supported by bureaus, co-lending partners, verification vendors, a collections agency and marketing platforms. Consent was a set of checkboxes at sign-up. Personal data flowed to partners through file drops and APIs built over years by different teams, and nobody could answer a simple question for a single customer: who holds this person's data, for which purpose, and what happens if they withdraw?</p>
-<p><strong>Why now.</strong> The Digital Personal Data Protection Rules were notified on 13 November 2025, bringing the DPDP Act, 2023 into force in stages over 18 months<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Registration of consent managers applies after the first year, which falls in November 2026, and most core obligations for data fiduciaries apply from around May 2027<sup class="cite"><a href="#ref-3">3</a></sup>. For a lender whose business runs on personal and financial data, that is not much time to rebuild how consent works.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>Consent per purpose</strong>, not one blanket checkbox, with the notice version recorded.</li>
-<li><strong>Withdrawal as easy as giving consent</strong>, and actually honoured by every system and partner.</li>
-<li><strong>Retention that deletes</strong>: data removed when its purpose ends, with evidence.</li>
-<li><strong>Breach detection and reporting</strong> fast enough to meet notification duties.</li>
-<li><strong>Room for consent managers</strong>, so customers can manage consent through a registered intermediary.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Customers</small><div class="dgm-nodes"><span>Mobile app<em>notices and choices</em></span><span>Consent manager<em>registered intermediary</em></span><span>Rights requests<em>access, correction, erasure</em></span></div></div>
-<div class="dgm-tier"><small>Consent</small><div class="dgm-nodes"><span class="hl">Consent ledger<em>append-only, per purpose</em></span><span>Purpose catalogue<em>data, systems, retention</em></span></div></div>
-<div class="dgm-tier"><small>Enforcement</small><div class="dgm-nodes"><span class="hl">Policy checks at APIs<em>no consent, no processing</em></span><span>Event stream<em>consent and withdrawal events</em></span><span>Partner gateway<em>acknowledged delivery</em></span></div></div>
-<div class="dgm-tier"><small>Data</small><div class="dgm-nodes"><span>Lending core<em>loans, repayments</em></span><span>Analytics<em>purpose-tagged data</em></span><span class="hl">Retention jobs<em>delete and prove it</em></span></div></div>
-<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>Traces per event<em>publish to every consumer</em></span><span>Audit store<em>evidence on request</em></span><span>Breach detection<em>alerts and runbooks</em></span></div></div>
-</div>
-<figcaption>Consent becomes data: a ledger that every system checks and an event stream that every system obeys.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Notice</b><span>Customer sees a clear notice per purpose in the app or via a consent manager</span></li>
-<li class="hl"><b>Record</b><span>Consent written to the ledger with purpose, notice version and time</span></li>
-<li><b>Enforce</b><span>APIs and pipelines check the ledger before using the data</span></li>
-<li class="hl"><b>Withdraw</b><span>A withdrawal is published as an event to every internal consumer and partner</span></li>
-<li><b>Acknowledge</b><span>Each consumer confirms and records the action taken</span></li>
-<li><b>Retain or erase</b><span>Jobs delete data when purposes end and write proof to the audit store</span></li>
-</ol>
-<figcaption>Every step leaves evidence, so "did we honour this withdrawal?" has a factual answer.</figcaption>
-</figure>
-
-<h2>The hard part: proving a withdrawal reached everyone</h2>
-<p>Recording consent is easy. Proving that a withdrawal stopped processing everywhere is not, because data has already been copied to analytics, partners and vendors. The design treated each withdrawal as an event on the stream, with every consumer and partner integration required to acknowledge it. Tracing producers and consumers with OpenTelemetry links a published event to each receiving service in one trace<sup class="cite"><a href="#ref-4">4</a></sup>, which turns propagation into something you can query and show to an auditor.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/india-dpdp-consent-platform-lending/consent-event-trace.webp" alt="Trace view showing a Kafka producer span sending a message to a topic and a linked consumer span receiving it, with messaging attributes for each" width="1200" height="498" loading="lazy"></div><figcaption>A traced message from producer to consumer: the same technique shows each withdrawal reaching every system that holds the data. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2022/instrument-kafka-clients/" target="_blank" rel="noopener">OpenTelemetry blog, Paolo Patierno</a> · CC BY 4.0</span></figcaption></figure>
-<div class="callout"><p>A consent you cannot withdraw everywhere is not really consent. Design withdrawal first; recording consent is the easy half.</p></div>
-<p>Partners without event integrations received withdrawals through an authenticated API with mandatory acknowledgement and a retry queue. Unacknowledged withdrawals raised alerts to the partner owner, not just to engineering. Related reading: <a href="https://asksumanta.com/insights/change-data-capture-event-streams/">change data capture and event streams</a> and <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contracts</a>.</p>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Legal and compliance</small><ol><li>Purpose and notice wording</li><li class="hl">Retention schedule</li><li>Partner contract updates</li></ol></div>
-<div class="dgm-lane"><small>Engineering</small><ol><li>Consent ledger and APIs</li><li class="hl">Withdrawal events and acknowledgements</li><li>Retention and erasure jobs</li></ol></div>
-<div class="dgm-lane"><small>Partners and vendors</small><ol><li>Data flow inventory</li><li>Event or API integration</li><li class="hl">Acknowledgement SLAs</li></ol></div>
-</div>
-<figcaption>Legal defined purposes and retention, engineering made them executable, partners committed to acknowledgement.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Map</b><ul><li>Data and partner inventory</li><li>Purpose catalogue</li><li>Gap assessment</li></ul></div>
-<div><small>Phase 2</small><b>Ledger</b><ul><li>Consent ledger</li><li>New notices in the app</li><li>Policy checks at APIs</li></ul></div>
-<div><small>Phase 3</small><b>Propagate</b><ul><li>Withdrawal events</li><li>Partner gateway</li><li>Tracing and alerts</li></ul></div>
-<div><small>Phase 4</small><b>Prove</b><ul><li>Retention and erasure</li><li>Consent manager integration</li><li>Audit evidence</li></ul></div>
-</div>
-<figcaption>Inventory before ledger, propagation before polish, evidence throughout.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Append-only consent ledger</td><td>Consent flags on the customer record</td><td>History, notice versions and audit evidence come built in</td></tr>
-<tr><td>Withdrawal as an event with acknowledgement</td><td>Nightly batch updates</td><td>Fast propagation and proof of delivery per system</td></tr>
-<tr><td>Purpose tags on data in analytics</td><td>One shared data lake with no purpose context</td><td>Lets retention and access rules work on analytical copies too</td></tr>
-<tr><td>Deletion with proof</td><td>Soft-delete flags</td><td>Erasure has to be real and demonstrable</td></tr>
-<tr><td>Design for consent managers now</td><td>Wait for the registry to mature</td><td>Interfaces are cheaper to add before integrations multiply</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: start with the data and partner inventory, and make withdrawal the first feature built. Differently: bring partners in earlier. The longest delays came from contract changes and vendors without any way to receive a withdrawal, not from the engineering. For broader context on rules across markets, see <a href="https://asksumanta.com/regions/">where I work</a> and <a href="https://asksumanta.com/insights/uae-pdpl-ai-architecture-2026/">how another data protection law shapes AI architecture</a>.</p>
-<p>If you are preparing an Indian platform for the DPDP Rules, my <a href="https://asksumanta.com/fractional-cto-india/">work with Indian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/india-dpdp-consent-platform-lending/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If your customers are starting to arrive through AI assistants, my <a href="https://asksumanta.com/ai-architect/">AI architecture work</a> and <a href="https://asksumanta.com/fractional-cto-singapore/">work in Singapore and Southeast Asia</a> explain how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/agent-ready-travel-marketplace-sea/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
