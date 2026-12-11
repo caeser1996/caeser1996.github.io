@@ -1,6 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 09:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 11 December 2026: IIS and ASP.NET under attack, TeamCity agent hijacking, Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s round</title><link>https://asksumanta.com/insights/tech-news-2026-12-11/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-11/</guid><pubDate>Fri, 11 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>agents</category><category>regulation</category><description>A CTO&#x27;s take: two exploited IIS and ASP.NET flaws, TeamCity build agent hijacking, Google&#x27;s Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s $500M round.</description><content:encoded><![CDATA[<p><em>Two exploited flaws in Microsoft IIS and classic ASP.NET make this a patching week for anyone running Windows web servers, and CISA added a TeamCity bug that lets attackers impersonate build agents. Google began rolling out its Gemini agent in Workspace, the UAE moved data centre licensing to a renamed telecoms regulator, and Exa raised $500 million to build search for AI agents.</em></p><p>This brief covers stories from 9 to 11 December.</p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</title><link>https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</link><guid isPermaLink="true">https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</guid><pubDate>Fri, 11 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><description>OpenAI shut down GPT-5 and o3 in its API on 11 December. Model retirement is now routine, so build for it: inventory, pinned versions, evaluation and a migration budget.</description><content:encoded><![CDATA[<p><em>Today OpenAI shuts down six models in its API, including gpt-5 and o3, six months after announcing it. Every major provider now retires models on a published schedule, and requests to a retired model simply fail. Teams that treat a model like a library version, with an owner, an inventory and an upgrade path, will barely notice. Teams that hard-coded a model name in twenty places will spend this week firefighting.</em></p><section class="block">
+<h2>What happened</h2>
+<p>OpenAI's deprecations page lists six models shutting down in its API on 11 December 2026: gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with dated snapshots going with their base models. The notice was given on 11 June 2026, and the recommended replacement is gpt-6.2-sol<sup class="cite"><a href="#ref-1">1</a></sup>. For gpt-5-pro and o3-pro, the recommendation is gpt-6.2-sol with a pro reasoning setting in the Responses API, so code that called those models has to change how it calls, not only which name it sends<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. After the shutdown, requests to those model IDs fail<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>This is not unusual. Anthropic publishes a lifecycle of active, legacy, deprecated and retired, commits to at least 60 days' notice before retiring a publicly released model, and returns a <code>404 not_found_error</code> from the Messages API once a model is retired. Its current table shows Claude Opus 4.5 deprecated on 23 November 2026 and retiring on 22 January 2027, and it notes that the retirement includes the same model's ID without a date<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Why this is an architecture problem, not a vendor notice</h2>
+<p>Three details in these policies catch teams out.</p>
+<ul>
+<li><b>Aliases retire too.</b> A short model name that points at a dated snapshot is not a stable contract. When the snapshot retires, the alias goes with it<sup class="cite"><a href="#ref-3">3</a></sup>.</li>
+<li><b>Platforms differ.</b> Anthropic states that its dates apply to the platforms it operates, while partner-operated platforms such as Amazon Bedrock and Google-managed Claude on Google Cloud set their own retirement schedules<sup class="cite"><a href="#ref-3">3</a></sup>. The same model can retire on different dates depending on where you call it.</li>
+<li><b>Replacements are not drop-in.</b> A newer model can need different request parameters, as OpenAI's pro variants do<sup class="cite"><a href="#ref-1">1</a></sup>, and almost always behaves differently on your prompts. A name change that passes the build can still change answers in production.</li>
+</ul>
+<p>Put together, a model is a dependency with a known end-of-life, a migration that needs testing, and a schedule set by someone else. That is exactly how mature teams already treat operating systems, runtimes and databases. Most AI stacks were built too quickly to have caught up.</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Notice</b><span>Provider deprecates a model and names a replacement and date</span></li>
+<li class="hl"><b>Find</b><span>Inventory shows every service, key and platform using it</span></li>
+<li class="hl"><b>Evaluate</b><span>Replacement runs against your own evaluation set, not a benchmark</span></li>
+<li><b>Adapt</b><span>Prompts and request parameters changed where behaviour differs</span></li>
+<li><b>Switch</b><span>Configuration change rolled out gradually, with a way back while the old model lives</span></li>
+<li><b>Confirm</b><span>Telemetry shows no remaining calls before the retirement date</span></li>
+</ol>
+<figcaption>A model retirement handled as routine work. The two highlighted steps are where most teams lose time.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>What to build so the next retirement is boring</h2>
+<p><b>1. One place that decides which model a service uses.</b> Model IDs belong in configuration owned by a platform or gateway layer, not scattered through application code. Services should ask for a capability, such as "summarise, standard tier", and the platform maps it to a model. Changing the mapping is then one reviewed change, not a hunt through repositories. My notes on an <a href="https://asksumanta.com/insights/kubernetes-inference-gateway/">inference gateway</a> cover one way to do this.</p>
+<p><b>2. Pin exact versions, and own the upgrade.</b> Use dated or versioned model IDs in production so behaviour changes only when you decide. Pinning does not avoid retirement; it makes the date visible and the change deliberate.</p>
+<p><b>3. An inventory you can query.</b> Anthropic suggests exporting usage from its console, broken down by API key and model, to find deprecated models still in use<sup class="cite"><a href="#ref-3">3</a></sup>. That helps, but it shows one provider and one platform. Instrument your own calls as well. The OpenTelemetry GenAI conventions record the requested model, the model that actually responded and token usage for every call, and can be filtered by model<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/llm-model-retirement-design-for-deprecation/genai-token-usage-by-model.webp" alt="Dashboard chart of gen_ai.client.token.usage over time with filters for gen_ai.operation.name, gen_ai.provider.name, gen_ai.request.model showing claude-haiku-4.5 and claude-opus-4.6, gen_ai.response.model showing a dated snapshot, and gen_ai.token.type" width="1280" height="591" loading="lazy"></div><figcaption>GenAI telemetry separates the model you asked for from the model that answered. The response model column is where a retiring dated snapshot shows up. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry, James Newton-King</a> · CC BY 4.0</span></figcaption></figure>
+<p><b>4. An evaluation set that runs on any model.</b> The real cost of a retirement is proving the replacement is good enough on your tasks. Anthropic's own advice is to test with new models well before the retirement date<sup class="cite"><a href="#ref-3">3</a></sup>. If you already have a task-specific evaluation set, a migration is a few runs and a review. If you do not, every retirement becomes a debate. See <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</p>
+<p><b>5. A calendar and a budget.</b> Track each model in use with its provider, platform, status and earliest retirement date. Anthropic's table, for example, gives "not sooner than" dates for active models<sup class="cite"><a href="#ref-3">3</a></sup>, which is enough to plan a quarter ahead. Then budget engineering time for migrations every year, the same way you budget for runtime upgrades.</p>
+<table class="tbl">
+<thead><tr><th>Control</th><th>Without it</th><th>With it</th></tr></thead>
+<tbody>
+<tr><td>Central model mapping</td><td>Model names in code across many services</td><td>One reviewed configuration change</td></tr>
+<tr><td>Pinned versions</td><td>Behaviour changes when an alias moves</td><td>Changes happen only when you choose</td></tr>
+<tr><td>Usage telemetry</td><td>Retirement found by a production error</td><td>Every caller known weeks ahead</td></tr>
+<tr><td>Portable evaluation set</td><td>Migration argued from anecdotes</td><td>Replacement accepted on evidence</td></tr>
+<tr><td>Lifecycle calendar</td><td>Surprise work in a busy quarter</td><td>Planned, budgeted migrations</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="block">
+<h2>If you are affected today</h2>
+<ul>
+<li>Search configuration, code and secrets stores for the retired model IDs, including dated snapshots, and check usage by key in the provider's console.</li>
+<li>Check calls that go through other platforms or third-party tools; their schedules and model names may differ.</li>
+<li>For pro variants, change the request shape as well as the name, then rerun your evaluation set before widening the rollout<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+<li>Watch error rates by model for the next few days: anything still calling a retired ID will fail rather than degrade.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Treat every model as a dependency with an end-of-life date. Map models centrally, pin versions, know every caller, keep an evaluation set ready, and budget for migrations before the notice arrives.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Model retirement is the AI version of an operating system reaching end of support, except it arrives every few months and the replacement thinks differently. The cost is not the code change; it is the confidence that answers are still right. Teams that invested in evaluation and telemetry for quality reasons get model migrations almost free. Teams that did not are paying for that gap this week, and will pay again at the next retirement.</p>
+<p>If you want your AI platform to absorb model changes without drama, I am an <a href="https://asksumanta.com/ai-architect/">AI architect</a> and <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. For the telemetry side, see <a href="https://asksumanta.com/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a>.</p>
+</section><p><a href="https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 11 December 2026: IIS and ASP.NET under attack, TeamCity agent hijacking, Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s round</title><link>https://asksumanta.com/insights/tech-news-2026-12-11/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-11/</guid><pubDate>Fri, 11 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>agents</category><category>regulation</category><description>A CTO&#x27;s take: two exploited IIS and ASP.NET flaws, TeamCity build agent hijacking, Google&#x27;s Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s $500M round.</description><content:encoded><![CDATA[<p><em>Two exploited flaws in Microsoft IIS and classic ASP.NET make this a patching week for anyone running Windows web servers, and CISA added a TeamCity bug that lets attackers impersonate build agents. Google began rolling out its Gemini agent in Workspace, the UAE moved data centre licensing to a renamed telecoms regulator, and Exa raised $500 million to build search for AI agents.</em></p><p>This brief covers stories from 9 to 11 December.</p>
 <figure class="dgm">
 <div class="dgm-stack">
 <div class="dgm-tier"><small>Rules and money</small><div class="dgm-nodes"><span>UAE data centre licensing<em>moves to the National Telecommunications Authority</em></span><span>Exa Series D<em>search built for agents</em></span></div></div>
@@ -2790,54 +2853,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help teams choose and switch models with evidence: evaluation sets, routing, cost per task and production monitoring. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/claude-fable-5-2-mythos-pricing-tiered-access/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 10 November 2026: Claude Fable 5.2 and Mythos 5.2, N-able takes N-central offline, Qubole&#x27;s AWS access abused, Norway pauses data centre grid bookings and Meta&#x27;s Muse Ember</title><link>https://asksumanta.com/insights/tech-news-2026-11-10/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-10/</guid><pubDate>Tue, 10 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>security</category><category>platform</category><description>A CTO&#x27;s take: Anthropic ships Claude Fable 5.2 and Mythos 5.2, N-able pulls N-central offline, Qubole&#x27;s AWS trust abused, Norway pauses data centre grid bookings.</description><content:encoded><![CDATA[<p><em>Anthropic released new Claude models with a lower price for its general model. A remote management platform used by managed service providers went offline after a researcher published alleged zero-days, and attackers used a data platform&#x27;s trusted access into its customers&#x27; AWS accounts. Norway paused new grid reservations for data centres, and Meta launched a small, cheap model aimed at agent work.</em></p><p>Today's brief covers stories from 8 to 9 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Models</small><div class="dgm-nodes"><span class="hl">Claude Fable 5.2 and Mythos 5.2<em>faster, Fable cheaper</em></span><span>Meta Muse Ember<em>small and cheap</em></span></div></div>
-<div class="dgm-tier"><small>Third-party access</small><div class="dgm-nodes"><span class="hl">N-able N-central<em>offline after alleged zero-days</em></span><span>Qubole<em>trusted AWS roles abused</em></span></div></div>
-<div class="dgm-tier"><small>Capacity</small><div class="dgm-nodes"><span>Norway<em>data centre grid bookings paused</em></span></div></div>
-</div>
-<figcaption>Two of today's stories are about the access you give suppliers: tools that manage your machines and roles that reach into your cloud.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Anthropic releases Claude Fable 5.2 and Mythos 5.2</h2>
-<p>Anthropic released Claude Fable 5.2, available to all users and on major cloud platforms, and Claude Mythos 5.2, restricted to vetted organisations, on 9 November<sup class="cite"><a href="#ref-1">1</a></sup>. Anthropic says both produce output about 30% faster than their 5.1 predecessors, and Fable 5.2 is priced at $8 per million input tokens and $40 per million output tokens, down from $10 and $50<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> a price cut on a top model changes which tasks are worth routing to it. Re-run your evaluation sets on the new model, compare cost per completed task rather than per token, and only move traffic where results hold. If switching models needs code changes, fix that first; see <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a> and <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. N-able takes N-central offline after alleged zero-days are published</h2>
-<p>N-able took its hosted N-central remote monitoring and management environments offline in the Americas, Europe and Asia-Pacific on 9 November, after a researcher published proof-of-concept exploits for more than 30 alleged zero-day flaws; on-premises customers were told to take servers down until further notice<sup class="cite"><a href="#ref-3">3</a></sup>. N-able said it was developing a hotfix; details of affected versions had not been published at the time of reporting<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> remote management tools hold the keys to every machine they manage, which makes them some of the most valuable targets in any estate. If your managed service provider uses N-central, ask what they have done, how they will check for compromise and when they expect to restore service. More broadly, know which suppliers can run commands on your machines, and make sure you could cut that access quickly. See the <a href="https://asksumanta.com/case-studies/uk-msp-cyber-resilience-bill-readiness/">MSP cyber resilience case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. Attackers use Qubole's trusted access to reach customers' AWS accounts</h2>
-<p>Wiz reported that an attacker used credentials tied to Qubole's AWS account to assume integration roles that customers had created to trust Qubole, then collected secrets and downloaded data, between 14 and 26 October<sup class="cite"><a href="#ref-5">5</a></sup>. How the attacker obtained the credentials has not been disclosed, and the number of affected organisations is not known<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> every cross-account role you grant a vendor is a door into your cloud that the vendor's security protects. List the roles that trust outside accounts, remove ones for services you no longer use, narrow what each can read, and add conditions such as expected source networks where the vendor supports them. Keep secrets out of places integration roles can read. See the <a href="https://asksumanta.com/case-studies/south-africa-fintech-machine-agent-identity/">machine identity case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. Norway pauses new grid reservations for data centres</h2>
-<p>Norway's grid operator Statnett said on 9 November that it is temporarily halting new grid capacity reservations for data centres; projects with approved requirements can still connect and existing connections are unaffected, DCD reports<sup class="cite"><a href="#ref-6">6</a></sup>. The government is expected to introduce a licensing scheme that favours data centres serving critical needs<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> Nordic countries have been a default answer for cheap, clean power for compute. That is no longer a given. If your plans assume new capacity in Norway, confirm your provider's projects are already approved, and keep options in other regions. See <a href="https://asksumanta.com/insights/ai-capacity-crunch-cloud-planning/">planning around the AI capacity crunch</a> and the <a href="https://asksumanta.com/fractional-cto-europe/">Europe page</a>.</p>
-</section>
-
-<section class="block">
-<h2>5. Meta launches Muse Ember, a small model for agent tasks</h2>
-<p>Meta released Muse Ember, its smallest and cheapest model, aimed at repetitive agent tasks such as tool calls and document parsing, priced at $0.10 per million input tokens and $0.50 per million output tokens, The Next Web reports<sup class="cite"><a href="#ref-7">7</a></sup>. Meta's comparisons with competing small models come from its own tests<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
-<p><strong>CTO take:</strong> most agent workloads are many small, repetitive steps. Routing those to small models and saving large models for hard reasoning is where the biggest savings sit. Test small models on your own tasks before relying on vendor benchmarks.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Re-run evaluations on new model versions before switching traffic.</li>
-<li>Ask your managed service provider whether they use N-central and what they have done.</li>
-<li>List AWS roles that trust outside accounts and remove or narrow them.</li>
-<li>Check where your future compute capacity is planned and whether it is approved.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-10/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/claude-fable-5-2-mythos-pricing-tiered-access/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

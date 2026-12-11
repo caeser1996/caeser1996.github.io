@@ -1,6 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 16:00:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>One good node, open tables: right-sizing analytics for a European online marketplace</title><link>https://asksumanta.com/case-studies/eu-marketplace-single-node-analytics-iceberg/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/eu-marketplace-single-node-analytics-iceberg/</guid><pubDate>Fri, 11 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>architecture</category><category>cloud</category><description>How a European online marketplace can replace an oversized analytics stack with single-node DuckDB jobs over Iceberg tables, without losing concurrency or governance.</description><content:encoded><![CDATA[<p><em>An online marketplace in Central Europe ran a Spark cluster and a cloud warehouse for a data volume that, on inspection, fitted comfortably on a single large machine. Costs and on-call load were out of proportion to the work. The task was to shrink the platform without breaking the people and systems that depended on it, and without painting the company into a corner when data grew again.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</title><link>https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</link><guid isPermaLink="true">https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</guid><pubDate>Fri, 11 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><description>OpenAI shut down GPT-5 and o3 in its API on 11 December. Model retirement is now routine, so build for it: inventory, pinned versions, evaluation and a migration budget.</description><content:encoded><![CDATA[<p><em>Today OpenAI shuts down six models in its API, including gpt-5 and o3, six months after announcing it. Every major provider now retires models on a published schedule, and requests to a retired model simply fail. Teams that treat a model like a library version, with an owner, an inventory and an upgrade path, will barely notice. Teams that hard-coded a model name in twenty places will spend this week firefighting.</em></p><section class="block">
+<h2>What happened</h2>
+<p>OpenAI's deprecations page lists six models shutting down in its API on 11 December 2026: gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with dated snapshots going with their base models. The notice was given on 11 June 2026, and the recommended replacement is gpt-6.2-sol<sup class="cite"><a href="#ref-1">1</a></sup>. For gpt-5-pro and o3-pro, the recommendation is gpt-6.2-sol with a pro reasoning setting in the Responses API, so code that called those models has to change how it calls, not only which name it sends<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. After the shutdown, requests to those model IDs fail<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>This is not unusual. Anthropic publishes a lifecycle of active, legacy, deprecated and retired, commits to at least 60 days' notice before retiring a publicly released model, and returns a <code>404 not_found_error</code> from the Messages API once a model is retired. Its current table shows Claude Opus 4.5 deprecated on 23 November 2026 and retiring on 22 January 2027, and it notes that the retirement includes the same model's ID without a date<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Why this is an architecture problem, not a vendor notice</h2>
+<p>Three details in these policies catch teams out.</p>
+<ul>
+<li><b>Aliases retire too.</b> A short model name that points at a dated snapshot is not a stable contract. When the snapshot retires, the alias goes with it<sup class="cite"><a href="#ref-3">3</a></sup>.</li>
+<li><b>Platforms differ.</b> Anthropic states that its dates apply to the platforms it operates, while partner-operated platforms such as Amazon Bedrock and Google-managed Claude on Google Cloud set their own retirement schedules<sup class="cite"><a href="#ref-3">3</a></sup>. The same model can retire on different dates depending on where you call it.</li>
+<li><b>Replacements are not drop-in.</b> A newer model can need different request parameters, as OpenAI's pro variants do<sup class="cite"><a href="#ref-1">1</a></sup>, and almost always behaves differently on your prompts. A name change that passes the build can still change answers in production.</li>
+</ul>
+<p>Put together, a model is a dependency with a known end-of-life, a migration that needs testing, and a schedule set by someone else. That is exactly how mature teams already treat operating systems, runtimes and databases. Most AI stacks were built too quickly to have caught up.</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Notice</b><span>Provider deprecates a model and names a replacement and date</span></li>
+<li class="hl"><b>Find</b><span>Inventory shows every service, key and platform using it</span></li>
+<li class="hl"><b>Evaluate</b><span>Replacement runs against your own evaluation set, not a benchmark</span></li>
+<li><b>Adapt</b><span>Prompts and request parameters changed where behaviour differs</span></li>
+<li><b>Switch</b><span>Configuration change rolled out gradually, with a way back while the old model lives</span></li>
+<li><b>Confirm</b><span>Telemetry shows no remaining calls before the retirement date</span></li>
+</ol>
+<figcaption>A model retirement handled as routine work. The two highlighted steps are where most teams lose time.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>What to build so the next retirement is boring</h2>
+<p><b>1. One place that decides which model a service uses.</b> Model IDs belong in configuration owned by a platform or gateway layer, not scattered through application code. Services should ask for a capability, such as "summarise, standard tier", and the platform maps it to a model. Changing the mapping is then one reviewed change, not a hunt through repositories. My notes on an <a href="https://asksumanta.com/insights/kubernetes-inference-gateway/">inference gateway</a> cover one way to do this.</p>
+<p><b>2. Pin exact versions, and own the upgrade.</b> Use dated or versioned model IDs in production so behaviour changes only when you decide. Pinning does not avoid retirement; it makes the date visible and the change deliberate.</p>
+<p><b>3. An inventory you can query.</b> Anthropic suggests exporting usage from its console, broken down by API key and model, to find deprecated models still in use<sup class="cite"><a href="#ref-3">3</a></sup>. That helps, but it shows one provider and one platform. Instrument your own calls as well. The OpenTelemetry GenAI conventions record the requested model, the model that actually responded and token usage for every call, and can be filtered by model<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/llm-model-retirement-design-for-deprecation/genai-token-usage-by-model.webp" alt="Dashboard chart of gen_ai.client.token.usage over time with filters for gen_ai.operation.name, gen_ai.provider.name, gen_ai.request.model showing claude-haiku-4.5 and claude-opus-4.6, gen_ai.response.model showing a dated snapshot, and gen_ai.token.type" width="1280" height="591" loading="lazy"></div><figcaption>GenAI telemetry separates the model you asked for from the model that answered. The response model column is where a retiring dated snapshot shows up. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry, James Newton-King</a> · CC BY 4.0</span></figcaption></figure>
+<p><b>4. An evaluation set that runs on any model.</b> The real cost of a retirement is proving the replacement is good enough on your tasks. Anthropic's own advice is to test with new models well before the retirement date<sup class="cite"><a href="#ref-3">3</a></sup>. If you already have a task-specific evaluation set, a migration is a few runs and a review. If you do not, every retirement becomes a debate. See <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</p>
+<p><b>5. A calendar and a budget.</b> Track each model in use with its provider, platform, status and earliest retirement date. Anthropic's table, for example, gives "not sooner than" dates for active models<sup class="cite"><a href="#ref-3">3</a></sup>, which is enough to plan a quarter ahead. Then budget engineering time for migrations every year, the same way you budget for runtime upgrades.</p>
+<table class="tbl">
+<thead><tr><th>Control</th><th>Without it</th><th>With it</th></tr></thead>
+<tbody>
+<tr><td>Central model mapping</td><td>Model names in code across many services</td><td>One reviewed configuration change</td></tr>
+<tr><td>Pinned versions</td><td>Behaviour changes when an alias moves</td><td>Changes happen only when you choose</td></tr>
+<tr><td>Usage telemetry</td><td>Retirement found by a production error</td><td>Every caller known weeks ahead</td></tr>
+<tr><td>Portable evaluation set</td><td>Migration argued from anecdotes</td><td>Replacement accepted on evidence</td></tr>
+<tr><td>Lifecycle calendar</td><td>Surprise work in a busy quarter</td><td>Planned, budgeted migrations</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="block">
+<h2>If you are affected today</h2>
+<ul>
+<li>Search configuration, code and secrets stores for the retired model IDs, including dated snapshots, and check usage by key in the provider's console.</li>
+<li>Check calls that go through other platforms or third-party tools; their schedules and model names may differ.</li>
+<li>For pro variants, change the request shape as well as the name, then rerun your evaluation set before widening the rollout<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+<li>Watch error rates by model for the next few days: anything still calling a retired ID will fail rather than degrade.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Treat every model as a dependency with an end-of-life date. Map models centrally, pin versions, know every caller, keep an evaluation set ready, and budget for migrations before the notice arrives.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Model retirement is the AI version of an operating system reaching end of support, except it arrives every few months and the replacement thinks differently. The cost is not the code change; it is the confidence that answers are still right. Teams that invested in evaluation and telemetry for quality reasons get model migrations almost free. Teams that did not are paying for that gap this week, and will pay again at the next retirement.</p>
+<p>If you want your AI platform to absorb model changes without drama, I am an <a href="https://asksumanta.com/ai-architect/">AI architect</a> and <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. For the telemetry side, see <a href="https://asksumanta.com/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a>.</p>
+</section><p><a href="https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>One good node, open tables: right-sizing analytics for a European online marketplace</title><link>https://asksumanta.com/case-studies/eu-marketplace-single-node-analytics-iceberg/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/eu-marketplace-single-node-analytics-iceberg/</guid><pubDate>Fri, 11 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>architecture</category><category>cloud</category><description>How a European online marketplace can replace an oversized analytics stack with single-node DuckDB jobs over Iceberg tables, without losing concurrency or governance.</description><content:encoded><![CDATA[<p><em>An online marketplace in Central Europe ran a Spark cluster and a cloud warehouse for a data volume that, on inspection, fitted comfortably on a single large machine. Costs and on-call load were out of proportion to the work. The task was to shrink the platform without breaking the people and systems that depended on it, and without painting the company into a corner when data grew again.</em></p><h2>The situation</h2>
 <p>An online marketplace based in Poland, selling across several European Union countries, had built its analytics platform during a period of rapid growth. It ran a managed Spark cluster for transformation jobs and a cloud data warehouse for reporting, with dashboards, finance reports and a seller analytics feature all reading from the warehouse. Growth had since levelled off, but the platform had not been revisited. The data team spent much of its time on cluster tuning and cost reviews rather than on the questions the business was asking.</p>
 <p>The first step was a profile, not a proposal. We listed every scheduled job and every regular query, with how much data each actually scanned and joined. Most jobs filtered heavily before joining, and the largest working sets fitted in the memory of a single large cloud machine, with spill to disk for the few heavy joins.</p>
 <p><strong>Why now.</strong> On 1 December 2026 AWS said it is integrating DuckDB into Athena, in preview, and plans to take it to EMR and Redshift, with an AWS executive arguing that a single cloud node is now a powerful enough building block for much analytical work<sup class="cite"><a href="#ref-1">1</a></sup>. Six weeks earlier, DuckDB 2.0 had shipped as a long-term support release with a polished client-server protocol, Quack, removing the main objection to an in-process engine for shared access<sup class="cite"><a href="#ref-2">2</a></sup>. Together they made a single-node design a mainstream choice rather than a contrarian one.</p>
@@ -3168,72 +3231,4 @@
 <li>Trial new coding models on real tasks before changing defaults.</li>
 </ul>
 <p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-18/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Paying down technical debt without a rewrite: what works when the business cannot stop</title><link>https://asksumanta.com/insights/technical-debt-without-a-rewrite/</link><guid isPermaLink="true">https://asksumanta.com/insights/technical-debt-without-a-rewrite/</guid><pubDate>Tue, 17 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>architecture</category><category>platform</category><description>How a fractional CTO paydown plan works in practice: name the debt by its business cost, fund it like a portfolio and replace systems piece by piece instead of rewriting.</description><content:encoded><![CDATA[<p><em>Almost every company I join has a system everyone wants to rewrite. Almost none of those rewrites should happen. Debt is real and expensive, but the cure is usually a steady, funded paydown that the business can see, not a big-bang replacement that freezes product work for a year. This is how I approach it, and how I explain it to founders and boards.</em></p><section class="block">
-<h2>The rewrite that never ships</h2>
-<p>The pattern is familiar. A core system has grown slow to change and fragile to run. Engineers propose a rewrite. Leadership agrees, because it sounds decisive. A year later the new system handles some of the work, the old one still handles the rest, and the team now maintains both. Product work slowed the whole time.</p>
-<p>Ward Cunningham, who coined the term, described debt as the cost of shipping with understanding that later needs to be repaid by refactoring; the danger is not borrowing but never repaying<sup class="cite"><a href="#ref-1">1</a></sup>. Repayment works best in small, regular instalments, not one enormous one.</p>
-</section>
-
-<section class="block">
-<h2>Step 1: name debt by what it costs the business</h2>
-<p>"The code is messy" is not a reason a board can fund. "Every change to pricing takes three teams and a weekend release" is. I start by listing debt items with their business effect: what they slow down, what they put at risk and what manual work they create. Martin Fowler's distinction between deliberate and inadvertent, prudent and reckless debt helps separate conscious trade-offs worth keeping from accidents worth fixing<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Risk</small><div class="dgm-nodes"><span class="hl">Could cause an incident or breach<em>fix first</em></span></div></div>
-<div class="dgm-tier"><small>Speed</small><div class="dgm-nodes"><span>Slows important changes<em>fund steadily</em></span></div></div>
-<div class="dgm-tier"><small>Toil</small><div class="dgm-nodes"><span>Creates repetitive manual work<em>automate</em></span></div></div>
-<div class="dgm-tier"><small>Annoyance</small><div class="dgm-nodes"><span>Ugly but harmless<em>leave it</em></span></div></div>
-</div>
-<figcaption>Rank debt by business effect. The bottom layer is where most rewrite enthusiasm lives, and where it should not.</figcaption>
-</figure>
-<p>Toil deserves special attention. Google's SRE guidance defines it as manual, repetitive work that scales with the service and has no lasting value<sup class="cite"><a href="#ref-5">5</a></sup>; it is often the cheapest debt to pay down and the easiest to show results for.</p>
-</section>
-
-<section class="block">
-<h2>Step 2: fund it like a portfolio</h2>
-<p>Instead of a one-off project, agree an explicit share of engineering capacity for debt and reliability work, and protect it. The exact share depends on the state of the system and the business's appetite; what matters is that it is visible, agreed and not raided every time a deadline looms.</p>
-<p>Then measure whether it is working. The four DORA measures, deployment frequency, lead time for changes, change failure rate and time to restore, are a good, widely understood signal of whether paydown is making delivery faster and safer<sup class="cite"><a href="#ref-4">4</a></sup>. If they do not move, change what you are paying down.</p>
-<div class="callout"><p>Debt paydown that cannot show its effect on delivery or risk will lose its budget. Measure it, report it and connect it to things the business already cares about.</p></div>
-</section>
-
-<section class="block">
-<h2>Step 3: replace piece by piece</h2>
-<p>When part of a system really does need replacing, the strangler fig approach works far better than a rewrite: put a stable interface in front of the old system, build new capability behind it one slice at a time, and gradually route traffic to the new parts until the old system can be retired<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Front</b><span>Put a routing layer or stable API in front of the old system</span></li>
-<li><b>Slice</b><span>Pick one capability with clear boundaries and real value</span></li>
-<li class="hl"><b>Build</b><span>Build it new behind the same interface</span></li>
-<li><b>Shift</b><span>Route a small share of traffic to it, compare, then increase</span></li>
-<li class="hl"><b>Retire</b><span>Remove the old code path once the new one carries everything</span></li>
-<li><b>Repeat</b><span>Choose the next slice based on business value and risk</span></li>
-</ol>
-<figcaption>Each slice delivers value on its own. If priorities change, you stop with something useful, not half a rewrite.</figcaption>
-</figure>
-<p>Modern routing makes the shift step routine. Weighted routing can send a small share of traffic to the new implementation, or route specific requests by header, and roll back instantly if something goes wrong<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/agent-ready-travel-marketplace-sea/httproute.webp" alt="Diagram of a load balancer sending requests through an HTTPRoute: normal traffic split 90 percent to service v1 and 10 percent to v2, and requests with a canary header sent entirely to v2" width="1200" height="319" loading="lazy"></div><figcaption>Weighted and header-based routing: the mechanism that lets a new slice take traffic gradually while the old system keeps running. <span class="credit">Source: <a href="https://kubernetes.io/blog/2021/04/22/evolving-kubernetes-networking-with-the-gateway-api/" target="_blank" rel="noopener">Kubernetes blog, Gateway API authors</a> · CC BY 4.0</span></figcaption></figure>
-</section>
-
-<section class="block">
-<h2>When a rewrite is actually right</h2>
-<table class="tbl">
-<thead><tr><th>Situation</th><th>Usually better</th></tr></thead>
-<tbody>
-<tr><td>System works but is slow to change</td><td>Refactor and replace slices</td></tr>
-<tr><td>Platform is unsupported or insecure with no upgrade path</td><td>Planned migration, still in slices where possible</td></tr>
-<tr><td>Small system with clear, stable requirements</td><td>A rewrite can be reasonable</td></tr>
-<tr><td>Business model has changed completely</td><td>Build new alongside, retire old</td></tr>
-</tbody>
-</table>
-<p>Even when replacement is justified, I push to run old and new in parallel and move traffic gradually. The goal is never a "big bang" day.</p>
-</section>
-
-<section class="block">
-<h2>Field note: what I tell founders</h2>
-<p>Three things. First, debt is a normal cost of moving fast; the question is whether you are paying the interest knowingly. Second, the team that wants a rewrite is usually right about the pain and wrong about the cure. Third, the best signal of progress is not new architecture diagrams but faster, safer releases and fewer late-night incidents. See <a href="https://asksumanta.com/insights/fractional-cto-first-90-days-playbook/">a fractional CTO's first 90 days</a>, <a href="https://asksumanta.com/insights/architecture-decision-records-fractional-cto/">architecture decision records</a>, the <a href="https://asksumanta.com/case-studies/legacy-php-estate-security-modernisation/">legacy estate modernisation case study</a> and the <a href="https://asksumanta.com/case-studies/brazil-payments-safe-change-rollouts/">safe change case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help leadership teams decide what debt to pay down, fund it sensibly and modernise systems without stopping the business. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, <a href="https://asksumanta.com/how-i-work/">how I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/technical-debt-without-a-rewrite/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-18/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

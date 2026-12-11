@@ -1,6 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link><description>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 09:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/news.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 11 December 2026: IIS and ASP.NET under attack, TeamCity agent hijacking, Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s round</title><link>https://asksumanta.com/insights/tech-news-2026-12-11/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-11/</guid><pubDate>Fri, 11 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>agents</category><category>regulation</category><description>A CTO&#x27;s take: two exploited IIS and ASP.NET flaws, TeamCity build agent hijacking, Google&#x27;s Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s $500M round.</description><content:encoded><![CDATA[<p><em>Two exploited flaws in Microsoft IIS and classic ASP.NET make this a patching week for anyone running Windows web servers, and CISA added a TeamCity bug that lets attackers impersonate build agents. Google began rolling out its Gemini agent in Workspace, the UAE moved data centre licensing to a renamed telecoms regulator, and Exa raised $500 million to build search for AI agents.</em></p><p>This brief covers stories from 9 to 11 December.</p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link><description>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/news.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link></image><item><title>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</title><link>https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</link><guid isPermaLink="true">https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</guid><pubDate>Fri, 11 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><description>OpenAI shut down GPT-5 and o3 in its API on 11 December. Model retirement is now routine, so build for it: inventory, pinned versions, evaluation and a migration budget.</description><content:encoded><![CDATA[<p><em>Today OpenAI shuts down six models in its API, including gpt-5 and o3, six months after announcing it. Every major provider now retires models on a published schedule, and requests to a retired model simply fail. Teams that treat a model like a library version, with an owner, an inventory and an upgrade path, will barely notice. Teams that hard-coded a model name in twenty places will spend this week firefighting.</em></p><section class="block">
+<h2>What happened</h2>
+<p>OpenAI's deprecations page lists six models shutting down in its API on 11 December 2026: gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with dated snapshots going with their base models. The notice was given on 11 June 2026, and the recommended replacement is gpt-6.2-sol<sup class="cite"><a href="#ref-1">1</a></sup>. For gpt-5-pro and o3-pro, the recommendation is gpt-6.2-sol with a pro reasoning setting in the Responses API, so code that called those models has to change how it calls, not only which name it sends<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. After the shutdown, requests to those model IDs fail<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>This is not unusual. Anthropic publishes a lifecycle of active, legacy, deprecated and retired, commits to at least 60 days' notice before retiring a publicly released model, and returns a <code>404 not_found_error</code> from the Messages API once a model is retired. Its current table shows Claude Opus 4.5 deprecated on 23 November 2026 and retiring on 22 January 2027, and it notes that the retirement includes the same model's ID without a date<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Why this is an architecture problem, not a vendor notice</h2>
+<p>Three details in these policies catch teams out.</p>
+<ul>
+<li><b>Aliases retire too.</b> A short model name that points at a dated snapshot is not a stable contract. When the snapshot retires, the alias goes with it<sup class="cite"><a href="#ref-3">3</a></sup>.</li>
+<li><b>Platforms differ.</b> Anthropic states that its dates apply to the platforms it operates, while partner-operated platforms such as Amazon Bedrock and Google-managed Claude on Google Cloud set their own retirement schedules<sup class="cite"><a href="#ref-3">3</a></sup>. The same model can retire on different dates depending on where you call it.</li>
+<li><b>Replacements are not drop-in.</b> A newer model can need different request parameters, as OpenAI's pro variants do<sup class="cite"><a href="#ref-1">1</a></sup>, and almost always behaves differently on your prompts. A name change that passes the build can still change answers in production.</li>
+</ul>
+<p>Put together, a model is a dependency with a known end-of-life, a migration that needs testing, and a schedule set by someone else. That is exactly how mature teams already treat operating systems, runtimes and databases. Most AI stacks were built too quickly to have caught up.</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Notice</b><span>Provider deprecates a model and names a replacement and date</span></li>
+<li class="hl"><b>Find</b><span>Inventory shows every service, key and platform using it</span></li>
+<li class="hl"><b>Evaluate</b><span>Replacement runs against your own evaluation set, not a benchmark</span></li>
+<li><b>Adapt</b><span>Prompts and request parameters changed where behaviour differs</span></li>
+<li><b>Switch</b><span>Configuration change rolled out gradually, with a way back while the old model lives</span></li>
+<li><b>Confirm</b><span>Telemetry shows no remaining calls before the retirement date</span></li>
+</ol>
+<figcaption>A model retirement handled as routine work. The two highlighted steps are where most teams lose time.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>What to build so the next retirement is boring</h2>
+<p><b>1. One place that decides which model a service uses.</b> Model IDs belong in configuration owned by a platform or gateway layer, not scattered through application code. Services should ask for a capability, such as "summarise, standard tier", and the platform maps it to a model. Changing the mapping is then one reviewed change, not a hunt through repositories. My notes on an <a href="https://asksumanta.com/insights/kubernetes-inference-gateway/">inference gateway</a> cover one way to do this.</p>
+<p><b>2. Pin exact versions, and own the upgrade.</b> Use dated or versioned model IDs in production so behaviour changes only when you decide. Pinning does not avoid retirement; it makes the date visible and the change deliberate.</p>
+<p><b>3. An inventory you can query.</b> Anthropic suggests exporting usage from its console, broken down by API key and model, to find deprecated models still in use<sup class="cite"><a href="#ref-3">3</a></sup>. That helps, but it shows one provider and one platform. Instrument your own calls as well. The OpenTelemetry GenAI conventions record the requested model, the model that actually responded and token usage for every call, and can be filtered by model<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/llm-model-retirement-design-for-deprecation/genai-token-usage-by-model.webp" alt="Dashboard chart of gen_ai.client.token.usage over time with filters for gen_ai.operation.name, gen_ai.provider.name, gen_ai.request.model showing claude-haiku-4.5 and claude-opus-4.6, gen_ai.response.model showing a dated snapshot, and gen_ai.token.type" width="1280" height="591" loading="lazy"></div><figcaption>GenAI telemetry separates the model you asked for from the model that answered. The response model column is where a retiring dated snapshot shows up. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry, James Newton-King</a> · CC BY 4.0</span></figcaption></figure>
+<p><b>4. An evaluation set that runs on any model.</b> The real cost of a retirement is proving the replacement is good enough on your tasks. Anthropic's own advice is to test with new models well before the retirement date<sup class="cite"><a href="#ref-3">3</a></sup>. If you already have a task-specific evaluation set, a migration is a few runs and a review. If you do not, every retirement becomes a debate. See <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</p>
+<p><b>5. A calendar and a budget.</b> Track each model in use with its provider, platform, status and earliest retirement date. Anthropic's table, for example, gives "not sooner than" dates for active models<sup class="cite"><a href="#ref-3">3</a></sup>, which is enough to plan a quarter ahead. Then budget engineering time for migrations every year, the same way you budget for runtime upgrades.</p>
+<table class="tbl">
+<thead><tr><th>Control</th><th>Without it</th><th>With it</th></tr></thead>
+<tbody>
+<tr><td>Central model mapping</td><td>Model names in code across many services</td><td>One reviewed configuration change</td></tr>
+<tr><td>Pinned versions</td><td>Behaviour changes when an alias moves</td><td>Changes happen only when you choose</td></tr>
+<tr><td>Usage telemetry</td><td>Retirement found by a production error</td><td>Every caller known weeks ahead</td></tr>
+<tr><td>Portable evaluation set</td><td>Migration argued from anecdotes</td><td>Replacement accepted on evidence</td></tr>
+<tr><td>Lifecycle calendar</td><td>Surprise work in a busy quarter</td><td>Planned, budgeted migrations</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="block">
+<h2>If you are affected today</h2>
+<ul>
+<li>Search configuration, code and secrets stores for the retired model IDs, including dated snapshots, and check usage by key in the provider's console.</li>
+<li>Check calls that go through other platforms or third-party tools; their schedules and model names may differ.</li>
+<li>For pro variants, change the request shape as well as the name, then rerun your evaluation set before widening the rollout<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+<li>Watch error rates by model for the next few days: anything still calling a retired ID will fail rather than degrade.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Treat every model as a dependency with an end-of-life date. Map models centrally, pin versions, know every caller, keep an evaluation set ready, and budget for migrations before the notice arrives.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Model retirement is the AI version of an operating system reaching end of support, except it arrives every few months and the replacement thinks differently. The cost is not the code change; it is the confidence that answers are still right. Teams that invested in evaluation and telemetry for quality reasons get model migrations almost free. Teams that did not are paying for that gap this week, and will pay again at the next retirement.</p>
+<p>If you want your AI platform to absorb model changes without drama, I am an <a href="https://asksumanta.com/ai-architect/">AI architect</a> and <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. For the telemetry side, see <a href="https://asksumanta.com/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a>.</p>
+</section><p><a href="https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 11 December 2026: IIS and ASP.NET under attack, TeamCity agent hijacking, Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s round</title><link>https://asksumanta.com/insights/tech-news-2026-12-11/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-11/</guid><pubDate>Fri, 11 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>agents</category><category>regulation</category><description>A CTO&#x27;s take: two exploited IIS and ASP.NET flaws, TeamCity build agent hijacking, Google&#x27;s Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s $500M round.</description><content:encoded><![CDATA[<p><em>Two exploited flaws in Microsoft IIS and classic ASP.NET make this a patching week for anyone running Windows web servers, and CISA added a TeamCity bug that lets attackers impersonate build agents. Google began rolling out its Gemini agent in Workspace, the UAE moved data centre licensing to a renamed telecoms regulator, and Exa raised $500 million to build search for AI agents.</em></p><p>This brief covers stories from 9 to 11 December.</p>
 <figure class="dgm">
 <div class="dgm-stack">
 <div class="dgm-tier"><small>Rules and money</small><div class="dgm-nodes"><span>UAE data centre licensing<em>moves to the National Telecommunications Authority</em></span><span>Exa Series D<em>search built for agents</em></span></div></div>
@@ -2548,70 +2611,4 @@
 <li>If you sell into Saudi Arabia, review your hosting and data residency plan.</li>
 </ul>
 <p>See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-02/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>LLMjacking after Black October: how to stop stolen AI keys becoming somebody else&#x27;s compute budget</title><link>https://asksumanta.com/insights/llmjacking-stolen-ai-keys-black-october/</link><guid isPermaLink="true">https://asksumanta.com/insights/llmjacking-stolen-ai-keys-black-october/</guid><pubDate>Sun, 01 Nov 2026 21:25:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>finops</category><description>Wiz&#x27;s Black October report shows stolen AI keys fuelling LLMjacking. A CTO&#x27;s take on where keys leak, how to cap damage and what to monitor across your AI stack.</description><content:encoded><![CDATA[<p><em>On 30 October, Wiz described a month of breaches at AI developer platforms, with stored AI credentials stolen and model access resold. LLMjacking is not new, but AI keys have quietly become some of the most valuable secrets a company holds, and many teams still treat them like a config value. Here is where they leak, how to limit the damage, and what to watch.</em></p><section class="block">
-<h2>What happened</h2>
-<p>Wiz published "Black October" on 30 October, describing a series of security incidents at AI developer and hosting platforms during the month<sup class="cite"><a href="#ref-1">1</a></sup>. Several platforms attributed their incidents to credential access, and the common thread was stored environment variables holding AI keys; Wiz found no single shared vulnerability and linked key-checking activity to resellers of model access, without claiming they carried out the intrusions<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. In the same week, a tampered coding extension tried to plant backdoors on developer machines, the kind of foothold that exposes whatever keys a laptop holds<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p>The pattern has a name. Sysdig described LLMjacking in 2024: attackers use stolen cloud credentials to reach hosted model services, check which keys work, and resell the access, leaving victims with the bill<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>. What has changed is scale: more teams, more platforms and more keys, often with no spending limits.</p>
-</section>
-
-<section class="block">
-<h2>Why AI keys are different</h2>
-<p>A leaked database password is serious, but its damage is bounded by what is in the database. A leaked model key with no limits turns directly into spend, at machine speed, and the first sign is often the invoice. AI keys also spread more widely than most secrets: into notebooks, hosted dev platforms, CI variables, editor settings and personal accounts, because getting started with AI is designed to be easy.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Where keys leak</small><div class="dgm-nodes"><span>Hosted dev platforms<em>environment variables</em></span><span>Laptops and editors<em>extensions, config files</em></span><span>CI and repos<em>variables, history</em></span></div></div>
-<div class="dgm-tier"><small>Contain</small><div class="dgm-nodes"><span class="hl">AI gateway<em>one route to every model</em></span><span>Per-team keys<em>small blast radius</em></span><span>Short-lived credentials<em>expire quickly</em></span></div></div>
-<div class="dgm-tier"><small>Cap</small><div class="dgm-nodes"><span class="hl">Spend limits<em>per key, per day</em></span><span>Rate limits<em>per key, per model</em></span></div></div>
-<div class="dgm-tier"><small>Detect</small><div class="dgm-nodes"><span class="hl">Usage telemetry<em>tokens by key and model</em></span><span>Anomaly alerts<em>new regions, models, hours</em></span></div></div>
-<div class="dgm-tier"><small>Respond</small><div class="dgm-nodes"><span>Revoke in minutes<em>from one place</em></span><span>Rotate everywhere<em>scripted</em></span></div></div>
-</div>
-<figcaption>You cannot stop every leak. You can make each leaked key small, visible and quick to kill.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>A practical playbook</h2>
-<p><strong>1. Find every key.</strong> Inventory provider accounts, cloud model services and keys across teams, platforms and CI. Rotate anything stored on a platform named in the Wiz report or any third-party platform you cannot vouch for<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-<p><strong>2. Put a gateway in front of models.</strong> Applications and developers call your gateway, not providers directly. The gateway holds the real provider credentials, issues per-team or per-application keys, and enforces quotas. A key stolen from a laptop is then a key to your gateway, with your limits and your logs. See <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a> and <a href="https://asksumanta.com/case-studies/uae-software-house-ai-developer-toolchain-security/">securing AI coding tools</a>.</p>
-<p><strong>3. Set spend and rate limits per key.</strong> Every key gets a daily budget and an alert well below it. Production keys get headroom; experiment keys do not.</p>
-<p><strong>4. Use cloud identity instead of static keys where you can.</strong> For cloud-hosted models, prefer workload identity and short-lived credentials over long-lived access keys, and restrict which models and regions each identity can use. Sysdig's research noted that not every model API call appeared in default cloud audit logs, so check that your logging covers the calls you rely on<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p><strong>5. Watch usage like a security signal.</strong> Record tokens, model and caller on every request. The OpenTelemetry generative AI conventions capture model and token usage per call, which gives you the baseline that anomaly alerts need<sup class="cite"><a href="#ref-6">6</a></sup>. See <a href="https://asksumanta.com/insights/focus-finops-ai-cost-allocation/">AI cost allocation</a>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/llmjacking-stolen-ai-keys-black-october/token-usage-trace.webp" alt="Jaeger trace of a chat call to a language model showing span tags including requested model, response model, input tokens and output tokens" width="1400" height="622" loading="lazy"></div><figcaption>Model and token usage recorded on every call: the baseline that makes stolen-key abuse visible quickly. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2024/otel-generative-ai/" target="_blank" rel="noopener">OpenTelemetry blog, Drew Robbins and Liudmila Molkova</a> · CC BY 4.0</span></figcaption></figure>
-<p><strong>6. Rehearse revocation.</strong> Know how to revoke a key, rotate provider credentials behind the gateway and confirm usage stopped, in minutes, outside office hours.</p>
-<div class="callout"><p>Treat AI keys like payment cards: issue them per holder, set a limit, watch the statement daily and cancel at the first odd charge.</p></div>
-</section>
-
-<section class="block">
-<h2>What to alert on</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Baseline</b><span>Normal tokens per key by hour, model and region</span></li>
-<li><b>New model</b><span>A key starts calling a model it never used</span></li>
-<li class="hl"><b>Volume</b><span>Usage jumps well above the key's normal range</span></li>
-<li><b>Odd hours</b><span>Sustained traffic when the owning team is offline</span></li>
-<li class="hl"><b>New origin</b><span>Calls from networks or regions the key never used</span></li>
-<li><b>Act</b><span>Auto-throttle, page the owner, revoke if unexplained</span></li>
-</ol>
-<figcaption>Simple rules catch most abuse; the hard part is having per-key data at all.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>Who should act</h2>
-<ul>
-<li><strong>Any team using hosted AI dev platforms</strong>: rotate keys stored there this week.</li>
-<li><strong>Companies with cloud-hosted models</strong>: review which identities can invoke which models, and in which regions.</li>
-<li><strong>Finance and FinOps</strong>: add AI spend to daily anomaly checks, not monthly reviews.</li>
-<li><strong>Regulated firms</strong>: a stolen key that can reach customer data through a model is a data incident, not just a cost problem; see <a href="https://asksumanta.com/regions/">where I work</a> for regional rules.</li>
-</ul>
-</section>
-
-<section class="block">
-<h2>CTO take</h2>
-<p>October showed that attackers now go after AI keys directly, because those keys turn straight into resellable compute. The fix is not exotic: one gateway, keys per team, limits per key, telemetry per call and practised revocation. Teams that already run AI through a gateway for cost and quality reasons get most of this for free. Teams that do not should start there. For the wider week, see the <a href="https://asksumanta.com/insights/tech-news-2026-11-01/">1 November tech news</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help teams design AI gateways, key management and spend controls that keep model access safe and affordable. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a> or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/llmjacking-stolen-ai-keys-black-october/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-02/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
