@@ -1,0 +1,75 @@
+<!--{"title": "Real-world evidence analysis code is software: treat it that way", "description": "Studies fail quietly when analysis code is a one-off. How to bring automation, review, testing and versioning to real-world evidence work, using OHDSI practice.", "h1": "Real-world evidence analysis code is software: treat it that way", "kicker": "Healthcare data · Field note", "lede": "Health data teams invest heavily in the data: the ETL into OMOP, the vocabulary mapping, the quality dashboards. Then the analysis that turns that data into evidence is often run from a notebook, by one person, once. The OHDSI community's answer is blunt: every study is a software development exercise. Here is what that means in practice, and what engineering leaders should put in place around their analysts.", "date": "2026-12-12", "datetime": "2026-12-12T21:30:00+04:00", "readtime": "7 min read", "format": "field-note", "tags": ["healthcare", "omop", "data"], "keywords": ["real-world evidence reproducibility", "observational study software validity", "OHDSI study package", "OHDSI Methods Library", "double coding code review", "pre-specified study protocol", "OMOP analysis pipeline", "RWE engineering practices", "reproducible health analytics", "evidence quality OHDSI"], "faq": [["Why should observational study code be fully automated?", "Because reliable evidence has to be repeatable. The Book of OHDSI says every analysis generating evidence should be implemented so the entire analysis, from data in the OMOP Common Data Model to the final tables and figures, can be rerun with a single command. Manual steps cannot be reviewed or repeated."], ["Is code review or double coding better for study code?", "Each has costs. Code review is less work but a reviewer can miss errors. Double coding, where two people implement the analysis independently, is labour intensive and the two versions almost always differ because of small arbitrary choices, so the programmers end up aligning and lose independence. Many teams use review plus validated libraries."], ["What is an OHDSI study package?", "The machine-readable implementation of a study, prepared alongside the human-readable protocol. It is used first to run diagnostics, whose results go back into the protocol, and then to execute the study. The protocol and package can be registered before execution."]], "related": ["/fractional-cto/", "/regions/", "/insights/omop-data-quality-checks/"], "citations": [{"title": "The Book of OHDSI: Software Validity", "url": "https://ohdsi.github.io/TheBookOfOhdsi/SoftwareValidity.html", "publisher": "OHDSI"}, {"title": "The Book of OHDSI: Study Steps", "url": "https://ohdsi.github.io/TheBookOfOhdsi/StudySteps.html", "publisher": "OHDSI"}, {"title": "The Book of OHDSI: Evidence Quality", "url": "https://ohdsi.github.io/TheBookOfOhdsi/EvidenceQuality.html", "publisher": "OHDSI"}, {"title": "OHDSI Methods Library", "url": "https://ohdsi.github.io/MethodsLibrary/", "publisher": "OHDSI"}]}-->
+
+<section class="block">
+<h2>The gap between the data platform and the evidence</h2>
+<p>The Book of OHDSI splits evidence quality into four parts: data quality, clinical validity, software validity and method validity. Software validity asks a simple question: can we trust that the process transforming and analysing the data does what it is supposed to do<sup class="cite"><a href="#ref-3">3</a></sup>? In most organisations I review, data quality has an owner, a dashboard and a budget. Software validity has none of those. The analysis is treated as a piece of research, not a piece of software, and so it gets none of the controls the platform team takes for granted.</p>
+<p>The book describes the traditional pattern well: a database expert extracts a dataset, hands it to an analyst, who works on it in an interactive tool until a result appears, and little is preserved of how it came about<sup class="cite"><a href="#ref-1">1</a></sup>. For an internal question, that may be acceptable. For evidence that supports a regulatory submission, a payer negotiation or a clinical guideline, it is not.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span class="hl">Method validity<em>is the design right for the question and the data?</em></span></div></div>
+<div class="dgm-tier"><small>Analysis</small><div class="dgm-nodes"><span class="hl">Software validity<em>does the code do what the protocol says?</em></span></div></div>
+<div class="dgm-tier"><small>Definitions</small><div class="dgm-nodes"><span>Clinical validity<em>do cohorts and outcomes match clinical intent?</em></span></div></div>
+<div class="dgm-tier"><small>Data</small><div class="dgm-nodes"><span>Data quality<em>complete, plausible, conformant to the CDM</em></span></div></div>
+</div>
+<figcaption>OHDSI's four components of evidence quality, drawn as layers. Platform teams usually own the bottom one; the highlighted layers are where engineering practice is most often missing.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>1. One command from data to results</h2>
+<p>The OHDSI rule is that every analysis generating evidence must be fully automated: implemented so the entire analysis, from data in the Common Data Model to results including tables and figures, can be redone with a single command. The analysis can be as small as one count or as large as calibrated estimates for millions of questions; the principle is the same<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>For an engineering leader, this translates into three concrete requirements:</p>
+<ul>
+<li><b>No manual steps.</b> No exported spreadsheets edited by hand, no cells run out of order, no "I fixed that one value". If a step cannot be scripted, it cannot be repeated.</li>
+<li><b>A runnable environment.</b> Pin the language runtime and package versions, and run the analysis in the same container or managed environment every time, so a rerun next year gives the same answer on the same data.</li>
+<li><b>Inputs named, not assumed.</b> The CDM snapshot, vocabulary version and cohort definitions used should be recorded with the results, because each can change between runs.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>2. Protocol and code, built side by side</h2>
+<p>The book's study process separates a human-readable protocol from a machine-readable study package and builds them in parallel. The package is used first to run diagnostics, such as checking that comparison groups overlap enough for the study to be feasible, and those diagnostics are written back into the protocol before the full study runs<sup class="cite"><a href="#ref-2">2</a></sup>. It also stresses pre-specifying the design, because evolving the approach after seeing data invites bias<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/real-world-evidence-analysis-code-is-software/ohdsi-study-process.webp" alt="Diagram of the OHDSI study process: a research question leads to writing a protocol and implementing the study in parallel; the study package runs diagnostics that feed back into the protocol; then the protocol and study package are registered and the study is executed to produce results" width="1280" height="750" loading="lazy"></div><figcaption>The OHDSI study process: protocol and study package developed together, diagnostics feeding back, then registration and execution. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/StudySteps.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>In engineering terms, the protocol is the specification and the study package is the implementation, and both belong in version control. Tag the commit that produced each set of results. When someone asks in two years which definition of "new user" a study used, the answer should be a link, not a memory.</p>
+</section>
+
+<section class="block">
+<h2>3. Choose a validation method deliberately</h2>
+<p>The book names two practical ways to validate study code. Code review is less work, but the reviewer might miss errors. Double coding, where two people implement the analysis independently and compare, is labour intensive, and the two versions almost always produce different results because of small arbitrary choices, such as whether "until exposure end" includes the end date; the programmers then have to align, which breaks their independence<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>My practical rule: use review for everything, and reserve double coding for the few numbers that will carry a decision on their own. More importantly, write down the arbitrary choices as they are made. The "until exposure end" kind of question is exactly what a reviewer cannot see in code without a note explaining the intent.</p>
+<table class="tbl">
+<thead><tr><th>Approach</th><th>Cost</th><th>What it catches</th><th>Use for</th></tr></thead>
+<tbody>
+<tr><td>Code review</td><td>Low</td><td>Logic errors visible in the code, unclear intent</td><td>Every study</td></tr>
+<tr><td>Double coding</td><td>High</td><td>Errors one person would repeat; ambiguous specifications</td><td>Headline results that drive a decision</td></tr>
+<tr><td>Validated library functions</td><td>Low per study</td><td>Errors in standard methods, through the library's own tests</td><td>Anything a standard design covers</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="block">
+<h2>4. Push complexity into tested libraries</h2>
+<p>The strongest move is to write less custom code. The OHDSI Methods Library provides functions that let most observational studies be implemented in a few lines, which shifts most of the burden of establishing validity from the study to the library<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>. The library in turn is validated by its development process and testing: unit tests run automatically when changes are pushed and must pass before a release, simulations check complex methods against known models, and releases follow semantic versioning so users know whether an upgrade can change results<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>The book also notes that unit testing is less useful for a one-off study, where the relationship between input data and results is too complex to specify expected outputs<sup class="cite"><a href="#ref-1">1</a></sup>. That is the argument for libraries: test the reusable parts properly, keep the study-specific code thin, and review it carefully. The same logic applies whether you use OHDSI tools or your own.</p>
+<div class="callout"><p><b>The short version.</b> One command from data to results, protocol and code versioned together, review for everything and double coding for the decisive numbers, and as little custom code as the question allows.</p></div>
+</section>
+
+<section class="block">
+<h2>What to put in place</h2>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Week 1</small><b>Baseline</b><ul><li>List live studies and where code lives</li><li>Find manual steps</li><li>Record CDM and vocabulary versions in use</li></ul></div>
+<div><small>Month 1</small><b>Standards</b><ul><li>Repository template for study packages</li><li>Pinned analysis environment</li><li>Review required before execution</li></ul></div>
+<div><small>Quarter 1</small><b>Libraries</b><ul><li>Standard designs through validated libraries</li><li>Shared, tested internal functions</li><li>Results tagged to commits</li></ul></div>
+<div><small>Ongoing</small><b>Assurance</b><ul><li>Double coding for decisive results</li><li>Reruns on new data snapshots</li><li>Periodic audit of a random study</li></ul></div>
+</div>
+<figcaption>A staged way to bring analysis code up to the standard of the platform beneath it.</figcaption>
+</figure>
+<p>None of this needs new technology. It needs the platform team and the analysts to agree that the analysis is part of the system. For the data side, see <a href="/insights/omop-data-quality-checks/">OMOP data quality checks</a> and <a href="/insights/designing-an-omop-etl/">designing an OMOP ETL</a>; for the methods side, <a href="/insights/empirical-calibration-negative-controls/">empirical calibration with negative controls</a> and <a href="/insights/real-world-evidence-study-designs-omop/">real-world evidence study designs</a>.</p>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Health data organisations often discover this gap when someone outside asks to reproduce a result: a regulator, a partner, a journal reviewer or a new analyst. At that point the cost is high and the answer is uncertain. Treating analysis code as software is cheap by comparison, and it is the part of evidence quality an engineering leader can fix directly without becoming an epidemiologist.</p>
+<p>If you run a health data platform and want the evidence it produces to stand up to scrutiny, I am a <a href="/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally, and you can see how I work across <a href="/regions/">regions</a>. You can <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>

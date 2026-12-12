@@ -1,6 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</title><link>https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</link><guid isPermaLink="true">https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</guid><pubDate>Fri, 11 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><description>OpenAI shut down GPT-5 and o3 in its API on 11 December. Model retirement is now routine, so build for it: inventory, pinned versions, evaluation and a migration budget.</description><content:encoded><![CDATA[<p><em>Today OpenAI shuts down six models in its API, including gpt-5 and o3, six months after announcing it. Every major provider now retires models on a published schedule, and requests to a retired model simply fail. Teams that treat a model like a library version, with an owner, an inventory and an upgrade path, will barely notice. Teams that hard-coded a model name in twenty places will spend this week firefighting.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 12 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Real-world evidence analysis code is software: treat it that way</title><link>https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</link><guid isPermaLink="true">https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</guid><pubDate>Sat, 12 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>Studies fail quietly when analysis code is a one-off. How to bring automation, review, testing and versioning to real-world evidence work, using OHDSI practice.</description><content:encoded><![CDATA[<p><em>Health data teams invest heavily in the data: the ETL into OMOP, the vocabulary mapping, the quality dashboards. Then the analysis that turns that data into evidence is often run from a notebook, by one person, once. The OHDSI community&#x27;s answer is blunt: every study is a software development exercise. Here is what that means in practice, and what engineering leaders should put in place around their analysts.</em></p><section class="block">
+<h2>The gap between the data platform and the evidence</h2>
+<p>The Book of OHDSI splits evidence quality into four parts: data quality, clinical validity, software validity and method validity. Software validity asks a simple question: can we trust that the process transforming and analysing the data does what it is supposed to do<sup class="cite"><a href="#ref-3">3</a></sup>? In most organisations I review, data quality has an owner, a dashboard and a budget. Software validity has none of those. The analysis is treated as a piece of research, not a piece of software, and so it gets none of the controls the platform team takes for granted.</p>
+<p>The book describes the traditional pattern well: a database expert extracts a dataset, hands it to an analyst, who works on it in an interactive tool until a result appears, and little is preserved of how it came about<sup class="cite"><a href="#ref-1">1</a></sup>. For an internal question, that may be acceptable. For evidence that supports a regulatory submission, a payer negotiation or a clinical guideline, it is not.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span class="hl">Method validity<em>is the design right for the question and the data?</em></span></div></div>
+<div class="dgm-tier"><small>Analysis</small><div class="dgm-nodes"><span class="hl">Software validity<em>does the code do what the protocol says?</em></span></div></div>
+<div class="dgm-tier"><small>Definitions</small><div class="dgm-nodes"><span>Clinical validity<em>do cohorts and outcomes match clinical intent?</em></span></div></div>
+<div class="dgm-tier"><small>Data</small><div class="dgm-nodes"><span>Data quality<em>complete, plausible, conformant to the CDM</em></span></div></div>
+</div>
+<figcaption>OHDSI's four components of evidence quality, drawn as layers. Platform teams usually own the bottom one; the highlighted layers are where engineering practice is most often missing.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>1. One command from data to results</h2>
+<p>The OHDSI rule is that every analysis generating evidence must be fully automated: implemented so the entire analysis, from data in the Common Data Model to results including tables and figures, can be redone with a single command. The analysis can be as small as one count or as large as calibrated estimates for millions of questions; the principle is the same<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>For an engineering leader, this translates into three concrete requirements:</p>
+<ul>
+<li><b>No manual steps.</b> No exported spreadsheets edited by hand, no cells run out of order, no "I fixed that one value". If a step cannot be scripted, it cannot be repeated.</li>
+<li><b>A runnable environment.</b> Pin the language runtime and package versions, and run the analysis in the same container or managed environment every time, so a rerun next year gives the same answer on the same data.</li>
+<li><b>Inputs named, not assumed.</b> The CDM snapshot, vocabulary version and cohort definitions used should be recorded with the results, because each can change between runs.</li>
+</ul>
+</section>
+
+<section class="block">
+<h2>2. Protocol and code, built side by side</h2>
+<p>The book's study process separates a human-readable protocol from a machine-readable study package and builds them in parallel. The package is used first to run diagnostics, such as checking that comparison groups overlap enough for the study to be feasible, and those diagnostics are written back into the protocol before the full study runs<sup class="cite"><a href="#ref-2">2</a></sup>. It also stresses pre-specifying the design, because evolving the approach after seeing data invites bias<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/real-world-evidence-analysis-code-is-software/ohdsi-study-process.webp" alt="Diagram of the OHDSI study process: a research question leads to writing a protocol and implementing the study in parallel; the study package runs diagnostics that feed back into the protocol; then the protocol and study package are registered and the study is executed to produce results" width="1280" height="750" loading="lazy"></div><figcaption>The OHDSI study process: protocol and study package developed together, diagnostics feeding back, then registration and execution. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/StudySteps.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
+<p>In engineering terms, the protocol is the specification and the study package is the implementation, and both belong in version control. Tag the commit that produced each set of results. When someone asks in two years which definition of "new user" a study used, the answer should be a link, not a memory.</p>
+</section>
+
+<section class="block">
+<h2>3. Choose a validation method deliberately</h2>
+<p>The book names two practical ways to validate study code. Code review is less work, but the reviewer might miss errors. Double coding, where two people implement the analysis independently and compare, is labour intensive, and the two versions almost always produce different results because of small arbitrary choices, such as whether "until exposure end" includes the end date; the programmers then have to align, which breaks their independence<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>My practical rule: use review for everything, and reserve double coding for the few numbers that will carry a decision on their own. More importantly, write down the arbitrary choices as they are made. The "until exposure end" kind of question is exactly what a reviewer cannot see in code without a note explaining the intent.</p>
+<table class="tbl">
+<thead><tr><th>Approach</th><th>Cost</th><th>What it catches</th><th>Use for</th></tr></thead>
+<tbody>
+<tr><td>Code review</td><td>Low</td><td>Logic errors visible in the code, unclear intent</td><td>Every study</td></tr>
+<tr><td>Double coding</td><td>High</td><td>Errors one person would repeat; ambiguous specifications</td><td>Headline results that drive a decision</td></tr>
+<tr><td>Validated library functions</td><td>Low per study</td><td>Errors in standard methods, through the library's own tests</td><td>Anything a standard design covers</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="block">
+<h2>4. Push complexity into tested libraries</h2>
+<p>The strongest move is to write less custom code. The OHDSI Methods Library provides functions that let most observational studies be implemented in a few lines, which shifts most of the burden of establishing validity from the study to the library<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>. The library in turn is validated by its development process and testing: unit tests run automatically when changes are pushed and must pass before a release, simulations check complex methods against known models, and releases follow semantic versioning so users know whether an upgrade can change results<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>The book also notes that unit testing is less useful for a one-off study, where the relationship between input data and results is too complex to specify expected outputs<sup class="cite"><a href="#ref-1">1</a></sup>. That is the argument for libraries: test the reusable parts properly, keep the study-specific code thin, and review it carefully. The same logic applies whether you use OHDSI tools or your own.</p>
+<div class="callout"><p><b>The short version.</b> One command from data to results, protocol and code versioned together, review for everything and double coding for the decisive numbers, and as little custom code as the question allows.</p></div>
+</section>
+
+<section class="block">
+<h2>What to put in place</h2>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Week 1</small><b>Baseline</b><ul><li>List live studies and where code lives</li><li>Find manual steps</li><li>Record CDM and vocabulary versions in use</li></ul></div>
+<div><small>Month 1</small><b>Standards</b><ul><li>Repository template for study packages</li><li>Pinned analysis environment</li><li>Review required before execution</li></ul></div>
+<div><small>Quarter 1</small><b>Libraries</b><ul><li>Standard designs through validated libraries</li><li>Shared, tested internal functions</li><li>Results tagged to commits</li></ul></div>
+<div><small>Ongoing</small><b>Assurance</b><ul><li>Double coding for decisive results</li><li>Reruns on new data snapshots</li><li>Periodic audit of a random study</li></ul></div>
+</div>
+<figcaption>A staged way to bring analysis code up to the standard of the platform beneath it.</figcaption>
+</figure>
+<p>None of this needs new technology. It needs the platform team and the analysts to agree that the analysis is part of the system. For the data side, see <a href="https://asksumanta.com/insights/omop-data-quality-checks/">OMOP data quality checks</a> and <a href="https://asksumanta.com/insights/designing-an-omop-etl/">designing an OMOP ETL</a>; for the methods side, <a href="https://asksumanta.com/insights/empirical-calibration-negative-controls/">empirical calibration with negative controls</a> and <a href="https://asksumanta.com/insights/real-world-evidence-study-designs-omop/">real-world evidence study designs</a>.</p>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Health data organisations often discover this gap when someone outside asks to reproduce a result: a regulator, a partner, a journal reviewer or a new analyst. At that point the cost is high and the answer is uncertain. Treating analysis code as software is cheap by comparison, and it is the part of evidence quality an engineering leader can fix directly without becoming an epidemiologist.</p>
+<p>If you run a health data platform and want the evidence it produces to stand up to scrutiny, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally, and you can see how I work across <a href="https://asksumanta.com/regions/">regions</a>. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</title><link>https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</link><guid isPermaLink="true">https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</guid><pubDate>Fri, 11 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><description>OpenAI shut down GPT-5 and o3 in its API on 11 December. Model retirement is now routine, so build for it: inventory, pinned versions, evaluation and a migration budget.</description><content:encoded><![CDATA[<p><em>Today OpenAI shuts down six models in its API, including gpt-5 and o3, six months after announcing it. Every major provider now retires models on a published schedule, and requests to a retired model simply fail. Teams that treat a model like a library version, with an owner, an inventory and an upgrade path, will barely notice. Teams that hard-coded a model name in twenty places will spend this week firefighting.</em></p><section class="block">
 <h2>What happened</h2>
 <p>OpenAI's deprecations page lists six models shutting down in its API on 11 December 2026: gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with dated snapshots going with their base models. The notice was given on 11 June 2026, and the recommended replacement is gpt-6.2-sol<sup class="cite"><a href="#ref-1">1</a></sup>. For gpt-5-pro and o3-pro, the recommendation is gpt-6.2-sol with a pro reasoning setting in the Responses API, so code that called those models has to change how it calls, not only which name it sends<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. After the shutdown, requests to those model IDs fail<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
 <p>This is not unusual. Anthropic publishes a lifecycle of active, legacy, deprecated and retired, commits to at least 60 days' notice before retiring a publicly released model, and returns a <code>404 not_found_error</code> from the Messages API once a model is retired. Its current table shows Claude Opus 4.5 deprecated on 23 November 2026 and retiring on 22 January 2027, and it notes that the retirement includes the same model's ID without a date<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
@@ -3184,51 +3256,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: start with the evidence record and the case model, because they shape everything else, and treat the regulator's definition of actionable intelligence as an engineering requirement with a threshold and an owner. Differently: bring operations and the contact centre in on friction design from the first week. The best interventions came from the people who talk to scam victims, not from the risk model. Related patterns are in <a href="https://asksumanta.com/insights/idempotent-payments-order-pipelines/">idempotent payment pipelines</a> and <a href="https://asksumanta.com/case-studies/saudi-bank-deepfake-resistant-onboarding/">deepfake-resistant onboarding</a>.</p>
-<p>If you run a regulated Australian business, my <a href="https://asksumanta.com/fractional-cto-australia/">work with Australian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/australia-bank-scams-prevention-framework/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 18 November 2026: the Optimizely supply chain attack, Nvidia&#x27;s first results without Huang, New York&#x27;s AI enforcement unit and Microsoft&#x27;s MAI Code 2</title><link>https://asksumanta.com/insights/tech-news-2026-11-18/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-18/</guid><pubDate>Wed, 18 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>governance</category><description>A CTO&#x27;s take: attackers inject malware via Optimizely into 178 sites, Nvidia beats and raises in its first post-Huang results, New York forms an AI enforcement unit.</description><content:encoded><![CDATA[<p><em>Attackers used a flaw in Optimizely&#x27;s experimentation platform to inject malicious JavaScript into the websites of 178 organisations, a reminder that every third-party script runs with your site&#x27;s full trust. Nvidia reported strong results and raised guidance in its first quarter under an interim chief executive, New York set up a unit to enforce its AI safety law, and Microsoft released cheaper coding models.</em></p><p>Today's brief covers stories from 16 to 17 November.</p>
-
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Sign up</b><span>An attacker abuses a flaw in a vendor's account sign-up flow</span></li>
-<li><b>Write</b><span>They gain write access to other customers' projects</span></li>
-<li class="hl"><b>Inject</b><span>Malicious JavaScript is added to a custom code field</span></li>
-<li><b>Serve</b><span>The vendor's CDN delivers it to every page of customers' sites</span></li>
-<li class="hl"><b>Steal</b><span>Visitors' payment details and crypto transfers are targeted</span></li>
-<li><b>Contain</b><span>The vendor fixes the flaw, removes code and revokes tokens</span></li>
-</ol>
-<figcaption>How a flaw in one vendor became malware on 178 organisations' websites, as reported.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Attackers inject malware into 178 websites through Optimizely</h2>
-<p>Optimizely said an unauthorised party exploited a flaw in its Experimentation account sign-up flow to inject malicious JavaScript into some customer projects; Report URI identified infected snippets across 178 organisations, including major media and technology brands<sup class="cite"><a href="#ref-1">1</a></sup>. The Register reports the code targeted visitors' payment details and cryptocurrency transfers, and Optimizely says it fixed the flaw, removed the code, revoked tokens and notified customers<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> any third-party script on your site runs with your site's full trust. List every script you load, keep testing, analytics and marketing tags off payment and login pages, restrict what scripts can do with a Content Security Policy, monitor scripts for unexpected changes and make sure you can switch a vendor's tag off in minutes. Payment card rules already require monitoring of scripts on payment pages; this shows why. See the <a href="https://asksumanta.com/case-studies/indonesia-ewallet-payment-page-script-security/">payment page script security case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Nvidia beats and raises in its first results without Huang</h2>
-<p>Nvidia reported third-quarter fiscal 2027 revenue of $115.8 billion, with data centre revenue of $107.6 billion, and guided next-quarter revenue to about $130 billion<sup class="cite"><a href="#ref-3">3</a></sup>. CNBC notes it was the company's first report since Jensen Huang resigned as chief executive, with Colette Kress serving as interim CEO<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> demand for AI hardware is still rising, which means capacity stays tight and expensive for most buyers into next year. Plan for that: commit to capacity only where usage is proven, make models cheaper to run, and keep your stack portable across providers. See <a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">AI capacity contracts</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. New York creates a unit to enforce its AI safety law</h2>
-<p>New York Attorney General Letitia James announced an AI Safety, Standards, Enforcement and Transparency unit, which her office describes as the first in the country dedicated to enforcing AI laws, and which will enforce the state's RAISE Act for frontier AI developers<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> enforcement capacity is following the laws. The direct duties fall on large model developers, but expect providers to ask customers for help with incident reporting and to update terms. Keep a record of the AI models you use and how; see the <a href="https://asksumanta.com/insights/board-ai-briefing-checklist/">board AI briefing checklist</a> and the <a href="https://asksumanta.com/fractional-cto-united-states/">US page</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. Microsoft releases MAI Code 2 for coding</h2>
-<p>Microsoft announced MAI Code 2 and MAI Code 2 Flash at Ignite, available in GitHub Copilot, alongside other new MAI models; Microsoft's own benchmarks claim performance close to leading frontier models at a much lower price<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> coding model choice is becoming a cost lever, not just a quality one. Test new models on your own repositories and tasks before switching, and keep your coding agent policy independent of any one model; see <a href="https://asksumanta.com/insights/ai-coding-policy-engineering-teams/">AI coding policy for engineering teams</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Inventory third-party scripts on your sites and remove any from payment and login pages.</li>
-<li>Add or tighten a Content Security Policy and script change monitoring.</li>
-<li>Revisit AI capacity plans in light of continued tight supply.</li>
-<li>Trial new coding models on real tasks before changing defaults.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-18/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you run a regulated Australian business, my <a href="https://asksumanta.com/fractional-cto-australia/">work with Australian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/australia-bank-scams-prevention-framework/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
