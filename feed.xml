@@ -1,6 +1,87 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 12 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Real-world evidence analysis code is software: treat it that way</title><link>https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</link><guid isPermaLink="true">https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</guid><pubDate>Sat, 12 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>Studies fail quietly when analysis code is a one-off. How to bring automation, review, testing and versioning to real-world evidence work, using OHDSI practice.</description><content:encoded><![CDATA[<p><em>Health data teams invest heavily in the data: the ETL into OMOP, the vocabulary mapping, the quality dashboards. Then the analysis that turns that data into evidence is often run from a notebook, by one person, once. The OHDSI community&#x27;s answer is blunt: every study is a software development exercise. Here is what that means in practice, and what engineering leaders should put in place around their analysts.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 13 Dec 2026 16:00:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Before the removal notice bites: clearing Kubernetes deprecations at a Southeast Asian payments processor</title><link>https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</guid><pubDate>Sun, 13 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>fintech</category><description>How a Southeast Asian payments processor can move off kube-proxy IPVS and cgroup v1 before Kubernetes removes them, safely, on a platform handling 1M+ payments a day.</description><content:encoded><![CDATA[<p><em>A payments processor in the Philippines, serving merchants across Southeast Asia and handling more than a million transactions a day, ran its platform on self-managed Kubernetes clusters. Upgrades had slipped, and two of its foundations were on borrowed time: kube-proxy in IPVS mode and nodes still on cgroup v1. Both were deprecated, and Kubernetes had now put a date on the first. The task was to move off both without a single payment noticing.</em></p><h2>The situation</h2>
+<p>A payments processor based in the Philippines provided card acceptance and transfers for merchants across Southeast Asia, handling more than a million transactions a day. Its platform ran on several self-managed Kubernetes clusters built with kubeadm: production and disaster recovery in two locations, plus staging. The clusters had been built carefully years earlier and had run well, which was part of the problem. Upgrades had become infrequent, and settings chosen at build time had not been revisited.</p>
+<p>Two of those settings were now deprecated. kube-proxy ran in IPVS mode, chosen originally for performance at scale. And the node images still used cgroup v1, kept running with the kubelet's override.</p>
+<p><strong>Why now.</strong> On 16 November 2026 Kubernetes SIG Network announced that the IPVS backend for kube-proxy, deprecated since Kubernetes 1.35, is planned for removal in Kubernetes 1.40, and that all IPVS users should plan to migrate to the nftables or iptables backends<sup class="cite"><a href="#ref-1">1</a></sup>. A week later the v1.38 sneak peek repeated that, since 1.35, the kubelet fails to start on cgroup v1 nodes unless <code>failCgroupV1</code> is set to false, and called that option a short-term fix ahead of removing cgroup v1 support<sup class="cite"><a href="#ref-2">2</a></sup>. Both deadlines would land on a team that was already behind on upgrades.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>No payment impact.</b> No failed or duplicated transactions, and no change in authorisation latency that merchants or card schemes would notice.</li>
+<li><b>One change at a time.</b> The proxy mode, the node operating system and the Kubernetes version would not change in the same window.</li>
+<li><b>A tested way back.</b> Every step needed a rollback that had been rehearsed, not just written down.</li>
+<li><b>Evidence for change governance.</b> The risk and operations teams needed to see test results and a clear plan before each production change.</li>
+<li><b>Never again by surprise.</b> The platform needed a standing way to see deprecations coming, not another one-off project.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Payment services</small><div class="dgm-nodes"><span>Authorisation and switching<em>latency-sensitive, stateless</em></span><span>Settlement and reconciliation<em>batch, stateful</em></span></div></div>
+<div class="dgm-tier"><small>Service routing</small><div class="dgm-nodes"><span class="hl">kube-proxy<em>IPVS mode moved to nftables</em></span><span>Ingress and gateways<em>unchanged in this work</em></span></div></div>
+<div class="dgm-tier"><small>Node runtime</small><div class="dgm-nodes"><span>kubelet and containerd<em>systemd cgroup driver</em></span></div></div>
+<div class="dgm-tier"><small>Node OS</small><div class="dgm-nodes"><span class="hl">Linux node images<em>cgroup v1 images replaced with cgroup v2</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>Synthetic payment probes<em>per cluster, end to end</em></span><span>Deprecation register<em>reviewed each release</em></span></div></div>
+</div>
+<figcaption>The platform layers. The two highlighted layers were the ones on a removal path; everything above them had to keep working unchanged.</figcaption>
+</figure>
+<p>The order mattered. Kubernetes recommends switching from IPVS to nftables when running Kubernetes 1.36 or later on nodes with Linux kernel 5.13 or later, because performance and scaling fixes since nftables became generally available in 1.33 were not backported to earlier releases<sup class="cite"><a href="#ref-1">1</a></sup>. cgroup v2 in turn requires a distribution that enables it, Linux kernel 5.8 or later, a container runtime that supports it, and the kubelet and runtime on the systemd cgroup driver<sup class="cite"><a href="#ref-3">3</a></sup>. So the node images came first, then the Kubernetes version, then the proxy mode.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Inventory</b><span>Every deprecated setting, its removal version and what depends on it</span></li>
+<li><b>Images</b><span>New node images on cgroup v2, rolled node by node with drains</span></li>
+<li><b>Version</b><span>Clusters upgraded one minor version at a time to a release that suits nftables</span></li>
+<li class="hl"><b>Rehearse</b><span>Proxy mode switched in staging under replayed load, with rollback tested</span></li>
+<li class="hl"><b>Switch</b><span>Disaster recovery cluster first, then production, in agreed windows</span></li>
+<li><b>Verify</b><span>Synthetic payments, latency and error budgets checked before closing</span></li>
+</ol>
+<figcaption>The migration sequence. The proxy change came last because it depended on both the node images and the Kubernetes version.</figcaption>
+</figure>
+
+<h2>The hard part: a cluster-wide switch on a payments path</h2>
+<p>The proxy change itself is small. In kubeadm clusters, kubeadm writes the kube-proxy configuration into a ConfigMap in the <code>kube-system</code> namespace; you change <code>mode: ipvs</code> to <code>mode: nftables</code>, adjust any IPVS-specific options to their nftables equivalents, and restart the kube-proxy pods<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>. The difficulty is that kubeadm deploys kube-proxy as a DaemonSet and node-specific configuration is unsupported<sup class="cite"><a href="#ref-4">4</a></sup>. There is no supported way to canary one node in a production cluster. The change is cluster-wide.</p>
+<p>So the canary became a whole cluster. Staging was brought to the same shape as production and the switch was rehearsed there under replayed traffic, including the rollback. The disaster recovery cluster went next, with traffic shifted to it in a controlled window, so production stayed untouched while the new mode carried real load. Production followed only after both had run cleanly. Payment operations agreed the windows, and synthetic payment probes ran end to end through each cluster before, during and after the switch.</p>
+<p>The performance question was settled by the project's own data rather than by fresh benchmarking. Kubernetes published first-packet latency measurements showing nftables is not slower than IPVS across cluster sizes, and is very slightly faster<sup class="cite"><a href="#ref-1">1</a></sup>. The team still compared its own latency dashboards before and after, but did not need to rebuild a benchmark to make the decision.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/sea-payments-kubernetes-deprecation-readiness/ipvs-vs-nftables-latency.webp" alt="Bar chart of kube-proxy first packet round trip time in milliseconds at p01, p50, p90 and p99 for nftables and ipvs with 5,000, 10,000 and 30,000 services; nftables bars are lower than ipvs at every percentile" width="1280" height="791" loading="lazy"></div><figcaption>kube-proxy first-packet latency, nftables against IPVS, from the Kubernetes project's removal announcement. <span class="credit">Source: <a href="https://kubernetes.io/blog/2026/11/16/ipvs-removal/" target="_blank" rel="noopener">Kubernetes, Dan Winship</a> · CC BY 4.0</span></figcaption></figure>
+<div class="callout"><p>When a change cannot be canaried inside a cluster, make the cluster the canary: rehearse in staging, carry real load in disaster recovery, and only then touch production.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Leadership and risk</small><ol><li>Agreed change windows and freeze periods</li><li class="hl">Approved each step on rehearsal evidence</li><li>Signed off the deprecation register as standing practice</li></ol></div>
+<div class="dgm-lane"><small>Platform team</small><ol><li>Built cgroup v2 node images</li><li>Upgraded clusters one minor version at a time</li><li class="hl">Switched proxy mode, staging to DR to production</li></ol></div>
+<div class="dgm-lane"><small>Payment operations</small><ol><li>Defined synthetic payment probes</li><li>Watched authorisation latency and declines</li><li class="hl">Held the go or no-go in each window</li></ol></div>
+</div>
+<figcaption>Payment operations held the go or no-go in every window; the platform team owned the change and its rollback.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Inventory</b><ul><li>Deprecated settings and APIs listed</li><li>Removal versions recorded</li><li>Dependencies found, including monitoring</li></ul></div>
+<div><small>Phase 2</small><b>Nodes</b><ul><li>cgroup v2 images built and tested</li><li>Rolling replacement with drains</li><li>cgroup v1 override removed</li></ul></div>
+<div><small>Phase 3</small><b>Proxy</b><ul><li>Kubernetes version raised</li><li>nftables rehearsed in staging</li><li>DR, then production switched</li></ul></div>
+<div><small>Phase 4</small><b>Routine</b><ul><li>Deprecation register per release</li><li>Regular upgrade cadence</li><li>Runbooks kept current</li></ul></div>
+</div>
+<figcaption>Four phases, each closed on evidence before the next began.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Target proxy mode</td><td>nftables</td><td>Required a recent Kubernetes version and kernel first; iptables was kept as a documented fallback</td></tr>
+<tr><td>Canary unit</td><td>Whole cluster: staging, then DR, then production</td><td>Slower than a per-node canary, which kubeadm's DaemonSet does not support</td></tr>
+<tr><td>Order of changes</td><td>Nodes, then version, then proxy</td><td>A longer programme, but each window changed one thing</td></tr>
+<tr><td>cgroup migration</td><td>Replace node images rather than reconfigure in place</td><td>More image work; cleaner rollback by reverting the image</td></tr>
+<tr><td>Performance evidence</td><td>Project measurements plus own dashboards</td><td>No bespoke benchmark; relied on before-and-after production metrics</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: put payment operations in charge of the go or no-go. The platform team knew the change; operations knew what a bad minute looked like for merchants. That split made each window calm. The wider routine is in <a href="https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/">making Kubernetes upgrades routine</a>, and a similar deprecation story in <a href="https://asksumanta.com/insights/ingress-nginx-to-gateway-api/">moving from ingress-nginx to the Gateway API</a>.</p>
+<p>Differently: start the deprecation register years earlier. Both settings had been on a deprecation path before this work began; reading each release's notes for deprecations, rather than waiting for a removal date, would have turned a programme into a series of small, unremarkable changes. I would also tie node image builds to a regular schedule so the operating system never falls behind the cluster.</p>
+<p>If you run a payments or other always-on platform and want upgrades to stop being events, see how I work across <a href="https://asksumanta.com/regions/">regions</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and principal engineer based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Real-world evidence analysis code is software: treat it that way</title><link>https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</link><guid isPermaLink="true">https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</guid><pubDate>Sat, 12 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>Studies fail quietly when analysis code is a one-off. How to bring automation, review, testing and versioning to real-world evidence work, using OHDSI practice.</description><content:encoded><![CDATA[<p><em>Health data teams invest heavily in the data: the ETL into OMOP, the vocabulary mapping, the quality dashboards. Then the analysis that turns that data into evidence is often run from a notebook, by one person, once. The OHDSI community&#x27;s answer is blunt: every study is a software development exercise. Here is what that means in practice, and what engineering leaders should put in place around their analysts.</em></p><section class="block">
 <h2>The gap between the data platform and the evidence</h2>
 <p>The Book of OHDSI splits evidence quality into four parts: data quality, clinical validity, software validity and method validity. Software validity asks a simple question: can we trust that the process transforming and analysing the data does what it is supposed to do<sup class="cite"><a href="#ref-3">3</a></sup>? In most organisations I review, data quality has an owner, a dashboard and a budget. Software validity has none of those. The analysis is treated as a piece of research, not a piece of software, and so it gets none of the controls the platform team takes for granted.</p>
 <p>The book describes the traditional pattern well: a database expert extracts a dataset, hands it to an analyst, who works on it in an interactive tool until a result appears, and little is preserved of how it came about<sup class="cite"><a href="#ref-1">1</a></sup>. For an internal question, that may be acceptable. For evidence that supports a regulatory submission, a payer negotiation or a clinical guideline, it is not.</p>
@@ -3176,84 +3257,4 @@
 <h2>The CTO's take</h2>
 <p>Supplier risk is usually run as paperwork: questionnaires, certificates, annual reviews. This month showed it is an engineering problem. The question is not whether a vendor is reputable, but how much it can do inside your environment without you noticing, and how fast you can stop it. Those are things you can measure, reduce and rehearse.</p>
 <p>If you want a second pair of eyes on vendor access across your estate, or as part of <a href="https://asksumanta.com/technical-due-diligence/">technical due diligence</a>, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Reasonable steps you can prove: preparing an Australian bank for the Scams Prevention Framework</title><link>https://asksumanta.com/case-studies/australia-bank-scams-prevention-framework/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-bank-scams-prevention-framework/</guid><pubDate>Wed, 18 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>security</category><category>ai</category><category>data</category><description>How an Australian bank can prepare for the Scams Prevention Framework: scam intelligence, real-time payment friction, fast disruption and evidence of reasonable steps.</description><content:encoded><![CDATA[<p><em>A customer-owned Australian bank had fraud controls built for stolen cards and taken-over accounts, not for customers persuaded to send money themselves. The Scams Prevention Framework turns scam prevention into a legal duty with a regulator watching. The goal was a platform that finds scams earlier, acts on intelligence quickly and can show, payment by payment, why it did what it did.</em></p><h2>The situation</h2>
-<p>A mid-sized, customer-owned Australian bank had sound fraud controls for the problems of a decade ago: stolen card numbers, compromised passwords, account takeover. Its losses had shifted to a different pattern. Customers were being talked into sending money themselves, through investment, impersonation and romance scams, and the bank's systems saw a properly authenticated customer making a real-time payment. Every control said the payment was legitimate, because technically it was.</p>
-<p>The Scams Prevention Framework changes what a bank is expected to do about that. Passed in February 2025, it sets overarching principles for designated sectors: governance, prevent, detect, report, disrupt and respond<sup class="cite"><a href="#ref-1">1</a></sup>. When a bank has actionable scam intelligence, meaning reasonable grounds to suspect a scam connected with its service, it must report it to the ACCC and take reasonable steps to disrupt it, with a safe harbour for disruption while it investigates, for up to 28 days<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>Why now.</strong> Banking, telecommunications and digital platforms have been designated as the first sectors, and the framework is moving from principles to detailed sector codes<sup class="cite"><a href="#ref-4">4</a></sup>. Treasury released draft rules and codes, including a common code and a banking code, for consultation in May 2026<sup class="cite"><a href="#ref-3">3</a></sup>. The obligations are close enough that the platform work had to start now, not after the final text.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>Scams treated as their own problem</strong>, not as a subset of unauthorised fraud.</li>
-<li><strong>One view of a scam</strong> across payments, devices, customer reports and intelligence from other organisations.</li>
-<li><strong>Friction that matches risk</strong>: most payments untouched, the risky few slowed in ways that actually break the scammer's script.</li>
-<li><strong>Intelligence acted on in hours</strong>, with reporting and disruption tracked as work, not emails.</li>
-<li><strong>Evidence for every intervention</strong>, strong enough for a complaint, an external dispute or the regulator.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Signals</small><div class="dgm-nodes"><span>Payments<em>real-time, card, bill</em></span><span>Device and session<em>remote access, new device</em></span><span>Customer reports<em>app, phone, branch</em></span><span>External intelligence<em>banks, telcos, platforms</em></span></div></div>
-<div class="dgm-tier"><small>Detection</small><div class="dgm-nodes"><span class="hl">Real-time risk scoring<em>rules plus model</em></span><span>Scam entity graph<em>payees, mules, numbers, sites</em></span><span>LLM report triage<em>structured, human checked</em></span></div></div>
-<div class="dgm-tier"><small>Action</small><div class="dgm-nodes"><span class="hl">Friction service<em>warn, confirm, hold, call</em></span><span>Disruption<em>block payee, restrict mule</em></span><span>Reporting<em>regulator and sharing</em></span></div></div>
-<div class="dgm-tier"><small>Response</small><div class="dgm-nodes"><span>Intelligence cases<em>owner and clock</em></span><span>Complaints and reimbursement<em>internal disputes</em></span><span>Customer support<em>after a scam</em></span></div></div>
-<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span class="hl">Decision evidence store<em>immutable</em></span><span>Traces<em>full for flagged payments</em></span><span>Control testing<em>scheduled</em></span></div></div>
-</div>
-<figcaption>Signals feed one detection layer; every action it takes leaves evidence behind.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Initiate</b><span>A customer starts a payment; payment and session events go on the stream</span></li>
-<li><b>Score</b><span>Rules, model and graph lookups score the payment in the payment path</span></li>
-<li class="hl"><b>Intervene</b><span>Higher risk gets targeted friction: a specific warning, confirmation or hold</span></li>
-<li><b>Learn</b><span>Outcomes and customer reports flow back as intelligence</span></li>
-<li class="hl"><b>Disrupt and report</b><span>Actionable intelligence opens a case to block, restrict and report</span></li>
-<li><b>Evidence</b><span>The decision, signals and actions are stored for complaints and review</span></li>
-</ol>
-<figcaption>Detection in the payment path, disruption and reporting as tracked cases, and evidence at every step.</figcaption>
-</figure>
-
-<h2>The hard part: proving reasonable steps, case by case</h2>
-<p>A framework built on reasonable steps is judged after the event. A customer complains weeks later; the question is what the bank knew at the moment of the payment, and what it did. Fraud systems usually keep a score and an outcome. That is not enough. The design stored an immutable decision record for every payment that was scored above the lowest threshold: the signals present, the rule or model version, the friction shown and the customer's response.</p>
-<p>Traces were the second layer. Keeping a full trace for every payment would be expensive and mostly useless. Tail sampling in the OpenTelemetry Collector makes the keep-or-drop decision after all spans in a trace are complete<sup class="cite"><a href="#ref-5">5</a></sup>, so the team kept every trace for a flagged, held or interrupted payment and a small sample of the rest.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/australia-bank-scams-prevention-framework/keep-the-evidence.webp" alt="Diagram of a tail sampling processor containing a trace with a root span and two child spans, deciding whether to keep the trace only once all spans are done" width="1200" height="686" loading="lazy"></div><figcaption>Decide what to keep once the whole trace is complete: every flagged payment, a sample of the rest. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2022/tail-sampling/" target="_blank" rel="noopener">OpenTelemetry blog, Reese Lee</a> · CC BY 4.0</span></figcaption></figure>
-<div class="callout"><p>Traces cannot be the only record. A scam reported a week later was never flagged at the time, so its trace may be gone. The decision record is the evidence; traces are the detail when you still have them.</p></div>
-<p>The entity graph followed the approach in <a href="https://asksumanta.com/case-studies/fintech-fraud-ring-knowledge-graph/">the fraud ring knowledge graph</a>, using <a href="https://asksumanta.com/insights/entity-resolution-knowledge-graphs/">entity resolution</a> to connect payees, mule accounts, phone numbers and websites across reports. The LLM triage step turned free-text customer reports into structured intelligence, with a person confirming anything that would trigger disruption; it was evaluated on real, de-identified reports first, as in <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</p>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Risk and compliance</small><ol><li>Map principles to controls</li><li class="hl">Define actionable intelligence</li><li>Board and regulator reporting</li></ol></div>
-<div class="dgm-lane"><small>Engineering and data</small><ol><li>Payment event stream</li><li class="hl">Scoring, graph and friction</li><li>Evidence store and traces</li></ol></div>
-<div class="dgm-lane"><small>Operations</small><ol><li>Scam case handling</li><li>Customer friction scripts</li><li class="hl">Complaints and reimbursement</li></ol></div>
-</div>
-<figcaption>Compliance defined the thresholds, engineering built the paths, operations ran the cases.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Assess</b><ul><li>Scam loss patterns</li><li>Gaps against principles</li><li>Draft code review</li></ul></div>
-<div><small>Phase 2</small><b>See</b><ul><li>Event stream</li><li>Entity graph</li><li>Case store</li></ul></div>
-<div><small>Phase 3</small><b>Act</b><ul><li>Risk scoring</li><li>Targeted friction</li><li>Disruption and reports</li></ul></div>
-<div><small>Phase 4</small><b>Prove</b><ul><li>Evidence store</li><li>Control testing</li><li>Track final codes</li></ul></div>
-</div>
-<figcaption>See scams first, act on them second, and make the proof a product, not an afterthought.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Separate scam models from fraud models</td><td>Extend the existing fraud model</td><td>The customer is genuine; the signals and the right response are different</td></tr>
-<tr><td>Targeted friction, such as a scam-specific question</td><td>Generic warnings on every payment</td><td>Customers learn to click past generic warnings</td></tr>
-<tr><td>Intelligence as cases with owners and clocks</td><td>Alerts in a shared inbox</td><td>Reporting and disruption must be timely and provable</td></tr>
-<tr><td>Person confirms LLM-extracted intelligence</td><td>Automatic action on model output</td><td>Wrongly blocking a payee harms a real customer</td></tr>
-<tr><td>Decision records for every scored payment</td><td>Rely on logs and traces</td><td>Logs rotate; complaints arrive weeks later</td></tr>
-<tr><td>Build to the principles, track the codes</td><td>Wait for final codes</td><td>The principles are stable; the detail can be tuned</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: start with the evidence record and the case model, because they shape everything else, and treat the regulator's definition of actionable intelligence as an engineering requirement with a threshold and an owner. Differently: bring operations and the contact centre in on friction design from the first week. The best interventions came from the people who talk to scam victims, not from the risk model. Related patterns are in <a href="https://asksumanta.com/insights/idempotent-payments-order-pipelines/">idempotent payment pipelines</a> and <a href="https://asksumanta.com/case-studies/saudi-bank-deepfake-resistant-onboarding/">deepfake-resistant onboarding</a>.</p>
-<p>If you run a regulated Australian business, my <a href="https://asksumanta.com/fractional-cto-australia/">work with Australian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/australia-bank-scams-prevention-framework/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

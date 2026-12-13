@@ -1,0 +1,84 @@
+<!--{"title": "Case study: clearing Kubernetes deprecations at a payments processor", "description": "How a Southeast Asian payments processor can move off kube-proxy IPVS and cgroup v1 before Kubernetes removes them, safely, on a platform handling 1M+ payments a day.", "short": "Kubernetes deprecations, SEA payments", "h1": "Before the removal notice bites: clearing Kubernetes deprecations at a Southeast Asian payments processor", "kicker": "Case study · Cloud and platform engineering", "lede": "A payments processor in the Philippines, serving merchants across Southeast Asia and handling more than a million transactions a day, ran its platform on self-managed Kubernetes clusters. Upgrades had slipped, and two of its foundations were on borrowed time: kube-proxy in IPVS mode and nodes still on cgroup v1. Both were deprecated, and Kubernetes had now put a date on the first. The task was to move off both without a single payment noticing.", "date": "2026-12-13", "datetime": "2026-12-13T16:00:00+04:00", "readtime": "9 min read", "sector": "Payments · Philippines and Southeast Asia", "role": "Fractional CTO and principal platform engineer", "engagement": "Platform currency review, migration design and rollout", "scope": "Kubernetes deprecation inventory, kube-proxy IPVS to nftables migration, cgroup v1 to v2 node migration, upgrade cadence, test and rollback design, change governance with payment operations", "stack": ["Self-managed Kubernetes with kubeadm", "kube-proxy in nftables mode", "Node images on a cgroup v2 Linux distribution", "containerd with the systemd cgroup driver", "Synthetic payment probes per cluster", "Upgrade runbooks in version control"], "outcomes": ["Every cluster moved off the deprecated IPVS proxy mode ahead of its announced removal", "All nodes on cgroup v2, removing the need for the cgroup v1 override", "A standing deprecation register reviewed each Kubernetes release", "Migrations run as routine, rehearsed changes with tested rollback", "Upgrade cadence restored so the platform stays within supported versions"], "tags": ["kubernetes", "platform", "fintech"], "keywords": ["kube-proxy IPVS removal", "IPVS to nftables migration", "kube-proxy nftables mode", "cgroup v1 to cgroup v2 Kubernetes", "Kubernetes deprecation planning", "payments platform Kubernetes", "kubeadm kube-proxy ConfigMap", "Kubernetes 1.40 IPVS", "platform engineering Southeast Asia", "fractional CTO payments"], "faq": [["When will Kubernetes remove the kube-proxy IPVS mode?", "Kubernetes SIG Network deprecated the IPVS backend in Kubernetes 1.35 and, in a November 2026 announcement, said it plans to remove it in Kubernetes 1.40. All IPVS users are advised to migrate to the nftables or iptables backends."], ["Is switching kube-proxy from IPVS to nftables risky?", "The configuration change itself is small: in kubeadm clusters you change the mode in the kube-proxy ConfigMap and restart the kube-proxy pods. The risk is in what depends on IPVS behaviour, such as IPVS-specific settings, node operating systems and monitoring. Kubernetes recommends nftables on version 1.36 or later with Linux kernel 5.13 or later."], ["Why move nodes to cgroup v2 now?", "Since Kubernetes 1.35 the kubelet fails to start on cgroup v1 nodes unless failCgroupV1 is set to false, and the project describes that option as a short-term fix ahead of removing cgroup v1 support. Some features, such as memory QoS, rely on cgroup v2."]], "related": ["/fractional-cto/", "/regions/", "/insights/kubernetes-upgrades-routine-playbook/"], "citations": [{"title": "Scheduling the removal of the kube-proxy IPVS backend", "url": "https://kubernetes.io/blog/2026/11/16/ipvs-removal/", "publisher": "Kubernetes"}, {"title": "Kubernetes v1.38 sneak peek", "url": "https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek/", "publisher": "Kubernetes"}, {"title": "About cgroup v2", "url": "https://kubernetes.io/docs/concepts/architecture/cgroups/", "publisher": "Kubernetes documentation"}, {"title": "Reconfiguring a kubeadm cluster", "url": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-reconfigure/", "publisher": "Kubernetes documentation"}]}-->
+
+<h2>The situation</h2>
+<p>A payments processor based in the Philippines provided card acceptance and transfers for merchants across Southeast Asia, handling more than a million transactions a day. Its platform ran on several self-managed Kubernetes clusters built with kubeadm: production and disaster recovery in two locations, plus staging. The clusters had been built carefully years earlier and had run well, which was part of the problem. Upgrades had become infrequent, and settings chosen at build time had not been revisited.</p>
+<p>Two of those settings were now deprecated. kube-proxy ran in IPVS mode, chosen originally for performance at scale. And the node images still used cgroup v1, kept running with the kubelet's override.</p>
+<p><strong>Why now.</strong> On 16 November 2026 Kubernetes SIG Network announced that the IPVS backend for kube-proxy, deprecated since Kubernetes 1.35, is planned for removal in Kubernetes 1.40, and that all IPVS users should plan to migrate to the nftables or iptables backends<sup class="cite"><a href="#ref-1">1</a></sup>. A week later the v1.38 sneak peek repeated that, since 1.35, the kubelet fails to start on cgroup v1 nodes unless <code>failCgroupV1</code> is set to false, and called that option a short-term fix ahead of removing cgroup v1 support<sup class="cite"><a href="#ref-2">2</a></sup>. Both deadlines would land on a team that was already behind on upgrades.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>No payment impact.</b> No failed or duplicated transactions, and no change in authorisation latency that merchants or card schemes would notice.</li>
+<li><b>One change at a time.</b> The proxy mode, the node operating system and the Kubernetes version would not change in the same window.</li>
+<li><b>A tested way back.</b> Every step needed a rollback that had been rehearsed, not just written down.</li>
+<li><b>Evidence for change governance.</b> The risk and operations teams needed to see test results and a clear plan before each production change.</li>
+<li><b>Never again by surprise.</b> The platform needed a standing way to see deprecations coming, not another one-off project.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Payment services</small><div class="dgm-nodes"><span>Authorisation and switching<em>latency-sensitive, stateless</em></span><span>Settlement and reconciliation<em>batch, stateful</em></span></div></div>
+<div class="dgm-tier"><small>Service routing</small><div class="dgm-nodes"><span class="hl">kube-proxy<em>IPVS mode moved to nftables</em></span><span>Ingress and gateways<em>unchanged in this work</em></span></div></div>
+<div class="dgm-tier"><small>Node runtime</small><div class="dgm-nodes"><span>kubelet and containerd<em>systemd cgroup driver</em></span></div></div>
+<div class="dgm-tier"><small>Node OS</small><div class="dgm-nodes"><span class="hl">Linux node images<em>cgroup v1 images replaced with cgroup v2</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>Synthetic payment probes<em>per cluster, end to end</em></span><span>Deprecation register<em>reviewed each release</em></span></div></div>
+</div>
+<figcaption>The platform layers. The two highlighted layers were the ones on a removal path; everything above them had to keep working unchanged.</figcaption>
+</figure>
+<p>The order mattered. Kubernetes recommends switching from IPVS to nftables when running Kubernetes 1.36 or later on nodes with Linux kernel 5.13 or later, because performance and scaling fixes since nftables became generally available in 1.33 were not backported to earlier releases<sup class="cite"><a href="#ref-1">1</a></sup>. cgroup v2 in turn requires a distribution that enables it, Linux kernel 5.8 or later, a container runtime that supports it, and the kubelet and runtime on the systemd cgroup driver<sup class="cite"><a href="#ref-3">3</a></sup>. So the node images came first, then the Kubernetes version, then the proxy mode.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Inventory</b><span>Every deprecated setting, its removal version and what depends on it</span></li>
+<li><b>Images</b><span>New node images on cgroup v2, rolled node by node with drains</span></li>
+<li><b>Version</b><span>Clusters upgraded one minor version at a time to a release that suits nftables</span></li>
+<li class="hl"><b>Rehearse</b><span>Proxy mode switched in staging under replayed load, with rollback tested</span></li>
+<li class="hl"><b>Switch</b><span>Disaster recovery cluster first, then production, in agreed windows</span></li>
+<li><b>Verify</b><span>Synthetic payments, latency and error budgets checked before closing</span></li>
+</ol>
+<figcaption>The migration sequence. The proxy change came last because it depended on both the node images and the Kubernetes version.</figcaption>
+</figure>
+
+<h2>The hard part: a cluster-wide switch on a payments path</h2>
+<p>The proxy change itself is small. In kubeadm clusters, kubeadm writes the kube-proxy configuration into a ConfigMap in the <code>kube-system</code> namespace; you change <code>mode: ipvs</code> to <code>mode: nftables</code>, adjust any IPVS-specific options to their nftables equivalents, and restart the kube-proxy pods<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>. The difficulty is that kubeadm deploys kube-proxy as a DaemonSet and node-specific configuration is unsupported<sup class="cite"><a href="#ref-4">4</a></sup>. There is no supported way to canary one node in a production cluster. The change is cluster-wide.</p>
+<p>So the canary became a whole cluster. Staging was brought to the same shape as production and the switch was rehearsed there under replayed traffic, including the rollback. The disaster recovery cluster went next, with traffic shifted to it in a controlled window, so production stayed untouched while the new mode carried real load. Production followed only after both had run cleanly. Payment operations agreed the windows, and synthetic payment probes ran end to end through each cluster before, during and after the switch.</p>
+<p>The performance question was settled by the project's own data rather than by fresh benchmarking. Kubernetes published first-packet latency measurements showing nftables is not slower than IPVS across cluster sizes, and is very slightly faster<sup class="cite"><a href="#ref-1">1</a></sup>. The team still compared its own latency dashboards before and after, but did not need to rebuild a benchmark to make the decision.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/sea-payments-kubernetes-deprecation-readiness/ipvs-vs-nftables-latency.webp" alt="Bar chart of kube-proxy first packet round trip time in milliseconds at p01, p50, p90 and p99 for nftables and ipvs with 5,000, 10,000 and 30,000 services; nftables bars are lower than ipvs at every percentile" width="1280" height="791" loading="lazy"></div><figcaption>kube-proxy first-packet latency, nftables against IPVS, from the Kubernetes project's removal announcement. <span class="credit">Source: <a href="https://kubernetes.io/blog/2026/11/16/ipvs-removal/" target="_blank" rel="noopener">Kubernetes, Dan Winship</a> · CC BY 4.0</span></figcaption></figure>
+<div class="callout"><p>When a change cannot be canaried inside a cluster, make the cluster the canary: rehearse in staging, carry real load in disaster recovery, and only then touch production.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Leadership and risk</small><ol><li>Agreed change windows and freeze periods</li><li class="hl">Approved each step on rehearsal evidence</li><li>Signed off the deprecation register as standing practice</li></ol></div>
+<div class="dgm-lane"><small>Platform team</small><ol><li>Built cgroup v2 node images</li><li>Upgraded clusters one minor version at a time</li><li class="hl">Switched proxy mode, staging to DR to production</li></ol></div>
+<div class="dgm-lane"><small>Payment operations</small><ol><li>Defined synthetic payment probes</li><li>Watched authorisation latency and declines</li><li class="hl">Held the go or no-go in each window</li></ol></div>
+</div>
+<figcaption>Payment operations held the go or no-go in every window; the platform team owned the change and its rollback.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Inventory</b><ul><li>Deprecated settings and APIs listed</li><li>Removal versions recorded</li><li>Dependencies found, including monitoring</li></ul></div>
+<div><small>Phase 2</small><b>Nodes</b><ul><li>cgroup v2 images built and tested</li><li>Rolling replacement with drains</li><li>cgroup v1 override removed</li></ul></div>
+<div><small>Phase 3</small><b>Proxy</b><ul><li>Kubernetes version raised</li><li>nftables rehearsed in staging</li><li>DR, then production switched</li></ul></div>
+<div><small>Phase 4</small><b>Routine</b><ul><li>Deprecation register per release</li><li>Regular upgrade cadence</li><li>Runbooks kept current</li></ul></div>
+</div>
+<figcaption>Four phases, each closed on evidence before the next began.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Target proxy mode</td><td>nftables</td><td>Required a recent Kubernetes version and kernel first; iptables was kept as a documented fallback</td></tr>
+<tr><td>Canary unit</td><td>Whole cluster: staging, then DR, then production</td><td>Slower than a per-node canary, which kubeadm's DaemonSet does not support</td></tr>
+<tr><td>Order of changes</td><td>Nodes, then version, then proxy</td><td>A longer programme, but each window changed one thing</td></tr>
+<tr><td>cgroup migration</td><td>Replace node images rather than reconfigure in place</td><td>More image work; cleaner rollback by reverting the image</td></tr>
+<tr><td>Performance evidence</td><td>Project measurements plus own dashboards</td><td>No bespoke benchmark; relied on before-and-after production metrics</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: put payment operations in charge of the go or no-go. The platform team knew the change; operations knew what a bad minute looked like for merchants. That split made each window calm. The wider routine is in <a href="/insights/kubernetes-upgrades-routine-playbook/">making Kubernetes upgrades routine</a>, and a similar deprecation story in <a href="/insights/ingress-nginx-to-gateway-api/">moving from ingress-nginx to the Gateway API</a>.</p>
+<p>Differently: start the deprecation register years earlier. Both settings had been on a deprecation path before this work began; reading each release's notes for deprecations, rather than waiting for a removal date, would have turned a programme into a series of small, unremarkable changes. I would also tie node image builds to a regular schedule so the operating system never falls behind the cluster.</p>
+<p>If you run a payments or other always-on platform and want upgrades to stop being events, see how I work across <a href="/regions/">regions</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and principal engineer based in India, the United States and the UAE, working globally.</p>
