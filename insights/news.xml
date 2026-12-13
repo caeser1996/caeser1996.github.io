@@ -1,6 +1,68 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link><description>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</description><language>en-gb</language><lastBuildDate>Fri, 11 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/news.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link></image><item><title>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</title><link>https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</link><guid isPermaLink="true">https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</guid><pubDate>Fri, 11 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><description>OpenAI shut down GPT-5 and o3 in its API on 11 December. Model retirement is now routine, so build for it: inventory, pinned versions, evaluation and a migration budget.</description><content:encoded><![CDATA[<p><em>Today OpenAI shuts down six models in its API, including gpt-5 and o3, six months after announcing it. Every major provider now retires models on a published schedule, and requests to a retired model simply fail. Teams that treat a model like a library version, with an owner, an inventory and an upgrade path, will barely notice. Teams that hard-coded a model name in twenty places will spend this week firefighting.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link><description>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</description><language>en-gb</language><lastBuildDate>Sun, 13 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/news.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link></image><item><title>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</title><link>https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</link><guid isPermaLink="true">https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</guid><pubDate>Sun, 13 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>kubernetes</category><category>cloud</category><category>ai</category><description>Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them.</description><content:encoded><![CDATA[<p><em>On 8 December the Kubernetes blog announced that Kueue v0.21 can ask Karpenter for capacity and wait until it exists before admitting a workload. It sounds like a small integration detail. It is actually the fix for a quiet and expensive failure in autoscaled GPU clusters: jobs admitted against a budget, holding quota and accelerators, while the nodes they need are still being created.</em></p><section class="block">
+<h2>What happened</h2>
+<p>Kueue v0.21 adds a CapacityBuffer admission check, an alpha feature that lets Kueue ask the autoscaler for capacity through the CapacityBuffer API and admit a workload only after Karpenter reports room for it<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Until now, Kueue could admit a job before Karpenter had the nodes for it, because there was no way for Kueue to ask Karpenter for capacity and wait<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Clusters on Cluster Autoscaler already had this through the ProvisioningRequest admission check. Karpenter does not implement ProvisioningRequest, so Karpenter clusters had no equivalent until this release<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Quota is not capacity</h2>
+<p>The announcement names the problem precisely. Kueue admits a workload when its ClusterQueue has enough quota, and quota is a budget, not a count of nodes. The blog's example is a team with quota for 16 GPUs on a cluster that has no GPU nodes at all, because they are only added on demand<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Admit that job and three things go wrong at once. Its Pods sit <code>Pending</code> with nowhere to run. It holds quota other queued work could have used. And for distributed training, where workers only progress together, the workers that land first sit idle on accelerators until the rest arrive<sup class="cite"><a href="#ref-1">1</a></sup>. On a dashboard this looks like a busy, fully allocated queue. On the bill it is paid GPU time doing nothing.</p>
+<p>This is why earlier work on <a href="https://asksumanta.com/insights/kubernetes-gang-scheduling-ai/">gang scheduling for AI training</a> only solves half the problem in an autoscaled cluster. Starting all workers together is necessary; making sure there is somewhere to start them is the other half.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kueue-karpenter-capacitybuffers/kueue-admission-architecture.webp" alt="A Kubernetes Job becomes a Kueue Workload, which Kueue evaluates against its LocalQueue, ClusterQueue, ResourceFlavor and optional Cohort before resuming the Job" width="1280" height="753" loading="lazy"></div><figcaption>Kueue's admission path: a Job becomes a Workload that is checked against queues, flavours and cohorts before it runs. Admission checks such as CapacityBuffer add a gate to this path. <span class="credit">Source: <a href="https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/" target="_blank" rel="noopener">Kubernetes Blog</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>How the new admission check works</h2>
+<p>A CapacityBuffer asks an autoscaler to keep room for a number of Pods of a given shape<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. Kueue uses it as a gate:</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Reserve</b><span>Kueue reserves ClusterQueue quota for the workload, as usual</span></li>
+<li class="hl"><b>Request</b><span>Kueue creates a CapacityBuffer for the workload's Pods</span></li>
+<li class="hl"><b>Provision</b><span>Karpenter sees the buffer and adds nodes if needed</span></li>
+<li><b>Admit</b><span>Once Karpenter reports room, Kueue admits and the job starts</span></li>
+<li><b>Timeout</b><span>If capacity misses the deadline, quota is released</span></li>
+<li><b>Requeue</b><span>The workload goes back in the queue and is tried again later</span></li>
+</ol>
+<figcaption>Capacity-aware admission with Kueue and Karpenter, as described in the announcement. The highlighted steps are new in v0.21.</figcaption>
+</figure>
+<p>Configuration is small: a CapacityBufferConfig lists the resources that need capacity first, such as <code>nvidia.com/gpu</code>, and an optional <code>timeoutSeconds</code>. An AdmissionCheck using the <code>kueue.x-k8s.io/capacity-buffer</code> controller refers to it, and a ClusterQueue lists that AdmissionCheck<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. The design is in KEP-5133<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>The alpha limits that matter in practice</h2>
+<p>The announcement is candid about the gaps, and each one changes how you should use it today<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<table class="tbl">
+<thead><tr><th>Limit</th><th>What it means</th><th>What to do now</th></tr></thead>
+<tbody>
+<tr><td>Unset timeout waits forever</td><td>If <code>timeoutSeconds</code> is unset, Kueue waits for capacity with no limit</td><td>Always set it, a little above your measured GPU node start time</td></tr>
+<tr><td>"Room" can mean nodes still starting</td><td>Karpenter can report room while new nodes are not yet ready</td><td>Expect a short <code>Pending</code> tail after admission; do not alert on it</td></tr>
+<tr><td>No "cannot provision" signal</td><td>Kueue cannot tell a temporary shortage from an impossible request, so it waits until the timeout</td><td>Validate instance types and zones in your NodePools before relying on the queue to reject bad requests</td></tr>
+<tr><td>Buffer deleted once Pods exist</td><td>The buffer protects admission, not the whole run</td><td>Keep disruption budgets and consolidation settings for long training jobs</td></tr>
+</tbody>
+</table>
+<p>Both feature gates are alpha: <code>CapacityBufferACC</code> in Kueue v0.21+ and <code>CapacityBuffer</code> in Karpenter v1.14+<sup class="cite"><a href="#ref-1">1</a></sup>. Alpha APIs can change between releases, so pin versions and keep the configuration in one place.</p>
+</section>
+
+<section class="block">
+<h2>Where it fits in a GPU platform</h2>
+<p>If you chose Karpenter for its speed and flexibility, as discussed in <a href="https://asksumanta.com/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler vs Karpenter</a>, this removes one of the stronger arguments for staying on Cluster Autoscaler for batch queues. If your GPU fleet is fixed or reserved, it changes little: capacity already exists, and quota is close to the truth.</p>
+<ul>
+<li><b>Start with one ClusterQueue.</b> Apply the check to the GPU queue where idle accelerators cost most, and leave CPU queues alone.</li>
+<li><b>Measure node start time first.</b> The timeout is only as good as your data on how long GPU nodes really take, including image pulls and drivers.</li>
+<li><b>Watch admission, not only Pods.</b> With a gate in place, "waiting" moves from <code>Pending</code> Pods to Workload admission status, so dashboards and runbooks need to follow<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
+<li><b>Count wasted GPU hours before and after.</b> That is the number that justifies running an alpha feature.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Quota says what a team may use; capacity says what exists. Kueue v0.21 and Karpenter v1.14 can now close that gap for autoscaled GPU queues. Trial it on one queue with a measured timeout, and keep an eye on the alpha limits.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>A common source of GPU waste is not the models; it is the platform admitting work before it can run it. This release is a good example of the ecosystem fixing a real seam between two tools rather than adding another layer on top. The discipline it asks for, knowing your node start times and measuring idle accelerator hours, is worth having whether or not you adopt the feature this quarter.</p>
+<p>If you want a GPU platform that spends money only on work that is running, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the results to a first conversation.</p>
+</section><p><a href="https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</title><link>https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</link><guid isPermaLink="true">https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/</guid><pubDate>Fri, 11 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><description>OpenAI shut down GPT-5 and o3 in its API on 11 December. Model retirement is now routine, so build for it: inventory, pinned versions, evaluation and a migration budget.</description><content:encoded><![CDATA[<p><em>Today OpenAI shuts down six models in its API, including gpt-5 and o3, six months after announcing it. Every major provider now retires models on a published schedule, and requests to a retired model simply fail. Teams that treat a model like a library version, with an owner, an inventory and an upgrade path, will barely notice. Teams that hard-coded a model name in twenty places will spend this week firefighting.</em></p><section class="block">
 <h2>What happened</h2>
 <p>OpenAI's deprecations page lists six models shutting down in its API on 11 December 2026: gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with dated snapshots going with their base models. The notice was given on 11 June 2026, and the recommended replacement is gpt-6.2-sol<sup class="cite"><a href="#ref-1">1</a></sup>. For gpt-5-pro and o3-pro, the recommendation is gpt-6.2-sol with a pro reasoning setting in the Responses API, so code that called those models has to change how it calls, not only which name it sends<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. After the shutdown, requests to those model IDs fail<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
 <p>This is not unusual. Anthropic publishes a lifecycle of active, legacy, deprecated and retired, commits to at least 60 days' notice before retiring a publicly released model, and returns a <code>404 not_found_error</code> from the Messages API once a model is retired. Its current table shows Claude Opus 4.5 deprecated on 23 November 2026 and retiring on 22 January 2027, and it notes that the retirement includes the same model's ID without a date<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
@@ -2567,48 +2629,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help teams design AI platforms that can run different models per market without forking the product. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a> or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/per-market-ai-models-apple-qwen-china/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 2 November 2026: the FBI names the Binance attacker, a vendor script drains Polymarket traders, a CVSS 10 LXD flaw and Aramco buys into HUMAIN</title><link>https://asksumanta.com/insights/tech-news-2026-11-02/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-02/</guid><pubDate>Mon, 02 Nov 2026 08:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>platform</category><category>ai</category><description>A CTO&#x27;s take: the FBI ties the Binance theft to North Korea, a hijacked vendor script drains Polymarket traders, a CVSS 10 LXD flaw and Aramco&#x27;s stake in HUMAIN.</description><content:encoded><![CDATA[<p><em>A weekend dominated by follow-through on October&#x27;s security stories: an official attribution for the Binance theft, a reminder that one third-party script can empty user accounts, and a maximum-severity flaw in a widely used container and VM manager. In the Gulf, Saudi Arabia consolidated its national AI champion.</em></p><p>Today's brief covers stories from 30 October to 1 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Users and browsers</small><div class="dgm-nodes"><span class="hl">Polymarket<em>third-party script abused live sessions</em></span></div></div>
-<div class="dgm-tier"><small>Platforms</small><div class="dgm-nodes"><span class="hl">Binance<em>signing systems, now attributed</em></span><span>HUMAIN<em>Saudi AI infrastructure</em></span></div></div>
-<div class="dgm-tier"><small>Infrastructure</small><div class="dgm-nodes"><span class="hl">LXD and MicroCloud<em>certificate check bypass</em></span></div></div>
-</div>
-<figcaption>Attackers hit every layer this week: the browser, the signing service and the virtualisation layer underneath.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. The FBI attributes the Binance theft to North Korea</h2>
-<p>The FBI attributed the theft of more than $6 billion from Binance to North Korea's TraderTraitor group, according to BleepingComputer, in line with earlier assessments from blockchain analytics firms; the agency did not publish the evidence behind the finding<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Security Affairs reports the FBI expects the stolen assets to be laundered through decentralised finance platforms and instant swap services<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> a state attribution changes little technically but a lot commercially: boards, insurers and regulators will ask every firm that moves money how its signing and withdrawal paths are protected. Have the answer ready; <a href="https://asksumanta.com/insights/binance-hack-custody-architecture-lessons/">the Binance hack: architecture lessons</a> sets out the controls.</p>
-</section>
-
-<section class="block">
-<h2>2. A hijacked vendor script drains Polymarket traders</h2>
-<p>Malicious code replaced a third-party performance-monitoring script loaded by Polymarket's website on 29 October and used signed-in traders' sessions to withdraw funds; Polymarket puts the loss at about $2.7 million and says it is reimbursing users<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>. No seed phrases or private keys were needed, because the code acted with the access the open page already had<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p><strong>CTO take:</strong> every third-party script on a page where users can move money runs with their authority. Remove non-essential scripts from those pages, self-host the ones you keep with integrity checks, use a strict Content Security Policy, and require a fresh confirmation for withdrawals. This applies to fintechs, marketplaces and any app with stored balances.</p>
-</section>
-
-<section class="block">
-<h2>3. A maximum-severity flaw in LXD and MicroCloud</h2>
-<p>Canonical rated CVE-2026-112816 at CVSS 10.0: vulnerable LXD versions checked every certificate in a presented chain against the trust store, letting an attacker with network access to the API impersonate a trusted client using only its public certificate<sup class="cite"><a href="#ref-5">5</a></sup>. Fixed releases are available for the supported LXD tracks and MicroCloud, and the Incus project, which reported the issue, has also released a fix<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> if you run LXD, MicroCloud or Incus, patch now and confirm the installed version, then make sure the management API is not reachable from untrusted networks. It is another reminder to put infrastructure management interfaces behind a dedicated admin path, as in <a href="https://asksumanta.com/case-studies/us-utility-management-plane-hardening/">hardening a utility's management plane</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. Aramco takes 49% of Saudi AI company HUMAIN</h2>
-<p>Aramco and the Public Investment Fund closed a deal giving an Aramco subsidiary 49% of HUMAIN, with PIF keeping 51%; Aramco is contributing about $2.6 billion in cash plus AI and digital assets<sup class="cite"><a href="#ref-6">6</a></sup><sup class="cite"><a href="#ref-7">7</a></sup>.</p>
-<p><strong>CTO take:</strong> Saudi Arabia is concentrating its AI investment in one national platform with an industrial anchor customer. For companies selling AI into the Kingdom, expect more opportunities to build on local infrastructure and more questions about data residency under the PDPL. See <a href="https://asksumanta.com/fractional-cto-saudi-arabia/">fractional CTO in Saudi Arabia</a> and <a href="https://asksumanta.com/insights/saudi-pdpl-cross-border-ai/">Saudi PDPL and cross-border AI</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>List every third-party script on pages where users can move money, and remove what you can.</li>
-<li>Patch LXD, MicroCloud or Incus if you run them, and check the management API's exposure.</li>
-<li>Prepare a one-page answer on how your withdrawal and payment paths are protected.</li>
-<li>If you sell into Saudi Arabia, review your hosting and data residency plan.</li>
-</ul>
-<p>See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-02/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/per-market-ai-models-apple-qwen-china/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

@@ -1,6 +1,68 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 13 Dec 2026 16:00:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Before the removal notice bites: clearing Kubernetes deprecations at a Southeast Asian payments processor</title><link>https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</guid><pubDate>Sun, 13 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>fintech</category><description>How a Southeast Asian payments processor can move off kube-proxy IPVS and cgroup v1 before Kubernetes removes them, safely, on a platform handling 1M+ payments a day.</description><content:encoded><![CDATA[<p><em>A payments processor in the Philippines, serving merchants across Southeast Asia and handling more than a million transactions a day, ran its platform on self-managed Kubernetes clusters. Upgrades had slipped, and two of its foundations were on borrowed time: kube-proxy in IPVS mode and nodes still on cgroup v1. Both were deprecated, and Kubernetes had now put a date on the first. The task was to move off both without a single payment noticing.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 13 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</title><link>https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</link><guid isPermaLink="true">https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</guid><pubDate>Sun, 13 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>kubernetes</category><category>cloud</category><category>ai</category><description>Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them.</description><content:encoded><![CDATA[<p><em>On 8 December the Kubernetes blog announced that Kueue v0.21 can ask Karpenter for capacity and wait until it exists before admitting a workload. It sounds like a small integration detail. It is actually the fix for a quiet and expensive failure in autoscaled GPU clusters: jobs admitted against a budget, holding quota and accelerators, while the nodes they need are still being created.</em></p><section class="block">
+<h2>What happened</h2>
+<p>Kueue v0.21 adds a CapacityBuffer admission check, an alpha feature that lets Kueue ask the autoscaler for capacity through the CapacityBuffer API and admit a workload only after Karpenter reports room for it<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Until now, Kueue could admit a job before Karpenter had the nodes for it, because there was no way for Kueue to ask Karpenter for capacity and wait<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Clusters on Cluster Autoscaler already had this through the ProvisioningRequest admission check. Karpenter does not implement ProvisioningRequest, so Karpenter clusters had no equivalent until this release<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Quota is not capacity</h2>
+<p>The announcement names the problem precisely. Kueue admits a workload when its ClusterQueue has enough quota, and quota is a budget, not a count of nodes. The blog's example is a team with quota for 16 GPUs on a cluster that has no GPU nodes at all, because they are only added on demand<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Admit that job and three things go wrong at once. Its Pods sit <code>Pending</code> with nowhere to run. It holds quota other queued work could have used. And for distributed training, where workers only progress together, the workers that land first sit idle on accelerators until the rest arrive<sup class="cite"><a href="#ref-1">1</a></sup>. On a dashboard this looks like a busy, fully allocated queue. On the bill it is paid GPU time doing nothing.</p>
+<p>This is why earlier work on <a href="https://asksumanta.com/insights/kubernetes-gang-scheduling-ai/">gang scheduling for AI training</a> only solves half the problem in an autoscaled cluster. Starting all workers together is necessary; making sure there is somewhere to start them is the other half.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kueue-karpenter-capacitybuffers/kueue-admission-architecture.webp" alt="A Kubernetes Job becomes a Kueue Workload, which Kueue evaluates against its LocalQueue, ClusterQueue, ResourceFlavor and optional Cohort before resuming the Job" width="1280" height="753" loading="lazy"></div><figcaption>Kueue's admission path: a Job becomes a Workload that is checked against queues, flavours and cohorts before it runs. Admission checks such as CapacityBuffer add a gate to this path. <span class="credit">Source: <a href="https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/" target="_blank" rel="noopener">Kubernetes Blog</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>How the new admission check works</h2>
+<p>A CapacityBuffer asks an autoscaler to keep room for a number of Pods of a given shape<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. Kueue uses it as a gate:</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Reserve</b><span>Kueue reserves ClusterQueue quota for the workload, as usual</span></li>
+<li class="hl"><b>Request</b><span>Kueue creates a CapacityBuffer for the workload's Pods</span></li>
+<li class="hl"><b>Provision</b><span>Karpenter sees the buffer and adds nodes if needed</span></li>
+<li><b>Admit</b><span>Once Karpenter reports room, Kueue admits and the job starts</span></li>
+<li><b>Timeout</b><span>If capacity misses the deadline, quota is released</span></li>
+<li><b>Requeue</b><span>The workload goes back in the queue and is tried again later</span></li>
+</ol>
+<figcaption>Capacity-aware admission with Kueue and Karpenter, as described in the announcement. The highlighted steps are new in v0.21.</figcaption>
+</figure>
+<p>Configuration is small: a CapacityBufferConfig lists the resources that need capacity first, such as <code>nvidia.com/gpu</code>, and an optional <code>timeoutSeconds</code>. An AdmissionCheck using the <code>kueue.x-k8s.io/capacity-buffer</code> controller refers to it, and a ClusterQueue lists that AdmissionCheck<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. The design is in KEP-5133<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>The alpha limits that matter in practice</h2>
+<p>The announcement is candid about the gaps, and each one changes how you should use it today<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<table class="tbl">
+<thead><tr><th>Limit</th><th>What it means</th><th>What to do now</th></tr></thead>
+<tbody>
+<tr><td>Unset timeout waits forever</td><td>If <code>timeoutSeconds</code> is unset, Kueue waits for capacity with no limit</td><td>Always set it, a little above your measured GPU node start time</td></tr>
+<tr><td>"Room" can mean nodes still starting</td><td>Karpenter can report room while new nodes are not yet ready</td><td>Expect a short <code>Pending</code> tail after admission; do not alert on it</td></tr>
+<tr><td>No "cannot provision" signal</td><td>Kueue cannot tell a temporary shortage from an impossible request, so it waits until the timeout</td><td>Validate instance types and zones in your NodePools before relying on the queue to reject bad requests</td></tr>
+<tr><td>Buffer deleted once Pods exist</td><td>The buffer protects admission, not the whole run</td><td>Keep disruption budgets and consolidation settings for long training jobs</td></tr>
+</tbody>
+</table>
+<p>Both feature gates are alpha: <code>CapacityBufferACC</code> in Kueue v0.21+ and <code>CapacityBuffer</code> in Karpenter v1.14+<sup class="cite"><a href="#ref-1">1</a></sup>. Alpha APIs can change between releases, so pin versions and keep the configuration in one place.</p>
+</section>
+
+<section class="block">
+<h2>Where it fits in a GPU platform</h2>
+<p>If you chose Karpenter for its speed and flexibility, as discussed in <a href="https://asksumanta.com/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler vs Karpenter</a>, this removes one of the stronger arguments for staying on Cluster Autoscaler for batch queues. If your GPU fleet is fixed or reserved, it changes little: capacity already exists, and quota is close to the truth.</p>
+<ul>
+<li><b>Start with one ClusterQueue.</b> Apply the check to the GPU queue where idle accelerators cost most, and leave CPU queues alone.</li>
+<li><b>Measure node start time first.</b> The timeout is only as good as your data on how long GPU nodes really take, including image pulls and drivers.</li>
+<li><b>Watch admission, not only Pods.</b> With a gate in place, "waiting" moves from <code>Pending</code> Pods to Workload admission status, so dashboards and runbooks need to follow<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
+<li><b>Count wasted GPU hours before and after.</b> That is the number that justifies running an alpha feature.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Quota says what a team may use; capacity says what exists. Kueue v0.21 and Karpenter v1.14 can now close that gap for autoscaled GPU queues. Trial it on one queue with a measured timeout, and keep an eye on the alpha limits.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>A common source of GPU waste is not the models; it is the platform admitting work before it can run it. This release is a good example of the ecosystem fixing a real seam between two tools rather than adding another layer on top. The discipline it asks for, knowing your node start times and measuring idle accelerator hours, is worth having whether or not you adopt the feature this quarter.</p>
+<p>If you want a GPU platform that spends money only on work that is running, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the results to a first conversation.</p>
+</section><p><a href="https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Before the removal notice bites: clearing Kubernetes deprecations at a Southeast Asian payments processor</title><link>https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</guid><pubDate>Sun, 13 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>fintech</category><description>How a Southeast Asian payments processor can move off kube-proxy IPVS and cgroup v1 before Kubernetes removes them, safely, on a platform handling 1M+ payments a day.</description><content:encoded><![CDATA[<p><em>A payments processor in the Philippines, serving merchants across Southeast Asia and handling more than a million transactions a day, ran its platform on self-managed Kubernetes clusters. Upgrades had slipped, and two of its foundations were on borrowed time: kube-proxy in IPVS mode and nodes still on cgroup v1. Both were deprecated, and Kubernetes had now put a date on the first. The task was to move off both without a single payment noticing.</em></p><h2>The situation</h2>
 <p>A payments processor based in the Philippines provided card acceptance and transfers for merchants across Southeast Asia, handling more than a million transactions a day. Its platform ran on several self-managed Kubernetes clusters built with kubeadm: production and disaster recovery in two locations, plus staging. The clusters had been built carefully years earlier and had run well, which was part of the problem. Upgrades had become infrequent, and settings chosen at build time had not been revisited.</p>
 <p>Two of those settings were now deprecated. kube-proxy ran in IPVS mode, chosen originally for performance at scale. And the node images still used cgroup v1, kept running with the kubelet's override.</p>
 <p><strong>Why now.</strong> On 16 November 2026 Kubernetes SIG Network announced that the IPVS backend for kube-proxy, deprecated since Kubernetes 1.35, is planned for removal in Kubernetes 1.40, and that all IPVS users should plan to migrate to the nftables or iptables backends<sup class="cite"><a href="#ref-1">1</a></sup>. A week later the v1.38 sneak peek repeated that, since 1.35, the kubelet fails to start on cgroup v1 nodes unless <code>failCgroupV1</code> is set to false, and called that option a short-term fix ahead of removing cgroup v1 support<sup class="cite"><a href="#ref-2">2</a></sup>. Both deadlines would land on a team that was already behind on upgrades.</p>
@@ -3192,69 +3254,4 @@
 <li>If Southeast Asian hosting is on your roadmap, add local policy and export control checks to provider selection.</li>
 </ul>
 <p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If any of these lands on your desk this week, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-19/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Your vendors&#x27; admin tools are your perimeter: what N-central, ScreenConnect, Qubole and Optimizely have in common</title><link>https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/</link><guid isPermaLink="true">https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/</guid><pubDate>Wed, 18 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>governance</category><category>cloud</category><description>Four incidents in a month came through tools vendors use to manage customers. A CTO&#x27;s take on standing vendor access, how to inventory it and how to shrink it.</description><content:encoded><![CDATA[<p><em>In the space of a few weeks, attackers went after a remote management platform, a remote support tool, a data platform&#x27;s cross-account roles and an experimentation tag. Different products, one pattern: each is a channel a vendor uses to act inside many customers at once. Most companies have more of these channels than they know, and none of them shows up on a firewall diagram.</em></p><section class="block">
-<h2>Four incidents, one pattern</h2>
-<p>N-able took its hosted N-central remote monitoring and management environments offline on 9 November after proof-of-concept exploits for more than 30 alleged flaws were published, and told on-premises customers to take their servers down<sup class="cite"><a href="#ref-1">1</a></sup>. A week later, attackers were exploiting a new N-central chain within hours of its proof of concept appearing<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p>Meanwhile Huntress reported a campaign against managed service providers' ScreenConnect servers: between 20 October and 16 November, attackers posing as guests made around 688,000 requests across 42 servers to push a malicious file, waiting for a technician to join a session so a flaw in the technician's client would run it<sup class="cite"><a href="#ref-3">3</a></sup>. Wiz reported that an attacker used credentials tied to Qubole's AWS account to assume roles customers had created to trust Qubole, then collected secrets and data<sup class="cite"><a href="#ref-4">4</a></sup>. And attackers used a flaw in Optimizely's sign-up flow to inject malicious JavaScript into customer projects, which then ran on customers' websites<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p>These are reported as four separate stories. They are one story. Each product is a channel a vendor uses to act inside many customers at once, and each attack went after the vendor's side of that channel rather than the customer's front door.</p>
-</section>
-
-<section class="block">
-<h2>Where vendor access actually lives</h2>
-<p>Most organisations can list their suppliers. Far fewer can list what each supplier can do inside their environment right now, without asking. That second list is the one that matters.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Endpoints and servers</small><div class="dgm-nodes"><span class="hl">Remote management agents<em>run commands, push software</em></span><span>Remote support tools<em>live sessions, file transfer</em></span><span>Security agents<em>kernel-level, auto-update</em></span></div></div>
-<div class="dgm-tier"><small>Cloud accounts</small><div class="dgm-nodes"><span class="hl">Cross-account roles<em>data, monitoring, cost tools</em></span><span>Marketplace integrations<em>OAuth apps, service accounts</em></span><span>CI and deploy tools<em>write to production</em></span></div></div>
-<div class="dgm-tier"><small>Web and apps</small><div class="dgm-nodes"><span class="hl">Third-party scripts<em>testing, analytics, chat</em></span><span>SDKs in mobile apps<em>update with vendor releases</em></span><span>Tag managers<em>change without a deploy</em></span></div></div>
-<div class="dgm-tier"><small>SaaS and identity</small><div class="dgm-nodes"><span>Admin consents<em>read mail, files, directory</em></span><span>Support access<em>vendor staff into your tenant</em></span><span>API keys held by vendors<em>often never rotated</em></span></div></div>
-</div>
-<figcaption>Standing vendor access sits in four places. Each of this month's incidents hit one of them.</figcaption>
-</figure>
-<p>The common property is that the access is <strong>standing</strong>: it exists whether or not the vendor is doing anything for you today, and it is protected by the vendor's security, not yours. A remote management agent that can run any command at any time is the same risk on a quiet Sunday as it is during a support call.</p>
-</section>
-
-<section class="block">
-<h2>Put vendor actions through the same gates as your own</h2>
-<p>The useful model comes from platforms that already treat every caller the same way. In Kubernetes, every request to the API server, from a person or from a workload, passes authentication, then authorisation, then admission control before it changes anything<sup class="cite"><a href="#ref-7">7</a></sup>. Vendor access usually skips most of that: the agent is authenticated once at install and then trusted for everything.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/vendor-admin-access-rmm-breaches/access-control-stages.webp" alt="Diagram of a human user and a pod service account sending requests to the Kubernetes API server, which passes each request through authentication, authorisation and admission control before it reaches storage" width="1170" height="495" loading="lazy"></div><figcaption>Every request, from a person or a workload, passes the same three gates. Vendor access deserves the same treatment. <span class="credit">Source: <a href="https://kubernetes.io/docs/concepts/security/controlling-access/" target="_blank" rel="noopener">Kubernetes documentation</a> · CC BY 4.0</span></figcaption></figure>
-<p>Applied to suppliers, that means three questions for every channel. Who is acting: the vendor's platform, or a named technician with strong sign-in? What may they do: everything, or a defined set of actions on a defined set of systems? And what checks the action at the moment it happens: nothing, or a policy, an approval or at least a record someone reviews?</p>
-<p>Cloud providers have built some of this already. AWS documents the confused deputy problem for exactly the Qubole pattern, and recommends conditions such as an external ID on roles that third parties assume<sup class="cite"><a href="#ref-6">6</a></sup>. That helps against one customer tricking a vendor into acting on another's account. It does not help when the vendor's own credentials are stolen, which is why narrowing what each role can reach matters as much as how it is assumed.</p>
-</section>
-
-<section class="block">
-<h2>What to do: a short programme, not a project</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Inventory</b><span>List every agent, role, script, app consent and support path a vendor holds</span></li>
-<li><b>Owner</b><span>Give each one an internal owner and a reason it still exists</span></li>
-<li class="hl"><b>Remove</b><span>Delete access for vendors and features you no longer use</span></li>
-<li class="hl"><b>Narrow</b><span>Cut each remaining channel to the systems and actions it needs</span></li>
-<li><b>Watch</b><span>Log vendor actions where you can see them, not only where the vendor can</span></li>
-<li><b>Cut-off</b><span>Rehearse switching each channel off in minutes</span></li>
-</ol>
-<figcaption>Most of the risk reduction comes from the two steps in the middle.</figcaption>
-</figure>
-<table class="tbl">
-<thead><tr><th>Channel</th><th>This month's example</th><th>First thing to change</th></tr></thead>
-<tbody>
-<tr><td>Remote management</td><td>N-central exploits<sup class="cite"><a href="#ref-1">1</a></sup></td><td>Limit which machines the agent covers and what scripts it may run</td></tr>
-<tr><td>Remote support</td><td>ScreenConnect technician attacks<sup class="cite"><a href="#ref-3">3</a></sup></td><td>Patch technician clients; block file transfer by guests; record sessions</td></tr>
-<tr><td>Cross-account cloud roles</td><td>Qubole roles assumed<sup class="cite"><a href="#ref-4">4</a></sup></td><td>Remove unused roles; keep secrets out of what roles can read</td></tr>
-<tr><td>Third-party scripts</td><td>Optimizely injection<sup class="cite"><a href="#ref-5">5</a></sup></td><td>Keep vendor scripts off payment and login pages; restrict with a Content Security Policy</td></tr>
-</tbody>
-</table>
-<div class="callout"><p>The test is simple: if a vendor told you at 3am that its platform was compromised, could you cut its access to you within the hour, and know what it had done in the last month? If not, start there.</p></div>
-</section>
-
-<section class="block">
-<h2>The conversation with your managed service provider</h2>
-<p>Many mid-sized companies reach remote management and remote support tools only through a managed service provider, so the exposure is real but the controls belong to someone else. That makes the contract and the questions the control. Ask which tools they run on your systems and at what versions, how technician accounts sign in, whether sessions are recorded and whether you can see the logs, and how they would tell you about a compromise of their own tooling. The <a href="https://asksumanta.com/case-studies/uk-msp-cyber-resilience-bill-readiness/">MSP cyber resilience case study</a> shows what a provider that takes this seriously looks like from the inside.</p>
-<p>For cloud and SaaS access, the same thinking runs through the <a href="https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/">third-party cloud access case study</a> and the <a href="https://asksumanta.com/case-studies/south-africa-fintech-machine-agent-identity/">machine identity case study</a>. For web scripts, see the <a href="https://asksumanta.com/case-studies/indonesia-ewallet-payment-page-script-security/">payment page script security case study</a>, and for AI vendors specifically, <a href="https://asksumanta.com/insights/ai-inference-provider-breaches-supply-chain/">AI inference providers are now supply chain</a>.</p>
-</section>
-
-<section class="block">
-<h2>The CTO's take</h2>
-<p>Supplier risk is usually run as paperwork: questionnaires, certificates, annual reviews. This month showed it is an engineering problem. The question is not whether a vendor is reputable, but how much it can do inside your environment without you noticing, and how fast you can stop it. Those are things you can measure, reduce and rehearse.</p>
-<p>If you want a second pair of eyes on vendor access across your estate, or as part of <a href="https://asksumanta.com/technical-due-diligence/">technical due diligence</a>, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-19/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

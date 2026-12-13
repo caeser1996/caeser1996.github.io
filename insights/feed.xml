@@ -1,6 +1,68 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sat, 12 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Real-world evidence analysis code is software: treat it that way</title><link>https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</link><guid isPermaLink="true">https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</guid><pubDate>Sat, 12 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>Studies fail quietly when analysis code is a one-off. How to bring automation, review, testing and versioning to real-world evidence work, using OHDSI practice.</description><content:encoded><![CDATA[<p><em>Health data teams invest heavily in the data: the ETL into OMOP, the vocabulary mapping, the quality dashboards. Then the analysis that turns that data into evidence is often run from a notebook, by one person, once. The OHDSI community&#x27;s answer is blunt: every study is a software development exercise. Here is what that means in practice, and what engineering leaders should put in place around their analysts.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sun, 13 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</title><link>https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</link><guid isPermaLink="true">https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</guid><pubDate>Sun, 13 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>kubernetes</category><category>cloud</category><category>ai</category><description>Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them.</description><content:encoded><![CDATA[<p><em>On 8 December the Kubernetes blog announced that Kueue v0.21 can ask Karpenter for capacity and wait until it exists before admitting a workload. It sounds like a small integration detail. It is actually the fix for a quiet and expensive failure in autoscaled GPU clusters: jobs admitted against a budget, holding quota and accelerators, while the nodes they need are still being created.</em></p><section class="block">
+<h2>What happened</h2>
+<p>Kueue v0.21 adds a CapacityBuffer admission check, an alpha feature that lets Kueue ask the autoscaler for capacity through the CapacityBuffer API and admit a workload only after Karpenter reports room for it<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Until now, Kueue could admit a job before Karpenter had the nodes for it, because there was no way for Kueue to ask Karpenter for capacity and wait<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Clusters on Cluster Autoscaler already had this through the ProvisioningRequest admission check. Karpenter does not implement ProvisioningRequest, so Karpenter clusters had no equivalent until this release<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>Quota is not capacity</h2>
+<p>The announcement names the problem precisely. Kueue admits a workload when its ClusterQueue has enough quota, and quota is a budget, not a count of nodes. The blog's example is a team with quota for 16 GPUs on a cluster that has no GPU nodes at all, because they are only added on demand<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Admit that job and three things go wrong at once. Its Pods sit <code>Pending</code> with nowhere to run. It holds quota other queued work could have used. And for distributed training, where workers only progress together, the workers that land first sit idle on accelerators until the rest arrive<sup class="cite"><a href="#ref-1">1</a></sup>. On a dashboard this looks like a busy, fully allocated queue. On the bill it is paid GPU time doing nothing.</p>
+<p>This is why earlier work on <a href="https://asksumanta.com/insights/kubernetes-gang-scheduling-ai/">gang scheduling for AI training</a> only solves half the problem in an autoscaled cluster. Starting all workers together is necessary; making sure there is somewhere to start them is the other half.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kueue-karpenter-capacitybuffers/kueue-admission-architecture.webp" alt="A Kubernetes Job becomes a Kueue Workload, which Kueue evaluates against its LocalQueue, ClusterQueue, ResourceFlavor and optional Cohort before resuming the Job" width="1280" height="753" loading="lazy"></div><figcaption>Kueue's admission path: a Job becomes a Workload that is checked against queues, flavours and cohorts before it runs. Admission checks such as CapacityBuffer add a gate to this path. <span class="credit">Source: <a href="https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/" target="_blank" rel="noopener">Kubernetes Blog</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>How the new admission check works</h2>
+<p>A CapacityBuffer asks an autoscaler to keep room for a number of Pods of a given shape<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. Kueue uses it as a gate:</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Reserve</b><span>Kueue reserves ClusterQueue quota for the workload, as usual</span></li>
+<li class="hl"><b>Request</b><span>Kueue creates a CapacityBuffer for the workload's Pods</span></li>
+<li class="hl"><b>Provision</b><span>Karpenter sees the buffer and adds nodes if needed</span></li>
+<li><b>Admit</b><span>Once Karpenter reports room, Kueue admits and the job starts</span></li>
+<li><b>Timeout</b><span>If capacity misses the deadline, quota is released</span></li>
+<li><b>Requeue</b><span>The workload goes back in the queue and is tried again later</span></li>
+</ol>
+<figcaption>Capacity-aware admission with Kueue and Karpenter, as described in the announcement. The highlighted steps are new in v0.21.</figcaption>
+</figure>
+<p>Configuration is small: a CapacityBufferConfig lists the resources that need capacity first, such as <code>nvidia.com/gpu</code>, and an optional <code>timeoutSeconds</code>. An AdmissionCheck using the <code>kueue.x-k8s.io/capacity-buffer</code> controller refers to it, and a ClusterQueue lists that AdmissionCheck<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. The design is in KEP-5133<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>The alpha limits that matter in practice</h2>
+<p>The announcement is candid about the gaps, and each one changes how you should use it today<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<table class="tbl">
+<thead><tr><th>Limit</th><th>What it means</th><th>What to do now</th></tr></thead>
+<tbody>
+<tr><td>Unset timeout waits forever</td><td>If <code>timeoutSeconds</code> is unset, Kueue waits for capacity with no limit</td><td>Always set it, a little above your measured GPU node start time</td></tr>
+<tr><td>"Room" can mean nodes still starting</td><td>Karpenter can report room while new nodes are not yet ready</td><td>Expect a short <code>Pending</code> tail after admission; do not alert on it</td></tr>
+<tr><td>No "cannot provision" signal</td><td>Kueue cannot tell a temporary shortage from an impossible request, so it waits until the timeout</td><td>Validate instance types and zones in your NodePools before relying on the queue to reject bad requests</td></tr>
+<tr><td>Buffer deleted once Pods exist</td><td>The buffer protects admission, not the whole run</td><td>Keep disruption budgets and consolidation settings for long training jobs</td></tr>
+</tbody>
+</table>
+<p>Both feature gates are alpha: <code>CapacityBufferACC</code> in Kueue v0.21+ and <code>CapacityBuffer</code> in Karpenter v1.14+<sup class="cite"><a href="#ref-1">1</a></sup>. Alpha APIs can change between releases, so pin versions and keep the configuration in one place.</p>
+</section>
+
+<section class="block">
+<h2>Where it fits in a GPU platform</h2>
+<p>If you chose Karpenter for its speed and flexibility, as discussed in <a href="https://asksumanta.com/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler vs Karpenter</a>, this removes one of the stronger arguments for staying on Cluster Autoscaler for batch queues. If your GPU fleet is fixed or reserved, it changes little: capacity already exists, and quota is close to the truth.</p>
+<ul>
+<li><b>Start with one ClusterQueue.</b> Apply the check to the GPU queue where idle accelerators cost most, and leave CPU queues alone.</li>
+<li><b>Measure node start time first.</b> The timeout is only as good as your data on how long GPU nodes really take, including image pulls and drivers.</li>
+<li><b>Watch admission, not only Pods.</b> With a gate in place, "waiting" moves from <code>Pending</code> Pods to Workload admission status, so dashboards and runbooks need to follow<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
+<li><b>Count wasted GPU hours before and after.</b> That is the number that justifies running an alpha feature.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Quota says what a team may use; capacity says what exists. Kueue v0.21 and Karpenter v1.14 can now close that gap for autoscaled GPU queues. Trial it on one queue with a measured timeout, and keep an eye on the alpha limits.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>A common source of GPU waste is not the models; it is the platform admitting work before it can run it. This release is a good example of the ecosystem fixing a real seam between two tools rather than adding another layer on top. The discipline it asks for, knowing your node start times and measuring idle accelerator hours, is worth having whether or not you adopt the feature this quarter.</p>
+<p>If you want a GPU platform that spends money only on work that is running, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the results to a first conversation.</p>
+</section><p><a href="https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Real-world evidence analysis code is software: treat it that way</title><link>https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</link><guid isPermaLink="true">https://asksumanta.com/insights/real-world-evidence-analysis-code-is-software/</guid><pubDate>Sat, 12 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>Studies fail quietly when analysis code is a one-off. How to bring automation, review, testing and versioning to real-world evidence work, using OHDSI practice.</description><content:encoded><![CDATA[<p><em>Health data teams invest heavily in the data: the ETL into OMOP, the vocabulary mapping, the quality dashboards. Then the analysis that turns that data into evidence is often run from a notebook, by one person, once. The OHDSI community&#x27;s answer is blunt: every study is a software development exercise. Here is what that means in practice, and what engineering leaders should put in place around their analysts.</em></p><section class="block">
 <h2>The gap between the data platform and the evidence</h2>
 <p>The Book of OHDSI splits evidence quality into four parts: data quality, clinical validity, software validity and method validity. Software validity asks a simple question: can we trust that the process transforming and analysing the data does what it is supposed to do<sup class="cite"><a href="#ref-3">3</a></sup>? In most organisations I review, data quality has an owner, a dashboard and a budget. Software validity has none of those. The analysis is treated as a piece of research, not a piece of software, and so it gets none of the controls the platform team takes for granted.</p>
 <p>The book describes the traditional pattern well: a database expert extracts a dataset, hands it to an analyst, who works on it in an interactive tool until a result appears, and little is preserved of how it came about<sup class="cite"><a href="#ref-1">1</a></sup>. For an internal question, that may be acceptable. For evidence that supports a regulatory submission, a payer negotiation or a clinical guideline, it is not.</p>
@@ -2817,54 +2879,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help teams deploy AI agents with clear scope, identity, logging and incident processes, and prepare for AI regulation across markets. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/australia-frontier-ai-rules-agents/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 11 November 2026: Australia&#x27;s frontier AI rules, an exploited Outlook zero-day, Fortinet&#x27;s advisories, New York&#x27;s AI safety law and Anthropic&#x27;s office tools</title><link>https://asksumanta.com/insights/tech-news-2026-11-11/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-11/</guid><pubDate>Wed, 11 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>security</category><category>governance</category><description>A CTO&#x27;s take: Australia plans mandatory rules and a regulator for frontier AI, an exploited Outlook flaw, Fortinet details, New York&#x27;s AI law and Claude Sheets.</description><content:encoded><![CDATA[<p><em>Australia announced it will legislate mandatory safety rules for frontier AI developers, policed by a new regulator. Patch Tuesday brought an exploited Outlook flaw, Fortinet published details of critical fixes it shipped in October, New York set registration rules for frontier developers and Anthropic moved into office software.</em></p><p>Today's brief covers stories from 9 to 10 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Rules</small><div class="dgm-nodes"><span class="hl">Australia<em>mandatory frontier AI guardrails</em></span><span>New York<em>frontier developer registration</em></span></div></div>
-<div class="dgm-tier"><small>Patching</small><div class="dgm-nodes"><span class="hl">Outlook zero-day<em>exploited, fixed via Office</em></span><span>Fortinet<em>critical advisories published</em></span></div></div>
-<div class="dgm-tier"><small>Products</small><div class="dgm-nodes"><span>Claude Sheets<em>AI moves into office suites</em></span></div></div>
-</div>
-<figcaption>Two governments act on frontier AI, and two vendors give defenders a busy week.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Australia will legislate mandatory rules for frontier AI developers</h2>
-<p>Prime Minister Anthony Albanese announced on 10 November that the government will legislate six mandatory guardrails for frontier AI developers, enforced by a new AI safety regulator able to impose significant penalties<sup class="cite"><a href="#ref-1">1</a></sup>. The Conversation reports the guardrails cover security controls, managing serious risks, independent evaluation and fast incident reporting, and that the government is also considering criminal penalties; the announcement followed a review after an OpenAI agent reportedly accessed non-public Medicare statistics<sup class="cite"><a href="#ref-2">2</a></sup>. Details such as which companies count as frontier and penalty levels are not yet set<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> the rules target model developers, but buyers will feel them through contracts, incident notices and possibly service changes in Australia. If you build on frontier models for Australian customers, track which providers fall in scope, ask how they will report incidents to you, and make sure your own agents cannot reach data they should not, because the trigger here was an agent accessing data. See the <a href="https://asksumanta.com/case-studies/ai-provider-resilience-cps-230-insurer/">AI provider resilience case study</a> and the <a href="https://asksumanta.com/fractional-cto-australia/">Australia page</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Patch Tuesday fixes an exploited Outlook flaw</h2>
-<p>Microsoft's November 2026 Patch Tuesday fixed more than a thousand vulnerabilities, including CVE-2026-124194, an Outlook spoofing flaw that BleepingComputer reports was exploited before the patch<sup class="cite"><a href="#ref-3">3</a></sup>. Tenable reports it was used to steal NTLM hashes, and that Microsoft's advisory credits a researcher who used Claude to find it<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> the fix ships through Office updates, so confirm Office, not just Windows, is patched across your fleet. Hash theft attacks also argue for reducing NTLM use and blocking outbound SMB at the edge. The volume of fixes is a sign of AI-assisted bug finding at scale; patch processes built for dozens of fixes a month need to handle many more. See <a href="https://asksumanta.com/insights/defender-first-ai-models-vulnerability-management/">defender-first AI models</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. Fortinet publishes advisories for October's critical fixes</h2>
-<p>Fortinet published advisories on 10 November for critical flaws fixed in its October releases, including an unauthenticated code execution flaw in FortiManager and FortiAnalyzer, according to Cyber Security News<sup class="cite"><a href="#ref-5">5</a></sup>. Fixed FortiOS builds include 8.0.2, 7.6.8, 7.4.13 and 7.2.14<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> with details now public, any unpatched device is an easy target. Prioritise FortiManager and FortiAnalyzer reachable from untrusted networks, then firewalls at branch sites. If a partner manages your Fortinet estate, ask for confirmation by version, not a general reassurance.</p>
-</section>
-
-<section class="block">
-<h2>4. New York sets registration for frontier AI developers</h2>
-<p>New York launched an AI testing centre at Binghamton University and will require large frontier AI developers to register with the state by 1 January 2027, with the RAISE Act taking effect on 1 June 2027, TechCrunch reports<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> as with Australia, the duties fall on model developers, but expect them to pass obligations to customers through terms and transparency reports. Keep a simple record of which models you use, where and for what; that will answer most questions regulators and customers ask next. See <a href="https://asksumanta.com/insights/new-york-youth-chatbot-law-ai-assistants/">New York's youth chatbot law</a> and the <a href="https://asksumanta.com/fractional-cto-united-states/">US page</a>.</p>
-</section>
-
-<section class="block">
-<h2>5. Anthropic launches Claude Sheets and other office tools</h2>
-<p>Anthropic introduced Claude Sheets, which builds spreadsheets from a prompt, alongside meetings and whiteboard tools, in beta for paid Claude plans, Engadget reports<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
-<p><strong>CTO take:</strong> AI vendors are moving from assistants inside your tools to tools of their own. Before staff adopt them, decide where company data may live, how files are retained and shared, and whether these tools fit your existing governance; see <a href="https://asksumanta.com/insights/agents-replace-seats-enterprise-saas/">agents and enterprise SaaS seats</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Confirm Office updates are applied fleet-wide and review NTLM exposure.</li>
-<li>Patch Fortinet management and edge devices, starting with anything internet-facing.</li>
-<li>List the frontier models you use in Australia and the US, and who provides them.</li>
-<li>Set a policy for new AI office tools before teams adopt them.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-11/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/australia-frontier-ai-rules-agents/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

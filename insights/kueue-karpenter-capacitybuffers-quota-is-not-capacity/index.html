@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) with Consent Mode v2 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'], wait_for_update: 500});
+  try { var c = localStorage.getItem('consent'); if (c === 'granted' || c === 'denied') gtag('consent', 'update', {analytics_storage: c}); } catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8TKBV1S98Q"></script>
+<script>
+  gtag('js', new Date());
+
+  gtag('config', 'G-8TKBV1S98Q', {content_group: (function(p){return p==='/'?'Home':p.indexOf('/insights/')===0?'Insights':p.indexOf('/case-studies/')===0?'Case studies':'Services';})(location.pathname)});
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kueue and Karpenter CapacityBuffers: quota is not capacity</title>
+<meta name="description" content="Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them." />
+<meta name="keywords" content="Kueue CapacityBuffer, Karpenter CapacityBuffers, Kueue v0.21, Kueue Karpenter integration, capacity-aware admission, GPU batch scheduling Kubernetes, ProvisioningRequest admission check, KEP-5133, AI training job queueing, Kubernetes GPU autoscaling" />
+<meta name="author" content="Sumanta Mukhopadhyay" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/" />
+<meta name="theme-color" content="#fafafa" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: insights and case studies" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: daily tech news" href="/insights/news.xml" />
+<meta property="og:site_name" content="Sumanta Mukhopadhyay" />
+<meta property="og:title" content="Kueue and Karpenter CapacityBuffers: quota is not capacity" />
+<meta property="og:description" content="Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/" />
+<meta property="og:image" content="https://asksumanta.com/assets/og/kueue-karpenter-capacitybuffers-quota-is-not-capacity.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Kueue and Karpenter CapacityBuffers: quota is not capacity" />
+<meta name="twitter:description" content="Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them." />
+<meta name="twitter:image" content="https://asksumanta.com/assets/og/kueue-karpenter-capacitybuffers-quota-is-not-capacity.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "headline": "Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues", "description": "Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them.", "datePublished": "2026-12-13T21:30:00+04:00", "dateModified": "2026-12-13T21:30:00+04:00", "articleSection": "Cloud and platform · News analysis", "genre": "Analysis", "citation": [{"@type": "CreativeWork", "name": "Kueue Now Works with Karpenter: Capacity-Aware Admission with CapacityBuffers", "url": "https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/"}, {"@type": "CreativeWork", "name": "CapacityBuffer admission check", "url": "https://kueue.sigs.k8s.io/docs/concepts/admission_check/capacity_buffer/"}, {"@type": "CreativeWork", "name": "CapacityBuffers", "url": "https://karpenter.sh/docs/concepts/capacitybuffers/"}, {"@type": "CreativeWork", "name": "KEP-5133: CapacityBuffer support", "url": "https://github.com/kubernetes-sigs/kueue/tree/main/keps/5133-capacity-buffer-support"}, {"@type": "CreativeWork", "name": "Why Is My Kubernetes Job Still Pending? Tracing Kueue Admission with Headlamp", "url": "https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/"}], "author": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "publisher": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "mainEntityOfPage": "https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/", "image": "https://asksumanta.com/assets/og/kueue-karpenter-capacitybuffers-quota-is-not-capacity.png", "keywords": "Kueue CapacityBuffer, Karpenter CapacityBuffers, Kueue v0.21, Kueue Karpenter integration, capacity-aware admission, GPU batch scheduling Kubernetes, ProvisioningRequest admission check, KEP-5133, AI training job queueing, Kubernetes GPU autoscaling", "wordCount": 962}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://asksumanta.com/"}, {"@type": "ListItem", "position": 2, "name": "Insights", "item": "https://asksumanta.com/insights/"}, {"@type": "ListItem", "position": 3, "name": "Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues", "item": "https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does the Kueue CapacityBuffer admission check do?", "acceptedAnswer": {"@type": "Answer", "text": "It makes Kueue wait for real capacity before admitting a workload. Kueue reserves quota, creates a CapacityBuffer for the workload's Pods, and admits the workload only once Karpenter reports room for them. If capacity does not arrive before the configured timeout, Kueue releases the quota and requeues the workload."}}, {"@type": "Question", "name": "Which versions are needed to use Kueue with Karpenter CapacityBuffers?", "acceptedAnswer": {"@type": "Answer", "text": "Kueue v0.21 or later with the alpha APIs installed and the CapacityBufferACC feature gate enabled, and Karpenter v1.14 or later with its alpha CapacityBuffer feature gate enabled. Both sides are alpha, so treat it as something to trial, not a default."}}, {"@type": "Question", "name": "How is this different from the ProvisioningRequest admission check?", "acceptedAnswer": {"@type": "Answer", "text": "ProvisioningRequest does the same job for Cluster Autoscaler, but Karpenter does not implement it. The CapacityBuffer admission check brings the same wait-for-capacity behaviour to clusters that use Karpenter, through the CapacityBuffer API that Karpenter supports."}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/site.css?v=cc95c21754" />
+<script>
+  document.documentElement.classList.add('js');
+  var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  try{if(!sessionStorage.getItem('booted')&&!/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('boot');sessionStorage.setItem('booted','1');}}catch(e){}
+</script>
+</head>
+<body class="sub is-post">
+<div class="progress" id="progress"></div>
+<nav class="topnav">
+  <div class="nav-in">
+    <a href="/" class="brand">Sumanta<span>.</span></a>
+    <div class="nav-links" id="navLinks">
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-services">Services<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-services"><div class="nd-grid"><a class="nd-i" href="/fractional-cto/"><b>Fractional CTO</b><span>Part-time technology leadership for startups and scale-ups</span></a><a class="nd-i" href="/ai-architect/"><b>AI &amp; LLM architecture</b><span>RAG, agents and private LLMs that make it to production</span></a><a class="nd-i" href="/ontology-knowledge-graph/"><b>Ontology &amp; knowledge graphs</b><span>Shared meaning for your data, analytics and AI</span></a><a class="nd-i" href="/healthcare-data-architecture/"><b>Healthcare data architecture</b><span>FHIR, OMOP and HIPAA-aligned data platforms</span></a><a class="nd-i" href="/technical-due-diligence/"><b>Technical due diligence</b><span>Independent technology assessment for investors</span></a><a class="nd-i" href="/regions/"><b>Fractional CTO worldwide</b><span>US, UK, Europe, Middle East, India, Singapore and Australia</span></a></div><div class="nd-side"><small>Not sure where to start?</small><p>Answer four questions and get a first diagnosis of your challenge.</p><a class="lnk" href="/#assess">Analyse your challenge →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-work">Work<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-work"><div class="nd-grid"><a class="nd-i" href="/case-studies/"><b>All case studies</b><span>85 anonymised engagements with architecture and flow diagrams</span></a><a class="nd-i" href="/case-studies/#use-cases"><b>Use cases</b><span>Problems I&#x27;m brought in to solve, by sector</span></a><a class="nd-i" href="/case-studies/#snapshots"><b>Engagement snapshots</b><span>Six common problems, the approach and the stack</span></a><a class="nd-i" href="/case-studies/sea-payments-kubernetes-deprecation-readiness/"><b>Kubernetes deprecations, SEA payments</b><span>Payments · Philippines and Southeast Asia</span></a><a class="nd-i" href="/case-studies/eu-marketplace-single-node-analytics-iceberg/"><b>Right-sized analytics, EU marketplace</b><span>E-commerce marketplace · Poland and the European Union</span></a><a class="nd-i" href="/case-studies/latam-software-firm-portable-agent-skills/"><b>Portable agent skills, LatAm software firm</b><span>Software services · Argentina and Latin America</span></a></div><div class="nd-side"><small>Confidential by default</small><p>Every case study is an anonymised composite, cited to public sources.</p><a class="lnk" href="/case-studies/">Browse all →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-insights">Insights<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-insights"><div class="nd-grid"><a class="nd-i" href="/insights/"><b>All insights</b><span>192 articles on AI, data, cloud and leadership</span></a><a class="nd-i" href="/insights/#topic-news"><b>Daily tech news</b><span>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</span></a><a class="nd-i" href="/subscribe/"><b>Subscribe via RSS</b><span>Get every new post in Feedly, Inoreader or any reader</span></a><a class="nd-i" href="/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/"><b>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</b></a><a class="nd-i" href="/insights/real-world-evidence-analysis-code-is-software/"><b>Real-world evidence analysis code is software: treat it that way</b></a><a class="nd-i" href="/insights/llm-model-retirement-design-for-deprecation/"><b>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</b></a><a class="nd-i" href="/insights/tech-news-2026-12-11/"><b>Tech news, 11 December 2026: IIS and ASP.NET under attack, TeamCity agent hijacking, Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s round</b></a><a class="nd-i" href="/insights/when-is-duckdb-enough-single-node-analytics/"><b>When is DuckDB enough? A playbook for single-node analytics</b></a></div><div class="nd-side"><small>New every week</small><p>Explainers, playbooks and analysis of new standards and regulation.</p><a class="lnk" href="/insights/">Read the latest →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-about">About<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-about"><div class="nd-grid"><a class="nd-i" href="/about/"><b>About</b><span>Background, credentials and open-source work</span></a><a class="nd-i" href="/expertise/"><b>Expertise</b><span>Practice areas, reference architecture and industries</span></a><a class="nd-i" href="/how-i-work/"><b>How I work</b><span>Playbook, principles and engagement models</span></a><a class="nd-i" href="/how-i-work/#faq"><b>FAQ</b><span>Common questions about working together</span></a><a class="nd-i" href="/#contact"><b>Contact</b><span>Book a call or send a message</span></a></div><div class="nd-side"><small>Take a break</small><p>Defend production from incoming incidents in Orbital Ops, a free sci-fi browser game.</p><a class="lnk" href="/play/">Play now →</a></div></div></div>
+      <a class="nd-l" href="/play/">Play <em>new</em></a>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="kbtn" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+      <button type="button" class="snd" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+      <button class="theme" id="themeBtn" aria-label="Toggle colour theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+      <a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener" class="btn sm mag">Book a call</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="sub-hero">
+    <canvas class="sub-graph" aria-hidden="true"></canvas>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/insights/">Insights</a> <span>/</span> <em>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</em></div>
+    <div class="kicker">Cloud and platform · News analysis</div>
+    <h1>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</h1>
+    <p class="sub-lede">On 8 December the Kubernetes blog announced that Kueue v0.21 can ask Karpenter for capacity and wait until it exists before admitting a workload. It sounds like a small integration detail. It is actually the fix for a quiet and expensive failure in autoscaled GPU clusters: jobs admitted against a budget, holding quota and accelerators, while the nodes they need are still being created.</p>
+    <div class="ameta"><span class="fmt">Analysis</span><span>Sumanta Mukhopadhyay</span><time datetime="2026-12-13T21:30:00+04:00">13 Dec 2026 · 21:30 GST</time><span>6 min read</span><span>5 sources</span></div><div class="atags"><span class="tagp">#news</span><span class="tagp">#kubernetes</span><span class="tagp">#cloud</span><span class="tagp">#ai</span></div>
+    <div class="cta-row">
+      <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+      <a class="btn ghost mag" href="/#assess">Analyse your challenge</a>
+    </div>
+  </header>
+
+  <figure class="cover rise"><svg class="cover-svg" viewBox="0 0 1200 420" role="img" aria-label="Analysis cover art"><line x1="100" y1="0" x2="100" y2="420" class="cv-grid"/><line x1="200" y1="0" x2="200" y2="420" class="cv-grid"/><line x1="300" y1="0" x2="300" y2="420" class="cv-grid"/><line x1="400" y1="0" x2="400" y2="420" class="cv-grid"/><line x1="500" y1="0" x2="500" y2="420" class="cv-grid"/><line x1="600" y1="0" x2="600" y2="420" class="cv-grid"/><line x1="700" y1="0" x2="700" y2="420" class="cv-grid"/><line x1="800" y1="0" x2="800" y2="420" class="cv-grid"/><line x1="900" y1="0" x2="900" y2="420" class="cv-grid"/><line x1="1000" y1="0" x2="1000" y2="420" class="cv-grid"/><line x1="1100" y1="0" x2="1100" y2="420" class="cv-grid"/><line x1="0" y1="84" x2="1200" y2="84" class="cv-grid"/><line x1="0" y1="168" x2="1200" y2="168" class="cv-grid"/><line x1="0" y1="252" x2="1200" y2="252" class="cv-grid"/><line x1="0" y1="336" x2="1200" y2="336" class="cv-grid"/><polyline points="540,226 596,174 652,193 708,179 764,187 820,193 876,170 932,221 988,169 1044,235 1100,227 1156,243" class="cv-line"/><polyline points="540,266 596,267 652,173 708,218 764,205 820,239 876,188 932,127 988,198 1044,250 1100,280 1156,296" class="cv-line"/><polyline points="540,88 596,219 652,284 708,259 764,166 820,135 876,111 932,264 988,259 1044,274 1100,101 1156,245" class="cv-line hl"/><text x="60" y="90" class="cv-k">ANALYSIS · CLOUD AND PLATFORM · NEWS ANALYSIS</text><text x="60" y="350" class="cv-n">13 Dec 2026 · 21:30 GST</text></svg></figure>
+  <div class="post-wrap">
+    <article class="prose article">
+      <section class="block">
+<h2 id="what-happened">What happened</h2>
+<p>Kueue v0.21 adds a CapacityBuffer admission check, an alpha feature that lets Kueue ask the autoscaler for capacity through the CapacityBuffer API and admit a workload only after Karpenter reports room for it<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Until now, Kueue could admit a job before Karpenter had the nodes for it, because there was no way for Kueue to ask Karpenter for capacity and wait<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Clusters on Cluster Autoscaler already had this through the ProvisioningRequest admission check. Karpenter does not implement ProvisioningRequest, so Karpenter clusters had no equivalent until this release<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2 id="quota-is-not-capacity">Quota is not capacity</h2>
+<p>The announcement names the problem precisely. Kueue admits a workload when its ClusterQueue has enough quota, and quota is a budget, not a count of nodes. The blog's example is a team with quota for 16 GPUs on a cluster that has no GPU nodes at all, because they are only added on demand<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Admit that job and three things go wrong at once. Its Pods sit <code>Pending</code> with nowhere to run. It holds quota other queued work could have used. And for distributed training, where workers only progress together, the workers that land first sit idle on accelerators until the rest arrive<sup class="cite"><a href="#ref-1">1</a></sup>. On a dashboard this looks like a busy, fully allocated queue. On the bill it is paid GPU time doing nothing.</p>
+<p>This is why earlier work on <a href="/insights/kubernetes-gang-scheduling-ai/">gang scheduling for AI training</a> only solves half the problem in an autoscaled cluster. Starting all workers together is necessary; making sure there is somewhere to start them is the other half.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/kueue-karpenter-capacitybuffers/kueue-admission-architecture.webp" alt="A Kubernetes Job becomes a Kueue Workload, which Kueue evaluates against its LocalQueue, ClusterQueue, ResourceFlavor and optional Cohort before resuming the Job" width="1280" height="753" loading="lazy"></div><figcaption>Kueue's admission path: a Job becomes a Workload that is checked against queues, flavours and cohorts before it runs. Admission checks such as CapacityBuffer add a gate to this path. <span class="credit">Source: <a href="https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/" target="_blank" rel="noopener">Kubernetes Blog</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2 id="how-the-new-admission-check-works">How the new admission check works</h2>
+<p>A CapacityBuffer asks an autoscaler to keep room for a number of Pods of a given shape<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. Kueue uses it as a gate:</p>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Reserve</b><span>Kueue reserves ClusterQueue quota for the workload, as usual</span></li>
+<li class="hl"><b>Request</b><span>Kueue creates a CapacityBuffer for the workload's Pods</span></li>
+<li class="hl"><b>Provision</b><span>Karpenter sees the buffer and adds nodes if needed</span></li>
+<li><b>Admit</b><span>Once Karpenter reports room, Kueue admits and the job starts</span></li>
+<li><b>Timeout</b><span>If capacity misses the deadline, quota is released</span></li>
+<li><b>Requeue</b><span>The workload goes back in the queue and is tried again later</span></li>
+</ol>
+<figcaption>Capacity-aware admission with Kueue and Karpenter, as described in the announcement. The highlighted steps are new in v0.21.</figcaption>
+</figure>
+<p>Configuration is small: a CapacityBufferConfig lists the resources that need capacity first, such as <code>nvidia.com/gpu</code>, and an optional <code>timeoutSeconds</code>. An AdmissionCheck using the <code>kueue.x-k8s.io/capacity-buffer</code> controller refers to it, and a ClusterQueue lists that AdmissionCheck<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. The design is in KEP-5133<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2 id="the-alpha-limits-that-matter-in-practice">The alpha limits that matter in practice</h2>
+<p>The announcement is candid about the gaps, and each one changes how you should use it today<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<table class="tbl">
+<thead><tr><th>Limit</th><th>What it means</th><th>What to do now</th></tr></thead>
+<tbody>
+<tr><td>Unset timeout waits forever</td><td>If <code>timeoutSeconds</code> is unset, Kueue waits for capacity with no limit</td><td>Always set it, a little above your measured GPU node start time</td></tr>
+<tr><td>"Room" can mean nodes still starting</td><td>Karpenter can report room while new nodes are not yet ready</td><td>Expect a short <code>Pending</code> tail after admission; do not alert on it</td></tr>
+<tr><td>No "cannot provision" signal</td><td>Kueue cannot tell a temporary shortage from an impossible request, so it waits until the timeout</td><td>Validate instance types and zones in your NodePools before relying on the queue to reject bad requests</td></tr>
+<tr><td>Buffer deleted once Pods exist</td><td>The buffer protects admission, not the whole run</td><td>Keep disruption budgets and consolidation settings for long training jobs</td></tr>
+</tbody>
+</table>
+<p>Both feature gates are alpha: <code>CapacityBufferACC</code> in Kueue v0.21+ and <code>CapacityBuffer</code> in Karpenter v1.14+<sup class="cite"><a href="#ref-1">1</a></sup>. Alpha APIs can change between releases, so pin versions and keep the configuration in one place.</p>
+</section>
+
+<section class="block">
+<h2 id="where-it-fits-in-a-gpu-platform">Where it fits in a GPU platform</h2>
+<p>If you chose Karpenter for its speed and flexibility, as discussed in <a href="/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler vs Karpenter</a>, this removes one of the stronger arguments for staying on Cluster Autoscaler for batch queues. If your GPU fleet is fixed or reserved, it changes little: capacity already exists, and quota is close to the truth.</p>
+<ul>
+<li><b>Start with one ClusterQueue.</b> Apply the check to the GPU queue where idle accelerators cost most, and leave CPU queues alone.</li>
+<li><b>Measure node start time first.</b> The timeout is only as good as your data on how long GPU nodes really take, including image pulls and drivers.</li>
+<li><b>Watch admission, not only Pods.</b> With a gate in place, "waiting" moves from <code>Pending</code> Pods to Workload admission status, so dashboards and runbooks need to follow<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
+<li><b>Count wasted GPU hours before and after.</b> That is the number that justifies running an alpha feature.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> Quota says what a team may use; capacity says what exists. Kueue v0.21 and Karpenter v1.14 can now close that gap for autoscaled GPU queues. Trial it on one queue with a measured timeout, and keep an eye on the alpha limits.</p></div>
+</section>
+
+<section class="block">
+<h2 id="the-cto-s-take">The CTO's take</h2>
+<p>A common source of GPU waste is not the models; it is the platform admitting work before it can run it. This release is a good example of the ecosystem fixing a real seam between two tools rather than adding another layer on top. The discipline it asks for, knowing your node start times and measuring idle accelerator hours, is worth having whether or not you adopt the feature this quarter.</p>
+<p>If you want a GPU platform that spends money only on work that is running, I am a <a href="/fractional-cto/">fractional CTO</a> and <a href="/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the results to a first conversation.</p>
+</section>
+      <section class="refs" id="references"><div class="kicker">References</div><ol><li id="ref-1"><span class="rn">1</span><div><a href="https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/" target="_blank" rel="noopener">Kueue Now Works with Karpenter: Capacity-Aware Admission with CapacityBuffers</a><small>Kubernetes Blog</small></div></li><li id="ref-2"><span class="rn">2</span><div><a href="https://kueue.sigs.k8s.io/docs/concepts/admission_check/capacity_buffer/" target="_blank" rel="noopener">CapacityBuffer admission check</a><small>Kueue documentation</small></div></li><li id="ref-3"><span class="rn">3</span><div><a href="https://karpenter.sh/docs/concepts/capacitybuffers/" target="_blank" rel="noopener">CapacityBuffers</a><small>Karpenter documentation</small></div></li><li id="ref-4"><span class="rn">4</span><div><a href="https://github.com/kubernetes-sigs/kueue/tree/main/keps/5133-capacity-buffer-support" target="_blank" rel="noopener">KEP-5133: CapacityBuffer support</a><small>kubernetes-sigs/kueue on GitHub</small></div></li><li id="ref-5"><span class="rn">5</span><div><a href="https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/" target="_blank" rel="noopener">Why Is My Kubernetes Job Still Pending? Tracing Kueue Admission with Headlamp</a><small>Kubernetes Blog</small></div></li></ol></section>
+      <div class="share"><span>Share</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fkueue-karpenter-capacitybuffers-quota-is-not-capacity%2F" target="_blank" rel="noopener">LinkedIn</a><a href="https://x.com/intent/post?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fkueue-karpenter-capacitybuffers-quota-is-not-capacity%2F&amp;text=Kueue%20now%20waits%20for%20Karpenter%3A%20why%20quota%20is%20not%20capacity%2C%20and%20what%20CapacityBuffers%20change%20for%20GPU%20queues" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=Kueue%20now%20waits%20for%20Karpenter%3A%20why%20quota%20is%20not%20capacity%2C%20and%20what%20CapacityBuffers%20change%20for%20GPU%20queues%20https%3A%2F%2Fasksumanta.com%2Finsights%2Fkueue-karpenter-capacitybuffers-quota-is-not-capacity%2F" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="copy-link" data-url="https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/">Copy link</button></div>
+      <aside class="author-box" aria-label="About the author">
+        <div class="ab-av" aria-hidden="true">SM</div>
+        <div><small>About the author</small><b>Sumanta Mukhopadhyay</b>
+        <p>Fractional CTO, principal engineer and AI architect based in India, the United States and the UAE. Works across ontology and knowledge graphs, production AI, healthcare data platforms and cloud infrastructure.</p>
+        <div class="ab-l"><a href="/about/">More about me</a><a href="/how-i-work/">How I work</a><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a call</a></div></div>
+      </aside>
+      <div class="pnav"><a class="pn prev" href="/insights/real-world-evidence-analysis-code-is-software/"><small>← Previous</small><b>Real-world evidence analysis code is software: treat it that way</b></a></div>
+    </article>
+    <aside class="toc" aria-label="On this page"><div class="kicker">On this page</div><ol><li><a href="#what-happened">What happened</a></li><li><a href="#quota-is-not-capacity">Quota is not capacity</a></li><li><a href="#how-the-new-admission-check-works">How the new admission check works</a></li><li><a href="#the-alpha-limits-that-matter-in-practice">The alpha limits that matter in practice</a></li><li><a href="#where-it-fits-in-a-gpu-platform">Where it fits in a GPU platform</a></li><li><a href="#the-cto-s-take">The CTO&#x27;s take</a></li></ol>
+      <a class="toc-cta" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a></aside>
+  </div>
+
+  <section class="sub-sec" id="faq">
+      <div class="kicker">FAQ</div>
+      <h2>Common questions</h2>
+      <div class="faq"><details class="rise"><summary>What does the Kueue CapacityBuffer admission check do?</summary><p>It makes Kueue wait for real capacity before admitting a workload. Kueue reserves quota, creates a CapacityBuffer for the workload&#x27;s Pods, and admits the workload only once Karpenter reports room for them. If capacity does not arrive before the configured timeout, Kueue releases the quota and requeues the workload.</p></details><details class="rise"><summary>Which versions are needed to use Kueue with Karpenter CapacityBuffers?</summary><p>Kueue v0.21 or later with the alpha APIs installed and the CapacityBufferACC feature gate enabled, and Karpenter v1.14 or later with its alpha CapacityBuffer feature gate enabled. Both sides are alpha, so treat it as something to trial, not a default.</p></details><details class="rise"><summary>How is this different from the ProvisioningRequest admission check?</summary><p>ProvisioningRequest does the same job for Cluster Autoscaler, but Karpenter does not implement it. The CapacityBuffer admission check brings the same wait-for-capacity behaviour to clusters that use Karpenter, through the CapacityBuffer API that Karpenter supports.</p></details></div>
+    </section>
+  <section class="sub-sec">
+      <div class="kicker">Keep reading</div>
+      <h2>Related</h2>
+      <div class="rgrid"><a class="rcard rise" href="/fractional-cto/"><small>Service</small><b>Fractional CTO</b><span>I work as a part-time CTO for founders, CEOs and boards who need experienced technical judgement now, and a team that can carry it on after I step back.</span><i>→</i></a><a class="rcard rise" href="/insights/bank-of-england-ai-financing-risk-buyers/"><small>Insight</small><b>The Bank of England&#x27;s AI financing warning: what it means for companies that buy AI</b><span>On 26 November the Bank of England&#x27;s Financial Policy Committee described the financing behind AI investment as increasingly complex, circular and opaque, and put hyperscalers&#x27; total potential exposure, including off-balance-sheet commitments, at just over $4 trillion. That is a financial stability warning, not a technology one. But every company building on AI providers sits at the end of that financing chain, and should plan accordingly.</span><i>→</i></a><a class="rcard rise" href="/insights/tech-news-2026-11-23/"><small>Insight</small><b>Tech news, 23 November 2026: Amazon and Decart, an open-weight Inkling 2 Mini, RTX Spark desktops and a ransomware claim against Nvidia</b><span>Amazon is reported to be close to buying Decart, whose software helps AI models run on AWS&#x27;s own chips. Thinking Machines released Inkling 2 Mini with open weights sized for a laptop, and Nvidia&#x27;s RTX Spark compact desktops went on sale for local AI work. Nvidia also said it is investigating a possible incident at a third-party partner after a ransomware group listed it.</span><i>→</i></a><a class="rcard rise" href="/insights/tech-news-2026-11-21/"><small>Insight</small><b>Tech news, 21 November 2026: the European Commission&#x27;s AI-assisted attack, how the vCenter campaign began, a TfL breach and Anthropic&#x27;s Texas data centre</b><span>The European Commission confirmed that an AI-assisted cyberattack disrupted staff services for days. Google&#x27;s researchers traced the vCenter zero-day campaign to a China-linked group that first broke in through a BeyondTrust remote support flaw. Transport for London disclosed a breach of Oyster photocard accounts, and a filing named Anthropic as the tenant of a large Texas data centre lease.</span><i>→</i></a></div>
+    </section>
+  <section class="sub-cta rise">
+      <div class="tagline"><i></i>Open to advisory, fractional CTO &amp; select builds</div>
+      <h2>Let's talk about what you're building.</h2>
+      <p>The fastest route is a free 30-minute call. Prefer to write? Send a message and I'll reply personally within two business days.</p>
+      <div class="cta-row">
+        <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+        <a class="btn ghost mag" href="mailto:sumantamukhopadhyaywork@gmail.com" data-contact="Re: Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues">Send a message</a>
+        <a class="lnk" href="/#assess" style="align-self:center">or analyse your challenge first →</a>
+      </div>
+    </section>
+</main>
+
+<dialog id="contactModal" class="cm" aria-labelledby="cmTitle" data-lenis-prevent>
+  <form method="dialog" class="cm-x"><button aria-label="Close">×</button></form>
+  <div class="kicker">Start a conversation</div>
+  <h3 id="cmTitle">How would you like to reach me?</h3>
+  <div class="cm-opts">
+    <a class="cm-o pri" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener"><b>Book a 30-min call</b><span>Fastest. Pick any open slot on my calendar.</span><i>→</i></a>
+    <a class="cm-o" id="cmGmail" href="#" target="_blank" rel="noopener"><b>Write in Gmail</b><span>Opens a pre-filled draft in your browser.</span><i>→</i></a>
+    <a class="cm-o" id="cmMailto" href="mailto:sumantamukhopadhyaywork@gmail.com"><b>Use my email app</b><span>Outlook, Apple Mail or your default client.</span><i>→</i></a>
+    <button type="button" class="cm-o" id="cmCopy"><b>Copy email address</b><span>sumantamukhopadhyaywork@gmail.com</span><i>⧉</i></button>
+  </div>
+  <p class="cm-foot">I reply personally within two business days. Time zones from the Americas and Europe to the Middle East and Asia-Pacific.</p>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fc fbrand">
+        <a href="/" class="brand">Sumanta<span>.</span></a>
+        <p>Fractional CTO, principal engineer and AI architect. Ontology, AI, data platforms and cloud infrastructure across healthcare, fintech, SaaS, e-commerce and AI startups.</p>
+        <p class="floc">Global, remote-first · based in India, the US &amp; UAE · <a href="/regions/">where I work</a></p>
+      </div>
+      <div class="fc"><h4>Services</h4><ul><li><a href="/fractional-cto/">Fractional CTO</a></li><li><a href="/ai-architect/">AI &amp; LLM architecture</a></li><li><a href="/ontology-knowledge-graph/">Ontology &amp; knowledge graphs</a></li><li><a href="/healthcare-data-architecture/">Healthcare data architecture</a></li><li><a href="/technical-due-diligence/">Technical due diligence</a></li><li><a href="/regions/">Fractional CTO worldwide →</a></li></ul></div>
+      <div class="fc"><h4>Case studies</h4><ul><li><a href="/case-studies/sea-payments-kubernetes-deprecation-readiness/">Kubernetes deprecations, SEA payments</a></li><li><a href="/case-studies/eu-marketplace-single-node-analytics-iceberg/">Right-sized analytics, EU marketplace</a></li><li><a href="/case-studies/latam-software-firm-portable-agent-skills/">Portable agent skills, LatAm software firm</a></li><li><a href="/case-studies/us-telehealth-dea-special-registration/">Telehealth prescribing, DEA special registration</a></li><li><a href="/case-studies/#snapshots">Engagement snapshots</a></li><li><a href="/case-studies/">All case studies →</a></li></ul></div>
+      <div class="fc"><h4>Insights</h4><ul><li><a href="/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/">Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</a></li><li><a href="/insights/real-world-evidence-analysis-code-is-software/">Real-world evidence analysis code is software: treat it that way</a></li><li><a href="/insights/llm-model-retirement-design-for-deprecation/">OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</a></li><li><a href="/insights/tech-news-2026-12-11/">Tech news, 11 December 2026: IIS and ASP.NET under attack, TeamCity agent hijacking, Gemini agent in Workspace, UAE data centre rules and Exa&#x27;s round</a></li><li><a href="/insights/when-is-duckdb-enough-single-node-analytics/">When is DuckDB enough? A playbook for single-node analytics</a></li><li><a href="/insights/">All articles →</a></li></ul></div>
+      <div class="fc"><h4>Connect</h4><ul>
+        <li><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call</a></li>
+        <li><a href="mailto:sumantamukhopadhyaywork@gmail.com?subject=Engagement%20enquiry" data-contact="Engagement enquiry">Send a message</a></li>
+        <li><a href="/#assess">Analyse your challenge</a></li>
+        <li><a href="/how-i-work/">How I work</a></li>
+        <li><a href="/expertise/">Expertise</a></li>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/play/">Play Orbital Ops</a></li>
+        <li><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a></li>
+      </ul></div>
+    </div>
+    <div class="fbot"><span>© <span id="yr">2026</span> Sumanta Mukhopadhyay</span><span class="sp"></span><a href="/privacy/">Privacy &amp; cookies</a><button type="button" class="cookie-link" data-cookie-settings>Cookie settings</button><a href="/subscribe/">RSS</a><a href="/sitemap.xml">Sitemap</a></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=fddb4ea7bf"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</body>
+</html>
