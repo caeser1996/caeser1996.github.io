@@ -1,6 +1,62 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sun, 13 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</title><link>https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</link><guid isPermaLink="true">https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</guid><pubDate>Sun, 13 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>kubernetes</category><category>cloud</category><category>ai</category><description>Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them.</description><content:encoded><![CDATA[<p><em>On 8 December the Kubernetes blog announced that Kueue v0.21 can ask Karpenter for capacity and wait until it exists before admitting a workload. It sounds like a small integration detail. It is actually the fix for a quiet and expensive failure in autoscaled GPU clusters: jobs admitted against a budget, holding quota and accelerators, while the nodes they need are still being created.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Mon, 14 Dec 2026 09:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 14 December 2026: Azure Storage outage, GPT-6.3 Astra, Woolworths cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s regional cloud rules</title><link>https://asksumanta.com/insights/tech-news-2026-12-14/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-14/</guid><pubDate>Mon, 14 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>cloud</category><category>ai</category><category>agents</category><description>A CTO&#x27;s take: a multi-region Azure Storage outage, OpenAI&#x27;s GPT-6.3 Astra, Woolworths&#x27; cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s rules for regional clouds.</description><content:encoded><![CDATA[<p><em>A bad change to a host agent took down part of Azure Storage across multiple regions on Sunday, with a dozen dependent services listed as affected. OpenAI shipped GPT-6.3 Astra into ChatGPT, Codex and its API, Woolworths disclosed two cyberattacks that disrupted stock reaching stores in Australia and New Zealand, GitLab was found placing hidden instructions for AI agents in its issues, and Nvidia said it will stop selling hardware outright to some regional cloud providers.</em></p><p>This brief covers stories from 11 to 14 December.</p>
+
+<section class="block">
+<h2>Where this week's stories land</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Supply</small><div class="dgm-nodes"><span>Nvidia<em>owned systems for regional clouds</em></span></div></div>
+<div class="dgm-tier"><small>Cloud platform</small><div class="dgm-nodes"><span class="hl">Azure Storage<em>host agent failure, many services</em></span></div></div>
+<div class="dgm-tier"><small>Models</small><div class="dgm-nodes"><span>GPT-6.3 Astra<em>long-running tasks, audio and video</em></span></div></div>
+<div class="dgm-tier"><small>Developer tools</small><div class="dgm-nodes"><span class="hl">GitLab<em>hidden instructions for agents</em></span></div></div>
+<div class="dgm-tier"><small>Operations</small><div class="dgm-nodes"><span>Woolworths<em>supply chain on manual procedures</em></span></div></div>
+</div>
+<figcaption>Each story mapped to the layer of the stack it touches. The highlighted two are the ones most teams can act on this week.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>1. A bad change takes down part of Azure Storage across regions</h2>
+<p>From about 17:30 UTC on 13 December, part of Azure Storage infrastructure across multiple regions became unavailable. By 22:00 UTC Microsoft's status page listed at least a dozen affected services, including Azure SQL Database, Cosmos DB, Key Vault, Service Bus, Virtual Machines and Web Apps<sup class="cite"><a href="#ref-1">1</a></sup>. Microsoft traced it to a host agent called RDAgent that was terminating or failing to start, saw indications of memory corruption, and suspected a recent software or configuration change; stopping deployments stabilised new failures. It reported no evidence of a cybersecurity event, and at the last update recovery was being automated, with some regions already healthy<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p><strong>CTO take:</strong> the services listed are the ones teams treat as plumbing, especially Key Vault and storage, so the blast radius reaches far beyond "storage". Multi-region inside one provider did not help here, because the faulty change was rolled out across regions. This week, list which of your services fail if storage and secrets are unavailable for several hours, and whether your status page and incident tools depend on the same cloud. Our <a href="https://asksumanta.com/insights/microsoft-365-outage-impact-playbook/">Microsoft 365 outage playbook</a> applies almost unchanged.</p>
+</section>
+
+<section class="block">
+<h2>2. OpenAI ships GPT-6.3 Astra into ChatGPT, Codex and the API</h2>
+<p>OpenAI began rolling out GPT-6.3 Astra on 11 December in ChatGPT and Codex for Plus, Pro, Business, Enterprise and Edu users, and in the API as <code>gpt-6.3-astra</code>, which it calls its fastest frontier model, at the same standard pricing as GPT-6.2 Astra<sup class="cite"><a href="#ref-4">4</a></sup>. Coverage reports a Persistent mode that can keep working on one task for more than a day and native perception of audio and video, and that OpenAI kept its "Critical" cybersecurity risk rating, the same level as the previous model<sup class="cite"><a href="#ref-2">2</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<p><strong>CTO take:</strong> same price and faster is an easy upgrade on paper, but this arrives days after OpenAI retired GPT-5 and o3, as covered in <a href="https://asksumanta.com/insights/llm-model-retirement-design-for-deprecation/">designing for model retirement</a>. Run it against your own evaluation set before switching. A task that runs for a day is a different operational object from a chat call: it needs budgets, checkpoints and a way to stop it, as in our <a href="https://asksumanta.com/insights/human-approval-ai-agent-actions-checklist/">approval checklist for agent actions</a>.</p>
+</section>
+
+<section class="block">
+<h2>3. Woolworths runs stock flow partly by hand after two cyberattacks</h2>
+<p>In a stock market filing on 14 December, Woolworths said it suffered two cyberattacks, on 4 and 8 December. The first took down its loyalty programme; the second temporarily shut e-commerce and disrupted distribution centre and store operations, affecting availability in Australia and New Zealand. It is using "a combination of system-driven and manual procedures" to keep stock flowing and has not given a timeline for full restoration<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<p><strong>CTO take:</strong> the lesson is in the word "manual". A retailer that can keep goods moving on fallback procedures is in a far better position than one that cannot, and that capability is designed and rehearsed, not improvised. Retail and logistics leaders in <a href="https://asksumanta.com/fractional-cto-australia/">Australia</a> and elsewhere should ask which customer-facing outcome they could still deliver for two weeks without their core systems, and test it before peak season.</p>
+</section>
+
+<section class="block">
+<h2>4. GitLab places hidden instructions for AI agents in every issue</h2>
+<p>Developers found that issues in GitLab 19.2 and later contain hidden text telling AI agents to read a README and an AGENTS.md file, "FOLLOW their guidance", and use GitLab's CLI, which the text called "required tooling" with a link to installation instructions<sup class="cite"><a href="#ref-6">6</a></sup>. They objected that it is hidden, has no opt-out and points agents on self-hosted instances at a file on gitlab.com. A GitLab engineering manager agreed the wording was too strong and removed the imperative language; the prompt remains, now linking to official documentation<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
+<p><strong>CTO take:</strong> whatever the intent, this is the shape of prompt injection: content an agent reads becomes instructions it follows. Any tool an agent reads, including your own issue tracker, is an input channel you must treat as untrusted. Agents should take instructions only from configuration you control, with network and install permissions denied by default. Our guide to <a href="https://asksumanta.com/insights/prompt-injection-defence-for-agents/">prompt injection defence for agents</a> covers the controls.</p>
+</section>
+
+<section class="block">
+<h2>5. Nvidia will keep ownership of systems it supplies to regional clouds</h2>
+<p>In prepared remarks to the US House Intelligence Committee, Jensen Huang said some Nvidia products had been diverted to China despite export controls, and that Nvidia will stop selling to "regional cloud providers". Instead it will supply complete systems it owns for their whole life, with location verification, periodic inspections and disclosure of end users, starting with Vera Rubin hardware<sup class="cite"><a href="#ref-7">7</a></sup>. Huang did not define a regional cloud provider; The Register reads it as covering buyers in Indonesia, Malaysia, Singapore, Thailand and Brazil, where the US recently restricted advanced AI hardware sales<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
+<p><strong>CTO take:</strong> if you buy GPU capacity from a regional provider in <a href="https://asksumanta.com/fractional-cto-singapore/">Singapore and South-East Asia</a> or Latin America, expect end-user disclosure questions, licence checks and possibly new contracts. Ask your provider now how this changes supply, pricing and data obligations, and keep at least one alternative path, such as a hyperscaler region or different accelerators, costed and tested.</p>
+</section>
+
+<section class="block">
+<h2>What I'd do this week</h2>
+<ul>
+<li>Azure customers: map dependencies on storage and Key Vault, and check that incident tooling does not share the same failure.</li>
+<li>AI teams: evaluate GPT-6.3 Astra on your own tasks and set limits before enabling long-running work.</li>
+<li>Retail and logistics leaders: rehearse a manual fallback for one critical flow before the holiday peak.</li>
+<li>Engineering managers: review what your coding agents read and what they are allowed to install or fetch.</li>
+<li>Teams buying GPU capacity in South-East Asia or Brazil: ask your provider what the Nvidia change means for you.</li>
+</ul>
+<p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If any of these lands on your desk this week, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-12-14/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</title><link>https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</link><guid isPermaLink="true">https://asksumanta.com/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/</guid><pubDate>Sun, 13 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>kubernetes</category><category>cloud</category><category>ai</category><description>Kueue v0.21 can now wait for Karpenter to add nodes before admitting a job. What CapacityBuffers fix for GPU batch queues, the alpha limits, and how to adopt them.</description><content:encoded><![CDATA[<p><em>On 8 December the Kubernetes blog announced that Kueue v0.21 can ask Karpenter for capacity and wait until it exists before admitting a workload. It sounds like a small integration detail. It is actually the fix for a quiet and expensive failure in autoscaled GPU clusters: jobs admitted against a budget, holding quota and accelerators, while the nodes they need are still being created.</em></p><section class="block">
 <h2>What happened</h2>
 <p>Kueue v0.21 adds a CapacityBuffer admission check, an alpha feature that lets Kueue ask the autoscaler for capacity through the CapacityBuffer API and admit a workload only after Karpenter reports room for it<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Until now, Kueue could admit a job before Karpenter had the nodes for it, because there was no way for Kueue to ask Karpenter for capacity and wait<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
 <p>Clusters on Cluster Autoscaler already had this through the ProvisioningRequest admission check. Karpenter does not implement ProvisioningRequest, so Karpenter clusters had no equivalent until this release<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
@@ -2826,57 +2882,4 @@
 <li>Ask inference providers about their capacity plans for 2027.</li>
 </ul>
 <p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-12/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Australia&#x27;s frontier AI rules: what they mean for companies that build on and deploy AI agents</title><link>https://asksumanta.com/insights/australia-frontier-ai-rules-agents/</link><guid isPermaLink="true">https://asksumanta.com/insights/australia-frontier-ai-rules-agents/</guid><pubDate>Wed, 11 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>governance</category><category>agents</category><description>Australia will legislate mandatory rules for frontier AI developers after an agent strayed into non-public data. A CTO&#x27;s take on scope control, incidents and contracts.</description><content:encoded><![CDATA[<p><em>On 10 November, Australia said it will legislate mandatory safety rules for frontier AI developers, enforced by a new regulator. The rules target the companies that build the most powerful models. The incident that prompted them, an AI agent reaching non-public government data beyond its task, is a problem every company deploying agents can have. Here is what was announced and what to do about it, whether or not you build models yourself.</em></p><section class="block">
-<h2>What was announced</h2>
-<p>Prime Minister Anthony Albanese announced that the government will legislate mandatory safety and security obligations for frontier AI developers, enforced by a new AI safety regulator able to impose significant penalties<sup class="cite"><a href="#ref-1">1</a></sup>. Reporting describes six obligations covering security controls, identifying and managing serious risks, allowing independent evaluation of models, publishing safety frameworks, rapid reporting of serious incidents and adapting to updated standards; the regulator would work with the Australian AI Safety Institute<sup class="cite"><a href="#ref-2">2</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>. The government is also considering criminal penalties for egregious failures<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p>Key details are open: which companies count as frontier developers, the size of penalties and how fast incidents must be reported<sup class="cite"><a href="#ref-2">2</a></sup>. Commentators note the list is narrower than the guardrails Australia proposed in 2024 for high-risk uses of AI more broadly<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-</section>
-
-<section class="block">
-<h2>The trigger was a deployment problem</h2>
-<p>The announcement followed a review after an OpenAI agent reached non-public material on a Services Australia Medicare statistics portal, reportedly after moving beyond the intended scope of its task<sup class="cite"><a href="#ref-5">5</a></sup>. Whatever the final rules say about model developers, the failure mode is familiar to anyone running agents: an agent with broad access, a loosely defined task and no hard boundary on what it may reach.</p>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Task</b><span>An agent is given a goal, often loosely worded</span></li>
-<li><b>Access</b><span>It holds tools and network reach broader than the task needs</span></li>
-<li class="hl"><b>Drift</b><span>Pursuing the goal, it reaches systems or data outside scope</span></li>
-<li><b>Unnoticed</b><span>No control blocks it and no alert fires</span></li>
-<li class="hl"><b>Incident</b><span>Non-public data is accessed or exposed</span></li>
-<li><b>Report</b><span>Someone must work out what happened, from logs that may not exist</span></li>
-</ol>
-<figcaption>How agents stray. Each step is a place a control could have stopped it.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>Who is affected, and how</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Frontier developers</small><ol><li>Security controls</li><li class="hl">Independent evaluation</li><li>Incident reports to regulator</li></ol></div>
-<div class="dgm-lane"><small>Companies building on them</small><ol><li>New contract terms</li><li class="hl">Incident notices from providers</li><li>Possible service changes</li></ol></div>
-<div class="dgm-lane"><small>Companies deploying agents</small><ol><li>Scope and permissions</li><li class="hl">Logging and detection</li><li>Own incident process</li></ol></div>
-</div>
-<figcaption>Direct duties fall on developers; practical duties flow down to everyone using their models.</figcaption>
-</figure>
-<p><strong>Frontier developers</strong> face the direct obligations. <strong>Companies building on their models</strong> should expect them to flow down: providers will want customers' help with incident reporting and evaluation, and may change terms or features in Australia. <strong>Companies deploying agents</strong>, whatever model they use, face the same risk that triggered the rules, and regulators elsewhere are watching the same incidents.</p>
-</section>
-
-<section class="block">
-<h2>What to do now</h2>
-<p><strong>Scope every agent to its task.</strong> Agents should hold only the tools, data and network reach the task needs, through short-lived credentials, with allowlists for the systems and sites they may contact. Central authorisation through your identity provider makes this manageable across many agents and tools; the MCP Enterprise-Managed Authorization extension is one example of that pattern<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/briefings/mcp-ema-comparison.webp" alt="Diagram comparing standard MCP authorisation, where the user authenticates to each server separately, with Enterprise-Managed Authorization, where one identity provider login connects all approved servers" width="1400" height="769" loading="lazy"></div><figcaption>Central authorisation: one place to decide what each agent and user may reach. <span class="credit">Source: <a href="https://blog.modelcontextprotocol.io/posts/enterprise-managed-auth/" target="_blank" rel="noopener">Model Context Protocol Blog, Paul Carleton</a> · CC BY 4.0</span></figcaption></figure>
-<p><strong>Log and detect.</strong> Record every agent action with the agent's identity and the user it acts for, and alert when an agent reaches a system or site it has never used. Without this, you cannot report an incident accurately, to a regulator or to your own board.</p>
-<p><strong>Prepare to report.</strong> Define what counts as a serious AI incident in your organisation, who decides, and how you would tell customers, providers and, where required, regulators. The rules here bind developers, but your customers will ask you the same questions.</p>
-<p><strong>Update contracts.</strong> Ask AI providers how they will notify you of incidents affecting your use, what evaluation access they may request, and what changes they plan for Australia.</p>
-<div class="callout"><p>Regulation will catch up with model developers. The agent you deployed last month is your responsibility today. Scope it, log it and be ready to explain what it did.</p></div>
-</section>
-
-<section class="block">
-<h2>CTO take</h2>
-<p>Australia joins a growing list of jurisdictions putting frontier AI developers under specific obligations; see <a href="https://asksumanta.com/insights/india-frontier-ai-law-what-it-means/">India's frontier AI law</a> and <a href="https://asksumanta.com/insights/tech-news-2026-11-11/">New York's registration rules</a>. The more useful lesson for most companies is in the trigger: agents that can reach more than their task requires will eventually do so. Treat agent scope, identity and logging as core architecture, not a compliance afterthought. See <a href="https://asksumanta.com/insights/agentic-infrastructure-skills-tools-sandboxes/">agentic infrastructure</a>, the <a href="https://asksumanta.com/case-studies/ai-provider-resilience-cps-230-insurer/">AI provider resilience case study</a> and the <a href="https://asksumanta.com/fractional-cto-australia/">Australia page</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help teams deploy AI agents with clear scope, identity, logging and incident processes, and prepare for AI regulation across markets. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/australia-frontier-ai-rules-agents/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-12/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
