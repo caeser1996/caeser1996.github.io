@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) with Consent Mode v2 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'], wait_for_update: 500});
+  try { var c = localStorage.getItem('consent'); if (c === 'granted' || c === 'denied') gtag('consent', 'update', {analytics_storage: c}); } catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8TKBV1S98Q"></script>
+<script>
+  gtag('js', new Date());
+
+  gtag('config', 'G-8TKBV1S98Q', {content_group: (function(p){return p==='/'?'Home':p.indexOf('/insights/')===0?'Insights':p.indexOf('/case-studies/')===0?'Case studies':'Services';})(location.pathname)});
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SQL/PGQ: graph queries without a separate graph database</title>
+<meta name="description" content="SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide." />
+<meta name="keywords" content="SQL/PGQ, SQL:2023 property graph queries, GRAPH_TABLE MATCH, DuckPGQ, property graph vs RDF, graph database vs relational, Oracle SQL property graphs, GQL ISO standard, graph analytics in the warehouse, fraud ring detection SQL" />
+<meta name="author" content="Sumanta Mukhopadhyay" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/" />
+<meta name="theme-color" content="#fafafa" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: insights and case studies" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: daily tech news" href="/insights/news.xml" />
+<meta property="og:site_name" content="Sumanta Mukhopadhyay" />
+<meta property="og:title" content="SQL/PGQ: graph queries without a separate graph database" />
+<meta property="og:description" content="SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/" />
+<meta property="og:image" content="https://asksumanta.com/assets/og/sql-pgq-graph-queries-without-a-graph-database.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="SQL/PGQ: graph queries without a separate graph database" />
+<meta name="twitter:description" content="SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide." />
+<meta name="twitter:image" content="https://asksumanta.com/assets/og/sql-pgq-graph-queries-without-a-graph-database.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "headline": "SQL/PGQ: when graph queries over your existing tables beat a separate graph database", "description": "SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide.", "datePublished": "2026-12-14T21:30:00+04:00", "dateModified": "2026-12-14T21:30:00+04:00", "articleSection": "Knowledge graphs · Comparison", "genre": "Comparison", "citation": [{"@type": "CreativeWork", "name": "Uncovering Financial Crime with DuckDB and Graph Queries", "url": "https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html"}, {"@type": "CreativeWork", "name": "Graph Queries", "url": "https://duckdb.org/docs/stable/guides/sql_features/graph_queries"}, {"@type": "CreativeWork", "name": "Property Graphs in Oracle Database 23ai: The SQL/PGQ Standard", "url": "https://blogs.oracle.com/database/post/property-graphs-in-oracle-database-23ai-the-sql-pgq-standard"}, {"@type": "CreativeWork", "name": "Oracle Compliance with SQL/PGQ", "url": "https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/oracle-compliance-sql-pgq.html"}, {"@type": "CreativeWork", "name": "GQL and SQL/PGQ: Theoretical Models and Expressive Power", "url": "https://arxiv.org/abs/2409.01102"}, {"@type": "CreativeWork", "name": "LDBC Financial Benchmark (FinBench)", "url": "https://ldbcouncil.org/benchmarks/finbench/"}], "author": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "publisher": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "mainEntityOfPage": "https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/", "image": "https://asksumanta.com/assets/og/sql-pgq-graph-queries-without-a-graph-database.png", "keywords": "SQL/PGQ, SQL:2023 property graph queries, GRAPH_TABLE MATCH, DuckPGQ, property graph vs RDF, graph database vs relational, Oracle SQL property graphs, GQL ISO standard, graph analytics in the warehouse, fraud ring detection SQL", "wordCount": 1037}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://asksumanta.com/"}, {"@type": "ListItem", "position": 2, "name": "Insights", "item": "https://asksumanta.com/insights/"}, {"@type": "ListItem", "position": 3, "name": "SQL/PGQ: when graph queries over your existing tables beat a separate graph database", "item": "https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is SQL/PGQ?", "acceptedAnswer": {"@type": "Answer", "text": "SQL/PGQ (property graph queries) is part of the SQL:2023 standard. It lets you declare a property graph over existing tables, naming vertex tables and edge tables with their keys, and then query it with a visual MATCH pattern inside GRAPH_TABLE, returning ordinary rows that the rest of the SQL query can use."}}, {"@type": "Question", "name": "Is SQL/PGQ the same as GQL?", "acceptedAnswer": {"@type": "Answer", "text": "No. GQL is a separate ISO standard query language for graph databases. SQL/PGQ queries property graphs defined over relational tables from inside SQL. They share a similar pattern-matching style, which makes skills transferable, but they target different systems."}}, {"@type": "Question", "name": "When should I still use a dedicated graph database or RDF store?", "acceptedAnswer": {"@type": "Answer", "text": "When graph traversal is the main workload at low latency, when the graph's structure changes faster than a relational schema can follow, or when you need RDF features such as global identifiers, ontologies, reasoning and SHACL validation across organisations. For analytical graph questions over data already in tables, SQL/PGQ is often enough."}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/site.css?v=cc95c21754" />
+<script>
+  document.documentElement.classList.add('js');
+  var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  try{if(!sessionStorage.getItem('booted')&&!/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('boot');sessionStorage.setItem('booted','1');}}catch(e){}
+</script>
+</head>
+<body class="sub is-post">
+<div class="progress" id="progress"></div>
+<nav class="topnav">
+  <div class="nav-in">
+    <a href="/" class="brand">Sumanta<span>.</span></a>
+    <div class="nav-links" id="navLinks">
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-services">Services<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-services"><div class="nd-grid"><a class="nd-i" href="/fractional-cto/"><b>Fractional CTO</b><span>Part-time technology leadership for startups and scale-ups</span></a><a class="nd-i" href="/ai-architect/"><b>AI &amp; LLM architecture</b><span>RAG, agents and private LLMs that make it to production</span></a><a class="nd-i" href="/ontology-knowledge-graph/"><b>Ontology &amp; knowledge graphs</b><span>Shared meaning for your data, analytics and AI</span></a><a class="nd-i" href="/healthcare-data-architecture/"><b>Healthcare data architecture</b><span>FHIR, OMOP and HIPAA-aligned data platforms</span></a><a class="nd-i" href="/technical-due-diligence/"><b>Technical due diligence</b><span>Independent technology assessment for investors</span></a><a class="nd-i" href="/regions/"><b>Fractional CTO worldwide</b><span>US, UK, Europe, Middle East, India, Singapore and Australia</span></a></div><div class="nd-side"><small>Not sure where to start?</small><p>Answer four questions and get a first diagnosis of your challenge.</p><a class="lnk" href="/#assess">Analyse your challenge →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-work">Work<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-work"><div class="nd-grid"><a class="nd-i" href="/case-studies/"><b>All case studies</b><span>85 anonymised engagements with architecture and flow diagrams</span></a><a class="nd-i" href="/case-studies/#use-cases"><b>Use cases</b><span>Problems I&#x27;m brought in to solve, by sector</span></a><a class="nd-i" href="/case-studies/#snapshots"><b>Engagement snapshots</b><span>Six common problems, the approach and the stack</span></a><a class="nd-i" href="/case-studies/sea-payments-kubernetes-deprecation-readiness/"><b>Kubernetes deprecations, SEA payments</b><span>Payments · Philippines and Southeast Asia</span></a><a class="nd-i" href="/case-studies/eu-marketplace-single-node-analytics-iceberg/"><b>Right-sized analytics, EU marketplace</b><span>E-commerce marketplace · Poland and the European Union</span></a><a class="nd-i" href="/case-studies/latam-software-firm-portable-agent-skills/"><b>Portable agent skills, LatAm software firm</b><span>Software services · Argentina and Latin America</span></a></div><div class="nd-side"><small>Confidential by default</small><p>Every case study is an anonymised composite, cited to public sources.</p><a class="lnk" href="/case-studies/">Browse all →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-insights">Insights<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-insights"><div class="nd-grid"><a class="nd-i" href="/insights/"><b>All insights</b><span>194 articles on AI, data, cloud and leadership</span></a><a class="nd-i" href="/insights/#topic-news"><b>Daily tech news</b><span>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</span></a><a class="nd-i" href="/subscribe/"><b>Subscribe via RSS</b><span>Get every new post in Feedly, Inoreader or any reader</span></a><a class="nd-i" href="/insights/sql-pgq-graph-queries-without-a-graph-database/"><b>SQL/PGQ: when graph queries over your existing tables beat a separate graph database</b></a><a class="nd-i" href="/insights/tech-news-2026-12-14/"><b>Tech news, 14 December 2026: Azure Storage outage, GPT-6.3 Astra, Woolworths cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s regional cloud rules</b></a><a class="nd-i" href="/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/"><b>Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</b></a><a class="nd-i" href="/insights/real-world-evidence-analysis-code-is-software/"><b>Real-world evidence analysis code is software: treat it that way</b></a><a class="nd-i" href="/insights/llm-model-retirement-design-for-deprecation/"><b>OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</b></a></div><div class="nd-side"><small>New every week</small><p>Explainers, playbooks and analysis of new standards and regulation.</p><a class="lnk" href="/insights/">Read the latest →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-about">About<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-about"><div class="nd-grid"><a class="nd-i" href="/about/"><b>About</b><span>Background, credentials and open-source work</span></a><a class="nd-i" href="/expertise/"><b>Expertise</b><span>Practice areas, reference architecture and industries</span></a><a class="nd-i" href="/how-i-work/"><b>How I work</b><span>Playbook, principles and engagement models</span></a><a class="nd-i" href="/how-i-work/#faq"><b>FAQ</b><span>Common questions about working together</span></a><a class="nd-i" href="/#contact"><b>Contact</b><span>Book a call or send a message</span></a></div><div class="nd-side"><small>Take a break</small><p>Defend production from incoming incidents in Orbital Ops, a free sci-fi browser game.</p><a class="lnk" href="/play/">Play now →</a></div></div></div>
+      <a class="nd-l" href="/play/">Play <em>new</em></a>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="kbtn" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+      <button type="button" class="snd" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+      <button class="theme" id="themeBtn" aria-label="Toggle colour theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+      <a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener" class="btn sm mag">Book a call</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="sub-hero">
+    <canvas class="sub-graph" aria-hidden="true"></canvas>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/insights/">Insights</a> <span>/</span> <em>SQL/PGQ: when graph queries over your existing tables beat a separate graph database</em></div>
+    <div class="kicker">Knowledge graphs · Comparison</div>
+    <h1>SQL/PGQ: when graph queries over your existing tables beat a separate graph database</h1>
+    <p class="sub-lede">Many teams buy a graph database for one kind of question: who is connected to whom, through what, and how far. SQL:2023 added a standard way to ask those questions in SQL itself, over the tables you already have. That does not make graph databases or RDF stores obsolete, but it changes the default. The first question is no longer which graph database to buy; it is whether the graph needs to leave your warehouse at all.</p>
+    <div class="ameta"><span class="fmt">Comparison</span><span>Sumanta Mukhopadhyay</span><time datetime="2026-12-14T21:30:00+04:00">14 Dec 2026 · 21:30 GST</time><span>7 min read</span><span>6 sources</span></div><div class="atags"><span class="tagp">#knowledge-graph</span><span class="tagp">#data</span><span class="tagp">#architecture</span></div>
+    <div class="cta-row">
+      <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+      <a class="btn ghost mag" href="/#assess">Analyse your challenge</a>
+    </div>
+  </header>
+
+  <figure class="cover rise"><svg class="cover-svg" viewBox="0 0 1200 420" role="img" aria-label="Comparison cover art"><line x1="100" y1="0" x2="100" y2="420" class="cv-grid"/><line x1="200" y1="0" x2="200" y2="420" class="cv-grid"/><line x1="300" y1="0" x2="300" y2="420" class="cv-grid"/><line x1="400" y1="0" x2="400" y2="420" class="cv-grid"/><line x1="500" y1="0" x2="500" y2="420" class="cv-grid"/><line x1="600" y1="0" x2="600" y2="420" class="cv-grid"/><line x1="700" y1="0" x2="700" y2="420" class="cv-grid"/><line x1="800" y1="0" x2="800" y2="420" class="cv-grid"/><line x1="900" y1="0" x2="900" y2="420" class="cv-grid"/><line x1="1000" y1="0" x2="1000" y2="420" class="cv-grid"/><line x1="1100" y1="0" x2="1100" y2="420" class="cv-grid"/><line x1="0" y1="84" x2="1200" y2="84" class="cv-grid"/><line x1="0" y1="168" x2="1200" y2="168" class="cv-grid"/><line x1="0" y1="252" x2="1200" y2="252" class="cv-grid"/><line x1="0" y1="336" x2="1200" y2="336" class="cv-grid"/><polyline points="540,238 596,204 652,223 708,240 764,241 820,195 876,207 932,228 988,243 1044,176 1100,200 1156,231" class="cv-line"/><polyline points="540,158 596,176 652,178 708,149 764,277 820,129 876,188 932,220 988,176 1044,174 1100,249 1156,217" class="cv-line"/><polyline points="540,162 596,289 652,123 708,305 764,136 820,235 876,173 932,177 988,143 1044,135 1100,261 1156,218" class="cv-line hl"/><text x="60" y="90" class="cv-k">COMPARISON · KNOWLEDGE GRAPHS · COMPARISON</text><text x="60" y="350" class="cv-n">14 Dec 2026 · 21:30 GST</text></svg></figure>
+  <div class="post-wrap">
+    <article class="prose article">
+      <section class="block">
+<h2 id="the-short-answer">The short answer</h2>
+<p>If your entities and relationships already live in tables, and your graph questions are analytical (find rings, paths, neighbourhoods, communities for investigation or reporting), start with SQL/PGQ over those tables. Move to a dedicated graph database when traversal becomes the main workload at low latency, and to an RDF store when meaning has to be shared, validated and reasoned over across systems or organisations. Most teams jump straight to the third option, or the second, and pay for a second copy of their data they did not need.</p>
+</section>
+
+<section class="block">
+<h2 id="what-sql-pgq-actually-is">What SQL/PGQ actually is</h2>
+<p>SQL/PGQ is the property graph part of SQL:2023. You declare a graph as a layer over existing tables: which tables hold vertices, which hold edges, and which keys connect them, much like a foreign key. You then query it with a visual pattern such as <code>MATCH (a:Account)-[t:Transfer]-&gt;(a2:Account)</code> inside <code>GRAPH_TABLE</code>, and the result comes back as an ordinary table that the rest of your SQL can filter, join and aggregate<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>It is not the same as GQL, the separate ISO language for graph databases. GQL is a standalone graph language, while SQL/PGQ queries property graphs defined over relational data from inside SQL<sup class="cite"><a href="#ref-5">5</a></sup>. The pattern style is shared, so the skills transfer.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/sql-pgq-graph-queries-without-a-graph-database/financial-schema.webp" alt="Property graph schema with a Person vertex connected to an Account vertex by a PersonOwn edge, and Account connected to itself by a Transfer edge" width="1280" height="786" loading="lazy"></div><figcaption>A property graph declared over three ordinary tables: Person, Account and transfers between accounts. No data is copied. <span class="credit">Source: <a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">DuckDB</a> · MIT</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2 id="why-it-matters-the-query-you-no-longer-have-to-write">Why it matters: the query you no longer have to write</h2>
+<p>DuckDB's worked example on the LDBC Financial Benchmark data<sup class="cite"><a href="#ref-6">6</a></sup> makes the case well. Finding chains of transfers that start and end in accounts owned by the same person takes one <code>MATCH</code> with <code>ANY SHORTEST</code> and a <code>-&gt;+</code> quantifier for "one or more transfers". The equivalent recursive CTE needs manual path tracking, explicit cycle checks and a hand-set depth limit to avoid runaway recursion on dense graphs<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/sql-pgq-graph-queries-without-a-graph-database/path-finding-query.webp" alt="Path pattern: person P owns account A1 and account A2, and a chain of one or more Transfer edges leads from A1 through intermediate accounts back to A2" width="1280" height="863" loading="lazy"></div><figcaption>The "money comes back to the same owner" pattern. In SQL/PGQ it is a single readable MATCH; in plain SQL it is a recursive query with hand-written cycle detection. <span class="credit">Source: <a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">DuckDB</a> · MIT</span></figcaption></figure>
+<p>Readability is not cosmetic. Graph questions in fraud, supply chains, identity and clinical networks are usually asked by analysts and investigators, not graph specialists. A query they can read and change is a query that gets used.</p>
+</section>
+
+<section class="block">
+<h2 id="where-it-runs-today">Where it runs today</h2>
+<p>Support is real but uneven, so check before you plan around it.</p>
+<ul>
+<li><b>Oracle</b> describes itself as one of the first commercial databases to implement SQL/PGQ, and publishes a feature-by-feature compliance table. Graph patterns, quantified paths and <code>GRAPH_TABLE</code> are listed as fully supported, with some features provided through Oracle-specific equivalents<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</li>
+<li><b>DuckDB</b> supports SQL/PGQ through DuckPGQ, a community extension. DuckDB's own documentation warns that it is under active development, may not be available for every DuckDB version, and has incomplete features; extensions that add syntax must now be opted into explicitly<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
+</ul>
+<p>Treat portability as a goal, not a given: the standard is young, and implementations differ in which optional features they include.</p>
+</section>
+
+<section class="block">
+<h2 id="three-ways-to-hold-a-graph">Three ways to hold a graph</h2>
+<table class="tbl">
+<thead><tr><th></th><th>SQL/PGQ over tables</th><th>Dedicated property graph database</th><th>RDF store</th></tr></thead>
+<tbody>
+<tr><td>Data lives</td><td>In your existing tables; the graph is a view</td><td>In a second, graph-native copy</td><td>As triples with global identifiers</td></tr>
+<tr><td>Best at</td><td>Analytical patterns and paths joined with the rest of your data</td><td>Low-latency, deep traversal as the main workload</td><td>Shared meaning, ontologies, reasoning, cross-organisation data</td></tr>
+<tr><td>Schema</td><td>Relational schema plus graph declaration</td><td>Flexible labels and properties</td><td>Ontology, validated with SHACL</td></tr>
+<tr><td>Main cost</td><td>Uneven feature support across engines</td><td>Pipelines, sync and a second system to run</td><td>Modelling discipline and specialist skills</td></tr>
+<tr><td>Who uses it</td><td>Analysts and data engineers in SQL</td><td>Application developers in a graph language</td><td>Knowledge engineers and integrators</td></tr>
+</tbody>
+</table>
+<p>These are not rivals so much as stages. An RDF layer is the right tool when the meaning of the data has to survive change and be shared, as covered in <a href="/insights/ontology-vs-knowledge-graph-vs-semantic-layer/">ontology vs knowledge graph vs semantic layer</a> and <a href="/insights/shacl-validation-knowledge-graphs/">SHACL validation</a>. A property graph database earns its place when a product, not an analyst, traverses the graph on every request.</p>
+</section>
+
+<section class="block">
+<h2 id="how-to-decide">How to decide</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Locate</b><span>Are the entities and relationships already in tables you trust?</span></li>
+<li class="hl"><b>Classify</b><span>Are the questions analytical, or traversals on every user request?</span></li>
+<li class="hl"><b>Prototype</b><span>Express the top five questions in SQL/PGQ on your current engine</span></li>
+<li><b>Measure</b><span>Latency, depth and data volume against what the use case needs</span></li>
+<li><b>Escalate</b><span>Graph database only for proven traversal load; RDF only for shared meaning</span></li>
+<li><b>Keep one truth</b><span>If you add a store, define which system owns each fact</span></li>
+</ol>
+<figcaption>A decision path that keeps the graph in place until evidence says otherwise. The highlighted steps settle most cases.</figcaption>
+</figure>
+<ul>
+<li><b>Write the questions first.</b> Five real questions, in words, from the people who will ask them. If none needs more than a few hops or real-time answers, you probably do not need a second store.</li>
+<li><b>Watch the edge tables.</b> Graph quality depends on keys. If entities are duplicated across sources, fix that first with <a href="/insights/entity-resolution-knowledge-graphs/">entity resolution</a>; no query language rescues a graph with three versions of every customer.</li>
+<li><b>Price the copy.</b> A separate graph store means pipelines, freshness lag, access control twice, and a reconciliation problem. Put those costs next to the licence.</li>
+<li><b>Feed AI from the same place.</b> If you plan <a href="/insights/graphrag-when-it-beats-vector-rag/">GraphRAG</a> later, a graph declared over governed tables is easier to trust than one assembled in a side system.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> SQL/PGQ makes "graph" a way of querying data rather than a place to put it. Start there for analytical questions over tables you already govern, and move to a graph database or RDF store only when latency or shared meaning demands it.</p></div>
+</section>
+
+<section class="block">
+<h2 id="the-cto-s-take">The CTO's take</h2>
+<p>Every extra data store is a long-term commitment: another copy to secure, synchronise and explain to auditors. SQL/PGQ lets many teams get the value of graph thinking, which is asking questions about relationships, without that commitment. The architectural skill is knowing when the graph has genuinely become the product and deserves its own engine.</p>
+<p>If you are deciding how to model connected data, I am a <a href="/fractional-cto/">fractional CTO</a> and <a href="/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the results to a first conversation.</p>
+</section>
+      <section class="refs" id="references"><div class="kicker">References</div><ol><li id="ref-1"><span class="rn">1</span><div><a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">Uncovering Financial Crime with DuckDB and Graph Queries</a><small>DuckDB</small></div></li><li id="ref-2"><span class="rn">2</span><div><a href="https://duckdb.org/docs/stable/guides/sql_features/graph_queries" target="_blank" rel="noopener">Graph Queries</a><small>DuckDB documentation</small></div></li><li id="ref-3"><span class="rn">3</span><div><a href="https://blogs.oracle.com/database/post/property-graphs-in-oracle-database-23ai-the-sql-pgq-standard" target="_blank" rel="noopener">Property Graphs in Oracle Database 23ai: The SQL/PGQ Standard</a><small>Oracle Blogs</small></div></li><li id="ref-4"><span class="rn">4</span><div><a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/oracle-compliance-sql-pgq.html" target="_blank" rel="noopener">Oracle Compliance with SQL/PGQ</a><small>Oracle SQL Language Reference</small></div></li><li id="ref-5"><span class="rn">5</span><div><a href="https://arxiv.org/abs/2409.01102" target="_blank" rel="noopener">GQL and SQL/PGQ: Theoretical Models and Expressive Power</a><small>arXiv</small></div></li><li id="ref-6"><span class="rn">6</span><div><a href="https://ldbcouncil.org/benchmarks/finbench/" target="_blank" rel="noopener">LDBC Financial Benchmark (FinBench)</a><small>Linked Data Benchmark Council</small></div></li></ol></section>
+      <div class="share"><span>Share</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fsql-pgq-graph-queries-without-a-graph-database%2F" target="_blank" rel="noopener">LinkedIn</a><a href="https://x.com/intent/post?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fsql-pgq-graph-queries-without-a-graph-database%2F&amp;text=SQL%2FPGQ%3A%20when%20graph%20queries%20over%20your%20existing%20tables%20beat%20a%20separate%20graph%20database" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=SQL%2FPGQ%3A%20when%20graph%20queries%20over%20your%20existing%20tables%20beat%20a%20separate%20graph%20database%20https%3A%2F%2Fasksumanta.com%2Finsights%2Fsql-pgq-graph-queries-without-a-graph-database%2F" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="copy-link" data-url="https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/">Copy link</button></div>
+      <aside class="author-box" aria-label="About the author">
+        <div class="ab-av" aria-hidden="true">SM</div>
+        <div><small>About the author</small><b>Sumanta Mukhopadhyay</b>
+        <p>Fractional CTO, principal engineer and AI architect based in India, the United States and the UAE. Works across ontology and knowledge graphs, production AI, healthcare data platforms and cloud infrastructure.</p>
+        <div class="ab-l"><a href="/about/">More about me</a><a href="/how-i-work/">How I work</a><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a call</a></div></div>
+      </aside>
+      <div class="pnav"><a class="pn prev" href="/insights/tech-news-2026-12-14/"><small>← Previous</small><b>Tech news, 14 December 2026: Azure Storage outage, GPT-6.3 Astra, Woolworths cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s regional cloud rules</b></a></div>
+    </article>
+    <aside class="toc" aria-label="On this page"><div class="kicker">On this page</div><ol><li><a href="#the-short-answer">The short answer</a></li><li><a href="#what-sql-pgq-actually-is">What SQL/PGQ actually is</a></li><li><a href="#why-it-matters-the-query-you-no-longer-have-to-write">Why it matters: the query you no longer have to write</a></li><li><a href="#where-it-runs-today">Where it runs today</a></li><li><a href="#three-ways-to-hold-a-graph">Three ways to hold a graph</a></li><li><a href="#how-to-decide">How to decide</a></li><li><a href="#the-cto-s-take">The CTO&#x27;s take</a></li></ol>
+      <a class="toc-cta" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a></aside>
+  </div>
+
+  <section class="sub-sec" id="faq">
+      <div class="kicker">FAQ</div>
+      <h2>Common questions</h2>
+      <div class="faq"><details class="rise"><summary>What is SQL/PGQ?</summary><p>SQL/PGQ (property graph queries) is part of the SQL:2023 standard. It lets you declare a property graph over existing tables, naming vertex tables and edge tables with their keys, and then query it with a visual MATCH pattern inside GRAPH_TABLE, returning ordinary rows that the rest of the SQL query can use.</p></details><details class="rise"><summary>Is SQL/PGQ the same as GQL?</summary><p>No. GQL is a separate ISO standard query language for graph databases. SQL/PGQ queries property graphs defined over relational tables from inside SQL. They share a similar pattern-matching style, which makes skills transferable, but they target different systems.</p></details><details class="rise"><summary>When should I still use a dedicated graph database or RDF store?</summary><p>When graph traversal is the main workload at low latency, when the graph&#x27;s structure changes faster than a relational schema can follow, or when you need RDF features such as global identifiers, ontologies, reasoning and SHACL validation across organisations. For analytical graph questions over data already in tables, SQL/PGQ is often enough.</p></details></div>
+    </section>
+  <section class="sub-sec">
+      <div class="kicker">Keep reading</div>
+      <h2>Related</h2>
+      <div class="rgrid"><a class="rcard rise" href="/insights/rdf-1-2-triple-terms-knowledge-graphs/"><small>Insight</small><b>RDF 1.2 explained: how triple terms let knowledge graphs describe their own statements</b><span>Enterprise knowledge graphs constantly need to say things about facts: where a fact came from, when it was true, how confident a model was when it extracted it. RDF has always made that awkward. RDF 1.2 makes it a first-class feature, and narrows one of the big gaps with property graphs.</span><i>→</i></a><a class="rcard rise" href="/insights/skos-vs-owl-enterprise-taxonomies/"><small>Insight</small><b>SKOS or OWL? Choosing the right model for enterprise taxonomies and ontologies</b><span>Enterprise ontology programmes often stall on a modelling question disguised as a tooling one: should the product taxonomy, the risk register or the clinical code list be an OWL ontology or a SKOS vocabulary? The answer is usually both, for different jobs.</span><i>→</i></a><a class="rcard rise" href="/insights/when-is-duckdb-enough-single-node-analytics/"><small>Insight</small><b>When is DuckDB enough? A playbook for single-node analytics</b><span>At re:Invent on 1 December, AWS said it is building DuckDB into Athena and plans to take it to EMR and Redshift, calling it a big bet. The bet is that one well-used machine now handles a large share of analytical work that used to need a cluster. I think that is right for many teams, and I also see the failure mode: an in-process engine pushed into a job that needs a server. Here is the playbook I use to decide.</span><i>→</i></a></div>
+    </section>
+  <section class="sub-cta rise">
+      <div class="tagline"><i></i>Open to advisory, fractional CTO &amp; select builds</div>
+      <h2>Let's talk about what you're building.</h2>
+      <p>The fastest route is a free 30-minute call. Prefer to write? Send a message and I'll reply personally within two business days.</p>
+      <div class="cta-row">
+        <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+        <a class="btn ghost mag" href="mailto:sumantamukhopadhyaywork@gmail.com" data-contact="Re: SQL/PGQ: when graph queries over your existing tables beat a separate graph database">Send a message</a>
+        <a class="lnk" href="/#assess" style="align-self:center">or analyse your challenge first →</a>
+      </div>
+    </section>
+</main>
+
+<dialog id="contactModal" class="cm" aria-labelledby="cmTitle" data-lenis-prevent>
+  <form method="dialog" class="cm-x"><button aria-label="Close">×</button></form>
+  <div class="kicker">Start a conversation</div>
+  <h3 id="cmTitle">How would you like to reach me?</h3>
+  <div class="cm-opts">
+    <a class="cm-o pri" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener"><b>Book a 30-min call</b><span>Fastest. Pick any open slot on my calendar.</span><i>→</i></a>
+    <a class="cm-o" id="cmGmail" href="#" target="_blank" rel="noopener"><b>Write in Gmail</b><span>Opens a pre-filled draft in your browser.</span><i>→</i></a>
+    <a class="cm-o" id="cmMailto" href="mailto:sumantamukhopadhyaywork@gmail.com"><b>Use my email app</b><span>Outlook, Apple Mail or your default client.</span><i>→</i></a>
+    <button type="button" class="cm-o" id="cmCopy"><b>Copy email address</b><span>sumantamukhopadhyaywork@gmail.com</span><i>⧉</i></button>
+  </div>
+  <p class="cm-foot">I reply personally within two business days. Time zones from the Americas and Europe to the Middle East and Asia-Pacific.</p>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fc fbrand">
+        <a href="/" class="brand">Sumanta<span>.</span></a>
+        <p>Fractional CTO, principal engineer and AI architect. Ontology, AI, data platforms and cloud infrastructure across healthcare, fintech, SaaS, e-commerce and AI startups.</p>
+        <p class="floc">Global, remote-first · based in India, the US &amp; UAE · <a href="/regions/">where I work</a></p>
+      </div>
+      <div class="fc"><h4>Services</h4><ul><li><a href="/fractional-cto/">Fractional CTO</a></li><li><a href="/ai-architect/">AI &amp; LLM architecture</a></li><li><a href="/ontology-knowledge-graph/">Ontology &amp; knowledge graphs</a></li><li><a href="/healthcare-data-architecture/">Healthcare data architecture</a></li><li><a href="/technical-due-diligence/">Technical due diligence</a></li><li><a href="/regions/">Fractional CTO worldwide →</a></li></ul></div>
+      <div class="fc"><h4>Case studies</h4><ul><li><a href="/case-studies/sea-payments-kubernetes-deprecation-readiness/">Kubernetes deprecations, SEA payments</a></li><li><a href="/case-studies/eu-marketplace-single-node-analytics-iceberg/">Right-sized analytics, EU marketplace</a></li><li><a href="/case-studies/latam-software-firm-portable-agent-skills/">Portable agent skills, LatAm software firm</a></li><li><a href="/case-studies/us-telehealth-dea-special-registration/">Telehealth prescribing, DEA special registration</a></li><li><a href="/case-studies/#snapshots">Engagement snapshots</a></li><li><a href="/case-studies/">All case studies →</a></li></ul></div>
+      <div class="fc"><h4>Insights</h4><ul><li><a href="/insights/sql-pgq-graph-queries-without-a-graph-database/">SQL/PGQ: when graph queries over your existing tables beat a separate graph database</a></li><li><a href="/insights/tech-news-2026-12-14/">Tech news, 14 December 2026: Azure Storage outage, GPT-6.3 Astra, Woolworths cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s regional cloud rules</a></li><li><a href="/insights/kueue-karpenter-capacitybuffers-quota-is-not-capacity/">Kueue now waits for Karpenter: why quota is not capacity, and what CapacityBuffers change for GPU queues</a></li><li><a href="/insights/real-world-evidence-analysis-code-is-software/">Real-world evidence analysis code is software: treat it that way</a></li><li><a href="/insights/llm-model-retirement-design-for-deprecation/">OpenAI retires GPT-5 and o3 today: model retirement is now an operating cost, so design for it</a></li><li><a href="/insights/">All articles →</a></li></ul></div>
+      <div class="fc"><h4>Connect</h4><ul>
+        <li><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call</a></li>
+        <li><a href="mailto:sumantamukhopadhyaywork@gmail.com?subject=Engagement%20enquiry" data-contact="Engagement enquiry">Send a message</a></li>
+        <li><a href="/#assess">Analyse your challenge</a></li>
+        <li><a href="/how-i-work/">How I work</a></li>
+        <li><a href="/expertise/">Expertise</a></li>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/play/">Play Orbital Ops</a></li>
+        <li><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a></li>
+      </ul></div>
+    </div>
+    <div class="fbot"><span>© <span id="yr">2026</span> Sumanta Mukhopadhyay</span><span class="sp"></span><a href="/privacy/">Privacy &amp; cookies</a><button type="button" class="cookie-link" data-cookie-settings>Cookie settings</button><a href="/subscribe/">RSS</a><a href="/sitemap.xml">Sitemap</a></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=fddb4ea7bf"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</body>
+</html>

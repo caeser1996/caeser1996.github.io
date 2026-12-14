@@ -1,0 +1,73 @@
+<!--{"title": "SQL/PGQ: graph queries without a separate graph database", "description": "SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide.", "h1": "SQL/PGQ: when graph queries over your existing tables beat a separate graph database", "kicker": "Knowledge graphs · Comparison", "lede": "Many teams buy a graph database for one kind of question: who is connected to whom, through what, and how far. SQL:2023 added a standard way to ask those questions in SQL itself, over the tables you already have. That does not make graph databases or RDF stores obsolete, but it changes the default. The first question is no longer which graph database to buy; it is whether the graph needs to leave your warehouse at all.", "date": "2026-12-14", "datetime": "2026-12-14T21:30:00+04:00", "readtime": "7 min read", "format": "comparison", "tags": ["knowledge-graph", "data", "architecture"], "keywords": ["SQL/PGQ", "SQL:2023 property graph queries", "GRAPH_TABLE MATCH", "DuckPGQ", "property graph vs RDF", "graph database vs relational", "Oracle SQL property graphs", "GQL ISO standard", "graph analytics in the warehouse", "fraud ring detection SQL"], "faq": [["What is SQL/PGQ?", "SQL/PGQ (property graph queries) is part of the SQL:2023 standard. It lets you declare a property graph over existing tables, naming vertex tables and edge tables with their keys, and then query it with a visual MATCH pattern inside GRAPH_TABLE, returning ordinary rows that the rest of the SQL query can use."], ["Is SQL/PGQ the same as GQL?", "No. GQL is a separate ISO standard query language for graph databases. SQL/PGQ queries property graphs defined over relational tables from inside SQL. They share a similar pattern-matching style, which makes skills transferable, but they target different systems."], ["When should I still use a dedicated graph database or RDF store?", "When graph traversal is the main workload at low latency, when the graph's structure changes faster than a relational schema can follow, or when you need RDF features such as global identifiers, ontologies, reasoning and SHACL validation across organisations. For analytical graph questions over data already in tables, SQL/PGQ is often enough."]], "related": ["/insights/ontology-vs-knowledge-graph-vs-semantic-layer/", "/insights/when-is-duckdb-enough-single-node-analytics/", "/insights/graphrag-when-it-beats-vector-rag/"], "citations": [{"title": "Uncovering Financial Crime with DuckDB and Graph Queries", "url": "https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html", "publisher": "DuckDB"}, {"title": "Graph Queries", "url": "https://duckdb.org/docs/stable/guides/sql_features/graph_queries", "publisher": "DuckDB documentation"}, {"title": "Property Graphs in Oracle Database 23ai: The SQL/PGQ Standard", "url": "https://blogs.oracle.com/database/post/property-graphs-in-oracle-database-23ai-the-sql-pgq-standard", "publisher": "Oracle Blogs"}, {"title": "Oracle Compliance with SQL/PGQ", "url": "https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/oracle-compliance-sql-pgq.html", "publisher": "Oracle SQL Language Reference"}, {"title": "GQL and SQL/PGQ: Theoretical Models and Expressive Power", "url": "https://arxiv.org/abs/2409.01102", "publisher": "arXiv"}, {"title": "LDBC Financial Benchmark (FinBench)", "url": "https://ldbcouncil.org/benchmarks/finbench/", "publisher": "Linked Data Benchmark Council"}]}-->
+
+<section class="block">
+<h2>The short answer</h2>
+<p>If your entities and relationships already live in tables, and your graph questions are analytical (find rings, paths, neighbourhoods, communities for investigation or reporting), start with SQL/PGQ over those tables. Move to a dedicated graph database when traversal becomes the main workload at low latency, and to an RDF store when meaning has to be shared, validated and reasoned over across systems or organisations. Most teams jump straight to the third option, or the second, and pay for a second copy of their data they did not need.</p>
+</section>
+
+<section class="block">
+<h2>What SQL/PGQ actually is</h2>
+<p>SQL/PGQ is the property graph part of SQL:2023. You declare a graph as a layer over existing tables: which tables hold vertices, which hold edges, and which keys connect them, much like a foreign key. You then query it with a visual pattern such as <code>MATCH (a:Account)-[t:Transfer]-&gt;(a2:Account)</code> inside <code>GRAPH_TABLE</code>, and the result comes back as an ordinary table that the rest of your SQL can filter, join and aggregate<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>It is not the same as GQL, the separate ISO language for graph databases. GQL is a standalone graph language, while SQL/PGQ queries property graphs defined over relational data from inside SQL<sup class="cite"><a href="#ref-5">5</a></sup>. The pattern style is shared, so the skills transfer.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/sql-pgq-graph-queries-without-a-graph-database/financial-schema.webp" alt="Property graph schema with a Person vertex connected to an Account vertex by a PersonOwn edge, and Account connected to itself by a Transfer edge" width="1280" height="786" loading="lazy"></div><figcaption>A property graph declared over three ordinary tables: Person, Account and transfers between accounts. No data is copied. <span class="credit">Source: <a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">DuckDB</a> · MIT</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>Why it matters: the query you no longer have to write</h2>
+<p>DuckDB's worked example on the LDBC Financial Benchmark data<sup class="cite"><a href="#ref-6">6</a></sup> makes the case well. Finding chains of transfers that start and end in accounts owned by the same person takes one <code>MATCH</code> with <code>ANY SHORTEST</code> and a <code>-&gt;+</code> quantifier for "one or more transfers". The equivalent recursive CTE needs manual path tracking, explicit cycle checks and a hand-set depth limit to avoid runaway recursion on dense graphs<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/sql-pgq-graph-queries-without-a-graph-database/path-finding-query.webp" alt="Path pattern: person P owns account A1 and account A2, and a chain of one or more Transfer edges leads from A1 through intermediate accounts back to A2" width="1280" height="863" loading="lazy"></div><figcaption>The "money comes back to the same owner" pattern. In SQL/PGQ it is a single readable MATCH; in plain SQL it is a recursive query with hand-written cycle detection. <span class="credit">Source: <a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">DuckDB</a> · MIT</span></figcaption></figure>
+<p>Readability is not cosmetic. Graph questions in fraud, supply chains, identity and clinical networks are usually asked by analysts and investigators, not graph specialists. A query they can read and change is a query that gets used.</p>
+</section>
+
+<section class="block">
+<h2>Where it runs today</h2>
+<p>Support is real but uneven, so check before you plan around it.</p>
+<ul>
+<li><b>Oracle</b> describes itself as one of the first commercial databases to implement SQL/PGQ, and publishes a feature-by-feature compliance table. Graph patterns, quantified paths and <code>GRAPH_TABLE</code> are listed as fully supported, with some features provided through Oracle-specific equivalents<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</li>
+<li><b>DuckDB</b> supports SQL/PGQ through DuckPGQ, a community extension. DuckDB's own documentation warns that it is under active development, may not be available for every DuckDB version, and has incomplete features; extensions that add syntax must now be opted into explicitly<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
+</ul>
+<p>Treat portability as a goal, not a given: the standard is young, and implementations differ in which optional features they include.</p>
+</section>
+
+<section class="block">
+<h2>Three ways to hold a graph</h2>
+<table class="tbl">
+<thead><tr><th></th><th>SQL/PGQ over tables</th><th>Dedicated property graph database</th><th>RDF store</th></tr></thead>
+<tbody>
+<tr><td>Data lives</td><td>In your existing tables; the graph is a view</td><td>In a second, graph-native copy</td><td>As triples with global identifiers</td></tr>
+<tr><td>Best at</td><td>Analytical patterns and paths joined with the rest of your data</td><td>Low-latency, deep traversal as the main workload</td><td>Shared meaning, ontologies, reasoning, cross-organisation data</td></tr>
+<tr><td>Schema</td><td>Relational schema plus graph declaration</td><td>Flexible labels and properties</td><td>Ontology, validated with SHACL</td></tr>
+<tr><td>Main cost</td><td>Uneven feature support across engines</td><td>Pipelines, sync and a second system to run</td><td>Modelling discipline and specialist skills</td></tr>
+<tr><td>Who uses it</td><td>Analysts and data engineers in SQL</td><td>Application developers in a graph language</td><td>Knowledge engineers and integrators</td></tr>
+</tbody>
+</table>
+<p>These are not rivals so much as stages. An RDF layer is the right tool when the meaning of the data has to survive change and be shared, as covered in <a href="/insights/ontology-vs-knowledge-graph-vs-semantic-layer/">ontology vs knowledge graph vs semantic layer</a> and <a href="/insights/shacl-validation-knowledge-graphs/">SHACL validation</a>. A property graph database earns its place when a product, not an analyst, traverses the graph on every request.</p>
+</section>
+
+<section class="block">
+<h2>How to decide</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Locate</b><span>Are the entities and relationships already in tables you trust?</span></li>
+<li class="hl"><b>Classify</b><span>Are the questions analytical, or traversals on every user request?</span></li>
+<li class="hl"><b>Prototype</b><span>Express the top five questions in SQL/PGQ on your current engine</span></li>
+<li><b>Measure</b><span>Latency, depth and data volume against what the use case needs</span></li>
+<li><b>Escalate</b><span>Graph database only for proven traversal load; RDF only for shared meaning</span></li>
+<li><b>Keep one truth</b><span>If you add a store, define which system owns each fact</span></li>
+</ol>
+<figcaption>A decision path that keeps the graph in place until evidence says otherwise. The highlighted steps settle most cases.</figcaption>
+</figure>
+<ul>
+<li><b>Write the questions first.</b> Five real questions, in words, from the people who will ask them. If none needs more than a few hops or real-time answers, you probably do not need a second store.</li>
+<li><b>Watch the edge tables.</b> Graph quality depends on keys. If entities are duplicated across sources, fix that first with <a href="/insights/entity-resolution-knowledge-graphs/">entity resolution</a>; no query language rescues a graph with three versions of every customer.</li>
+<li><b>Price the copy.</b> A separate graph store means pipelines, freshness lag, access control twice, and a reconciliation problem. Put those costs next to the licence.</li>
+<li><b>Feed AI from the same place.</b> If you plan <a href="/insights/graphrag-when-it-beats-vector-rag/">GraphRAG</a> later, a graph declared over governed tables is easier to trust than one assembled in a side system.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> SQL/PGQ makes "graph" a way of querying data rather than a place to put it. Start there for analytical questions over tables you already govern, and move to a graph database or RDF store only when latency or shared meaning demands it.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Every extra data store is a long-term commitment: another copy to secure, synchronise and explain to auditors. SQL/PGQ lets many teams get the value of graph thinking, which is asking questions about relationships, without that commitment. The architectural skill is knowing when the graph has genuinely become the product and deserves its own engine.</p>
+<p>If you are deciding how to model connected data, I am a <a href="/fractional-cto/">fractional CTO</a> and <a href="/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="/#assess">analyse your challenge</a> and bring the results to a first conversation.</p>
+</section>

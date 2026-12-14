@@ -1,6 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 14 Dec 2026 09:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 14 December 2026: Azure Storage outage, GPT-6.3 Astra, Woolworths cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s regional cloud rules</title><link>https://asksumanta.com/insights/tech-news-2026-12-14/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-14/</guid><pubDate>Mon, 14 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>cloud</category><category>ai</category><category>agents</category><description>A CTO&#x27;s take: a multi-region Azure Storage outage, OpenAI&#x27;s GPT-6.3 Astra, Woolworths&#x27; cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s rules for regional clouds.</description><content:encoded><![CDATA[<p><em>A bad change to a host agent took down part of Azure Storage across multiple regions on Sunday, with a dozen dependent services listed as affected. OpenAI shipped GPT-6.3 Astra into ChatGPT, Codex and its API, Woolworths disclosed two cyberattacks that disrupted stock reaching stores in Australia and New Zealand, GitLab was found placing hidden instructions for AI agents in its issues, and Nvidia said it will stop selling hardware outright to some regional cloud providers.</em></p><p>This brief covers stories from 11 to 14 December.</p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 14 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>SQL/PGQ: when graph queries over your existing tables beat a separate graph database</title><link>https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/</link><guid isPermaLink="true">https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/</guid><pubDate>Mon, 14 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>knowledge-graph</category><category>data</category><category>architecture</category><description>SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide.</description><content:encoded><![CDATA[<p><em>Many teams buy a graph database for one kind of question: who is connected to whom, through what, and how far. SQL:2023 added a standard way to ask those questions in SQL itself, over the tables you already have. That does not make graph databases or RDF stores obsolete, but it changes the default. The first question is no longer which graph database to buy; it is whether the graph needs to leave your warehouse at all.</em></p><section class="block">
+<h2>The short answer</h2>
+<p>If your entities and relationships already live in tables, and your graph questions are analytical (find rings, paths, neighbourhoods, communities for investigation or reporting), start with SQL/PGQ over those tables. Move to a dedicated graph database when traversal becomes the main workload at low latency, and to an RDF store when meaning has to be shared, validated and reasoned over across systems or organisations. Most teams jump straight to the third option, or the second, and pay for a second copy of their data they did not need.</p>
+</section>
+
+<section class="block">
+<h2>What SQL/PGQ actually is</h2>
+<p>SQL/PGQ is the property graph part of SQL:2023. You declare a graph as a layer over existing tables: which tables hold vertices, which hold edges, and which keys connect them, much like a foreign key. You then query it with a visual pattern such as <code>MATCH (a:Account)-[t:Transfer]-&gt;(a2:Account)</code> inside <code>GRAPH_TABLE</code>, and the result comes back as an ordinary table that the rest of your SQL can filter, join and aggregate<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>It is not the same as GQL, the separate ISO language for graph databases. GQL is a standalone graph language, while SQL/PGQ queries property graphs defined over relational data from inside SQL<sup class="cite"><a href="#ref-5">5</a></sup>. The pattern style is shared, so the skills transfer.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/sql-pgq-graph-queries-without-a-graph-database/financial-schema.webp" alt="Property graph schema with a Person vertex connected to an Account vertex by a PersonOwn edge, and Account connected to itself by a Transfer edge" width="1280" height="786" loading="lazy"></div><figcaption>A property graph declared over three ordinary tables: Person, Account and transfers between accounts. No data is copied. <span class="credit">Source: <a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">DuckDB</a> · MIT</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>Why it matters: the query you no longer have to write</h2>
+<p>DuckDB's worked example on the LDBC Financial Benchmark data<sup class="cite"><a href="#ref-6">6</a></sup> makes the case well. Finding chains of transfers that start and end in accounts owned by the same person takes one <code>MATCH</code> with <code>ANY SHORTEST</code> and a <code>-&gt;+</code> quantifier for "one or more transfers". The equivalent recursive CTE needs manual path tracking, explicit cycle checks and a hand-set depth limit to avoid runaway recursion on dense graphs<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/sql-pgq-graph-queries-without-a-graph-database/path-finding-query.webp" alt="Path pattern: person P owns account A1 and account A2, and a chain of one or more Transfer edges leads from A1 through intermediate accounts back to A2" width="1280" height="863" loading="lazy"></div><figcaption>The "money comes back to the same owner" pattern. In SQL/PGQ it is a single readable MATCH; in plain SQL it is a recursive query with hand-written cycle detection. <span class="credit">Source: <a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">DuckDB</a> · MIT</span></figcaption></figure>
+<p>Readability is not cosmetic. Graph questions in fraud, supply chains, identity and clinical networks are usually asked by analysts and investigators, not graph specialists. A query they can read and change is a query that gets used.</p>
+</section>
+
+<section class="block">
+<h2>Where it runs today</h2>
+<p>Support is real but uneven, so check before you plan around it.</p>
+<ul>
+<li><b>Oracle</b> describes itself as one of the first commercial databases to implement SQL/PGQ, and publishes a feature-by-feature compliance table. Graph patterns, quantified paths and <code>GRAPH_TABLE</code> are listed as fully supported, with some features provided through Oracle-specific equivalents<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</li>
+<li><b>DuckDB</b> supports SQL/PGQ through DuckPGQ, a community extension. DuckDB's own documentation warns that it is under active development, may not be available for every DuckDB version, and has incomplete features; extensions that add syntax must now be opted into explicitly<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
+</ul>
+<p>Treat portability as a goal, not a given: the standard is young, and implementations differ in which optional features they include.</p>
+</section>
+
+<section class="block">
+<h2>Three ways to hold a graph</h2>
+<table class="tbl">
+<thead><tr><th></th><th>SQL/PGQ over tables</th><th>Dedicated property graph database</th><th>RDF store</th></tr></thead>
+<tbody>
+<tr><td>Data lives</td><td>In your existing tables; the graph is a view</td><td>In a second, graph-native copy</td><td>As triples with global identifiers</td></tr>
+<tr><td>Best at</td><td>Analytical patterns and paths joined with the rest of your data</td><td>Low-latency, deep traversal as the main workload</td><td>Shared meaning, ontologies, reasoning, cross-organisation data</td></tr>
+<tr><td>Schema</td><td>Relational schema plus graph declaration</td><td>Flexible labels and properties</td><td>Ontology, validated with SHACL</td></tr>
+<tr><td>Main cost</td><td>Uneven feature support across engines</td><td>Pipelines, sync and a second system to run</td><td>Modelling discipline and specialist skills</td></tr>
+<tr><td>Who uses it</td><td>Analysts and data engineers in SQL</td><td>Application developers in a graph language</td><td>Knowledge engineers and integrators</td></tr>
+</tbody>
+</table>
+<p>These are not rivals so much as stages. An RDF layer is the right tool when the meaning of the data has to survive change and be shared, as covered in <a href="https://asksumanta.com/insights/ontology-vs-knowledge-graph-vs-semantic-layer/">ontology vs knowledge graph vs semantic layer</a> and <a href="https://asksumanta.com/insights/shacl-validation-knowledge-graphs/">SHACL validation</a>. A property graph database earns its place when a product, not an analyst, traverses the graph on every request.</p>
+</section>
+
+<section class="block">
+<h2>How to decide</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Locate</b><span>Are the entities and relationships already in tables you trust?</span></li>
+<li class="hl"><b>Classify</b><span>Are the questions analytical, or traversals on every user request?</span></li>
+<li class="hl"><b>Prototype</b><span>Express the top five questions in SQL/PGQ on your current engine</span></li>
+<li><b>Measure</b><span>Latency, depth and data volume against what the use case needs</span></li>
+<li><b>Escalate</b><span>Graph database only for proven traversal load; RDF only for shared meaning</span></li>
+<li><b>Keep one truth</b><span>If you add a store, define which system owns each fact</span></li>
+</ol>
+<figcaption>A decision path that keeps the graph in place until evidence says otherwise. The highlighted steps settle most cases.</figcaption>
+</figure>
+<ul>
+<li><b>Write the questions first.</b> Five real questions, in words, from the people who will ask them. If none needs more than a few hops or real-time answers, you probably do not need a second store.</li>
+<li><b>Watch the edge tables.</b> Graph quality depends on keys. If entities are duplicated across sources, fix that first with <a href="https://asksumanta.com/insights/entity-resolution-knowledge-graphs/">entity resolution</a>; no query language rescues a graph with three versions of every customer.</li>
+<li><b>Price the copy.</b> A separate graph store means pipelines, freshness lag, access control twice, and a reconciliation problem. Put those costs next to the licence.</li>
+<li><b>Feed AI from the same place.</b> If you plan <a href="https://asksumanta.com/insights/graphrag-when-it-beats-vector-rag/">GraphRAG</a> later, a graph declared over governed tables is easier to trust than one assembled in a side system.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> SQL/PGQ makes "graph" a way of querying data rather than a place to put it. Start there for analytical questions over tables you already govern, and move to a graph database or RDF store only when latency or shared meaning demands it.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Every extra data store is a long-term commitment: another copy to secure, synchronise and explain to auditors. SQL/PGQ lets many teams get the value of graph thinking, which is asking questions about relationships, without that commitment. The architectural skill is knowing when the graph has genuinely become the product and deserves its own engine.</p>
+<p>If you are deciding how to model connected data, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the results to a first conversation.</p>
+</section><p><a href="https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 14 December 2026: Azure Storage outage, GPT-6.3 Astra, Woolworths cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s regional cloud rules</title><link>https://asksumanta.com/insights/tech-news-2026-12-14/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-14/</guid><pubDate>Mon, 14 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>cloud</category><category>ai</category><category>agents</category><description>A CTO&#x27;s take: a multi-region Azure Storage outage, OpenAI&#x27;s GPT-6.3 Astra, Woolworths&#x27; cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s rules for regional clouds.</description><content:encoded><![CDATA[<p><em>A bad change to a host agent took down part of Azure Storage across multiple regions on Sunday, with a dozen dependent services listed as affected. OpenAI shipped GPT-6.3 Astra into ChatGPT, Codex and its API, Woolworths disclosed two cyberattacks that disrupted stock reaching stores in Australia and New Zealand, GitLab was found placing hidden instructions for AI agents in its issues, and Nvidia said it will stop selling hardware outright to some regional cloud providers.</em></p><p>This brief covers stories from 11 to 14 December.</p>
 
 <section class="block">
 <h2>Where this week's stories land</h2>
@@ -3185,83 +3255,4 @@
 <h2>The CTO's take</h2>
 <p>This is the same lesson as the <a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">recent vendor access incidents</a>, one layer down: trust granted for convenience becomes access for attackers. Package registries are run by the publishers you depend on, and their credentials can be stolen like anyone's. The defence is to assume a dependency will eventually be poisoned and design so that, when it happens, it finds nothing worth taking. Related reading: <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">AI model supply chain security</a>, the <a href="https://asksumanta.com/case-studies/india-broker-java-runtime-sbom-cscrf/">runtime inventory case study</a> and the <a href="https://asksumanta.com/insights/tech-news-2026-11-19/">tech news for 19 November</a>.</p>
 <p>If you want a review of how your CI and agent tooling handle secrets, or a <a href="https://asksumanta.com/technical-due-diligence/">technical due diligence</a> view of a team's supply chain, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/agent-framework-pypi-pth-compromise/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>A query, not a hunt: building a live software inventory for an Indian stockbroker after Java4Shell</title><link>https://asksumanta.com/case-studies/india-broker-java-runtime-sbom-cscrf/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/india-broker-java-runtime-sbom-cscrf/</guid><pubDate>Thu, 19 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>security</category><category>cloud</category><category>governance</category><description>How an Indian stockbroker can turn SEBI&#x27;s SBOM requirement into a live runtime inventory, so the next Java4Shell is a query and a rebuild, not a week-long hunt.</description><content:encoded><![CDATA[<p><em>An Indian stockbroker ran its trading, identity and back-office systems on Java, some built in-house and some bought. When Java4Shell was disclosed, nobody could say quickly where every Java runtime was or which version it ran. The SBOMs produced for SEBI&#x27;s cyber framework listed libraries, not runtimes. The goal was an inventory that answers that question in minutes, and a patch path that rebuilds rather than repairs.</em></p><h2>The situation</h2>
-<p>A mid-sized Indian stockbroker ran most of its estate on Java: an in-house order management service, a customer portal, Keycloak for identity, Jenkins for builds, and several bought products for exchange connectivity, risk and back office, each shipping with its own Java. Some ran in Kubernetes, some on virtual machines, and a few on servers that only the vendor touched.</p>
-<p>Under SEBI's Cybersecurity and Cyber Resilience Framework, the firm already produced software bills of materials for software supporting core operations, as regulated entities are expected to, covering in-house, third-party, open-source and SaaS software<sup class="cite"><a href="#ref-3">3</a></sup>. CERT-In's guidelines set out what those SBOMs should contain and have since been extended to other kinds of bill of materials<sup class="cite"><a href="#ref-4">4</a></sup>. On paper, the firm was well placed.</p>
-<p><strong>Why now.</strong> Java4Shell, a flaw in the Base64 decoder of OpenJDK's runtime, was disclosed in November 2026, with reports that it can enable unauthenticated remote code execution in applications such as Jira, Jenkins and Keycloak<sup class="cite"><a href="#ref-2">2</a></sup>. Updated Java builds arrived on 17 November, with other distributions following on their own schedules<sup class="cite"><a href="#ref-1">1</a></sup>. The first question from the board was simple: where are we exposed? The SBOMs could not answer it, because they listed the libraries each application declared, not the Java runtime underneath.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>Runtimes in the inventory</strong>, not only application libraries: Java, Python, Node and the operating system packages beneath them.</li>
-<li><strong>Vendor software included</strong>, with the components it bundles and the vendor's fix status.</li>
-<li><strong>Answers by query</strong>: which systems run an affected version, who owns them, and are they internet-facing.</li>
-<li><strong>One patch path</strong>: rebuild and redeploy, so what runs matches what was scanned.</li>
-<li><strong>Regulatory evidence as a by-product</strong>, not a separate spreadsheet.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Sources</small><div class="dgm-nodes"><span>CI builds<em>SBOM per artefact</em></span><span class="hl">Image scans<em>base image and runtime</em></span><span class="hl">Host discovery<em>runtimes on VMs</em></span><span>Vendor SBOMs<em>requested at procurement</em></span></div></div>
-<div class="dgm-tier"><small>Inventory</small><div class="dgm-nodes"><span class="hl">Component graph<em>artefact, image, host, owner</em></span><span>Deployment map<em>what runs where</em></span><span>Exposure tags<em>internet-facing, critical</em></span></div></div>
-<div class="dgm-tier"><small>Matching</small><div class="dgm-nodes"><span>Advisory feeds<em>CVE and vendor</em></span><span>Version rules<em>per distribution</em></span><span>Exceptions<em>owner, expiry, mitigation</em></span></div></div>
-<div class="dgm-tier"><small>Remediation</small><div class="dgm-nodes"><span class="hl">Golden base images<em>one place to patch Java</em></span><span>Rebuild pipeline<em>all dependants</em></span><span>Admission control<em>block old images, detect drift</em></span></div></div>
-<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span>SBOM exports<em>for audits</em></span><span>Response timeline<em>per advisory</em></span><span>Exception register<em>board visible</em></span></div></div>
-</div>
-<figcaption>SBOMs became one input to a live inventory, not the inventory itself.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Build</b><span>CI produces an SBOM and records the base image for every artefact</span></li>
-<li><b>Discover</b><span>Scans of images and hosts add runtimes the build never declared</span></li>
-<li class="hl"><b>Map</b><span>Each component is linked to where it runs, its owner and its exposure</span></li>
-<li class="hl"><b>Match</b><span>A new advisory is matched by version and distribution in minutes</span></li>
-<li><b>Rebuild</b><span>Golden images are patched and every dependent image rebuilt and redeployed</span></li>
-<li><b>Prove</b><span>The inventory shows the old version gone, or an approved exception</span></li>
-</ol>
-<figcaption>Advisory in, query, rebuild, proof out: the same path for every runtime flaw.</figcaption>
-</figure>
-
-<h2>The hard part: making the running estate match the inventory</h2>
-<p>An inventory is only as good as its link to what is actually running. Two things broke that link. First, Java arrived through many doors: base images from different teams, host packages, and vendor installers each bringing their own runtime. The fix was a small set of golden base images owned by the platform team, so patching Java meant changing one place and rebuilding everything that depended on it. Vendor products were tracked separately, with their bundled runtimes and the vendor's promised fix date recorded against them.</p>
-<p>Second, people patched running systems by hand under pressure, which left containers that no longer matched their images. Kubernetes admission control can catch this: the Kubernetes blog describes a validating webhook that tags pods someone has run interactive commands in, and evicts them after a set interval so they are replaced from their declared state<sup class="cite"><a href="#ref-5">5</a></sup>. The team used the same idea, alongside a policy that only admits images built from current golden bases.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/india-broker-java-runtime-sbom-cscrf/drift-control.webp" alt="Sequence diagram: a developer runs kubectl exec, the API server calls a validating admission webhook that tags the pod as interacted, allows the request, and later evicts tagged pods after a set interval" width="1200" height="848" loading="lazy"></div><figcaption>Detecting drift: pods changed by hand are tagged and replaced from their declared state. <span class="credit">Source: <a href="https://kubernetes.io/blog/2021/12/21/admission-controllers-for-container-drift/" target="_blank" rel="noopener">Kubernetes blog, Saifuding Diliyaer</a> · CC BY 4.0</span></figcaption></figure>
-<div class="callout"><p>An SBOM tells you what you built. A runtime inventory tells you what you are running. For vulnerability response, only the second one matters.</p></div>
-<p>Virtual machines and vendor-managed servers could not use admission control, so host discovery ran on a schedule and any runtime it found that was not in the inventory became a ticket with an owner. The approach builds on the <a href="https://asksumanta.com/case-studies/legacy-php-estate-security-modernisation/">legacy estate modernisation</a> and <a href="https://asksumanta.com/case-studies/germany-industrial-software-cra-vulnerability-handling/">vulnerability handling</a> case studies, and on <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">supply chain security</a> patterns.</p>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Security and compliance</small><ol><li>Exposure triage for Java4Shell</li><li class="hl">Exception register</li><li>SBOM evidence for audits</li></ol></div>
-<div class="dgm-lane"><small>Platform engineering</small><ol><li>Golden base images</li><li class="hl">Rebuild pipeline and admission policy</li><li>Host discovery</li></ol></div>
-<div class="dgm-lane"><small>Vendor management</small><ol><li>Vendor runtime survey</li><li>Fix dates in contracts</li><li class="hl">SBOMs at procurement</li></ol></div>
-</div>
-<figcaption>Security asked the questions, platform made them answerable, vendor management closed the gaps outside the firm's control.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Respond</b><ul><li>Find internet-facing Java</li><li>Patch or isolate</li><li>Track vendor fixes</li></ul></div>
-<div><small>Phase 2</small><b>Inventory</b><ul><li>Image and host scans</li><li>Component graph</li><li>Owners and exposure</li></ul></div>
-<div><small>Phase 3</small><b>Standardise</b><ul><li>Golden base images</li><li>Rebuild pipeline</li><li>Drift detection</li></ul></div>
-<div><small>Phase 4</small><b>Sustain</b><ul><li>Advisory matching</li><li>Vendor SBOM intake</li><li>Regulatory evidence</li></ul></div>
-</div>
-<figcaption>Fix the incident first, then make the next one cheap.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Scan images and hosts as well as builds</td><td>Rely on build-time SBOMs</td><td>Runtimes rarely appear in application manifests</td></tr>
-<tr><td>A few golden base images</td><td>Each team picks its own base</td><td>One place to patch the runtime for everyone</td></tr>
-<tr><td>Rebuild and redeploy</td><td>Patch running containers</td><td>What runs stays identical to what was scanned</td></tr>
-<tr><td>Vendor runtimes tracked with fix dates</td><td>Treat vendor products as black boxes</td><td>Bundled Java is often the slowest part to fix</td></tr>
-<tr><td>Time-limited exceptions with owners</td><td>Open-ended risk acceptance</td><td>Exceptions get reviewed instead of forgotten</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: treat the inventory as a product with an owner, and make regulatory SBOMs an export from it rather than a parallel effort. Differently: ask vendors for their bundled components and patch commitments at contract renewal, not during an incident. That was the slowest part of the response, and the only part the firm could not engineer its way out of. See <a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">vendor admin access as perimeter</a> and the <a href="https://asksumanta.com/insights/tech-news-2026-11-19/">tech news for 19 November</a>.</p>
-<p>If you run a regulated business in India, my <a href="https://asksumanta.com/fractional-cto-india/">work with Indian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/india-broker-java-runtime-sbom-cscrf/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/agent-framework-pypi-pth-compromise/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

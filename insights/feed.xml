@@ -1,6 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Mon, 14 Dec 2026 09:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 14 December 2026: Azure Storage outage, GPT-6.3 Astra, Woolworths cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s regional cloud rules</title><link>https://asksumanta.com/insights/tech-news-2026-12-14/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-14/</guid><pubDate>Mon, 14 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>cloud</category><category>ai</category><category>agents</category><description>A CTO&#x27;s take: a multi-region Azure Storage outage, OpenAI&#x27;s GPT-6.3 Astra, Woolworths&#x27; cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s rules for regional clouds.</description><content:encoded><![CDATA[<p><em>A bad change to a host agent took down part of Azure Storage across multiple regions on Sunday, with a dozen dependent services listed as affected. OpenAI shipped GPT-6.3 Astra into ChatGPT, Codex and its API, Woolworths disclosed two cyberattacks that disrupted stock reaching stores in Australia and New Zealand, GitLab was found placing hidden instructions for AI agents in its issues, and Nvidia said it will stop selling hardware outright to some regional cloud providers.</em></p><p>This brief covers stories from 11 to 14 December.</p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Mon, 14 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>SQL/PGQ: when graph queries over your existing tables beat a separate graph database</title><link>https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/</link><guid isPermaLink="true">https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/</guid><pubDate>Mon, 14 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>knowledge-graph</category><category>data</category><category>architecture</category><description>SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide.</description><content:encoded><![CDATA[<p><em>Many teams buy a graph database for one kind of question: who is connected to whom, through what, and how far. SQL:2023 added a standard way to ask those questions in SQL itself, over the tables you already have. That does not make graph databases or RDF stores obsolete, but it changes the default. The first question is no longer which graph database to buy; it is whether the graph needs to leave your warehouse at all.</em></p><section class="block">
+<h2>The short answer</h2>
+<p>If your entities and relationships already live in tables, and your graph questions are analytical (find rings, paths, neighbourhoods, communities for investigation or reporting), start with SQL/PGQ over those tables. Move to a dedicated graph database when traversal becomes the main workload at low latency, and to an RDF store when meaning has to be shared, validated and reasoned over across systems or organisations. Most teams jump straight to the third option, or the second, and pay for a second copy of their data they did not need.</p>
+</section>
+
+<section class="block">
+<h2>What SQL/PGQ actually is</h2>
+<p>SQL/PGQ is the property graph part of SQL:2023. You declare a graph as a layer over existing tables: which tables hold vertices, which hold edges, and which keys connect them, much like a foreign key. You then query it with a visual pattern such as <code>MATCH (a:Account)-[t:Transfer]-&gt;(a2:Account)</code> inside <code>GRAPH_TABLE</code>, and the result comes back as an ordinary table that the rest of your SQL can filter, join and aggregate<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>It is not the same as GQL, the separate ISO language for graph databases. GQL is a standalone graph language, while SQL/PGQ queries property graphs defined over relational data from inside SQL<sup class="cite"><a href="#ref-5">5</a></sup>. The pattern style is shared, so the skills transfer.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/sql-pgq-graph-queries-without-a-graph-database/financial-schema.webp" alt="Property graph schema with a Person vertex connected to an Account vertex by a PersonOwn edge, and Account connected to itself by a Transfer edge" width="1280" height="786" loading="lazy"></div><figcaption>A property graph declared over three ordinary tables: Person, Account and transfers between accounts. No data is copied. <span class="credit">Source: <a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">DuckDB</a> · MIT</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>Why it matters: the query you no longer have to write</h2>
+<p>DuckDB's worked example on the LDBC Financial Benchmark data<sup class="cite"><a href="#ref-6">6</a></sup> makes the case well. Finding chains of transfers that start and end in accounts owned by the same person takes one <code>MATCH</code> with <code>ANY SHORTEST</code> and a <code>-&gt;+</code> quantifier for "one or more transfers". The equivalent recursive CTE needs manual path tracking, explicit cycle checks and a hand-set depth limit to avoid runaway recursion on dense graphs<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/sql-pgq-graph-queries-without-a-graph-database/path-finding-query.webp" alt="Path pattern: person P owns account A1 and account A2, and a chain of one or more Transfer edges leads from A1 through intermediate accounts back to A2" width="1280" height="863" loading="lazy"></div><figcaption>The "money comes back to the same owner" pattern. In SQL/PGQ it is a single readable MATCH; in plain SQL it is a recursive query with hand-written cycle detection. <span class="credit">Source: <a href="https://duckdb.org/2025/10/22/duckdb-graph-queries-duckpgq.html" target="_blank" rel="noopener">DuckDB</a> · MIT</span></figcaption></figure>
+<p>Readability is not cosmetic. Graph questions in fraud, supply chains, identity and clinical networks are usually asked by analysts and investigators, not graph specialists. A query they can read and change is a query that gets used.</p>
+</section>
+
+<section class="block">
+<h2>Where it runs today</h2>
+<p>Support is real but uneven, so check before you plan around it.</p>
+<ul>
+<li><b>Oracle</b> describes itself as one of the first commercial databases to implement SQL/PGQ, and publishes a feature-by-feature compliance table. Graph patterns, quantified paths and <code>GRAPH_TABLE</code> are listed as fully supported, with some features provided through Oracle-specific equivalents<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</li>
+<li><b>DuckDB</b> supports SQL/PGQ through DuckPGQ, a community extension. DuckDB's own documentation warns that it is under active development, may not be available for every DuckDB version, and has incomplete features; extensions that add syntax must now be opted into explicitly<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
+</ul>
+<p>Treat portability as a goal, not a given: the standard is young, and implementations differ in which optional features they include.</p>
+</section>
+
+<section class="block">
+<h2>Three ways to hold a graph</h2>
+<table class="tbl">
+<thead><tr><th></th><th>SQL/PGQ over tables</th><th>Dedicated property graph database</th><th>RDF store</th></tr></thead>
+<tbody>
+<tr><td>Data lives</td><td>In your existing tables; the graph is a view</td><td>In a second, graph-native copy</td><td>As triples with global identifiers</td></tr>
+<tr><td>Best at</td><td>Analytical patterns and paths joined with the rest of your data</td><td>Low-latency, deep traversal as the main workload</td><td>Shared meaning, ontologies, reasoning, cross-organisation data</td></tr>
+<tr><td>Schema</td><td>Relational schema plus graph declaration</td><td>Flexible labels and properties</td><td>Ontology, validated with SHACL</td></tr>
+<tr><td>Main cost</td><td>Uneven feature support across engines</td><td>Pipelines, sync and a second system to run</td><td>Modelling discipline and specialist skills</td></tr>
+<tr><td>Who uses it</td><td>Analysts and data engineers in SQL</td><td>Application developers in a graph language</td><td>Knowledge engineers and integrators</td></tr>
+</tbody>
+</table>
+<p>These are not rivals so much as stages. An RDF layer is the right tool when the meaning of the data has to survive change and be shared, as covered in <a href="https://asksumanta.com/insights/ontology-vs-knowledge-graph-vs-semantic-layer/">ontology vs knowledge graph vs semantic layer</a> and <a href="https://asksumanta.com/insights/shacl-validation-knowledge-graphs/">SHACL validation</a>. A property graph database earns its place when a product, not an analyst, traverses the graph on every request.</p>
+</section>
+
+<section class="block">
+<h2>How to decide</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Locate</b><span>Are the entities and relationships already in tables you trust?</span></li>
+<li class="hl"><b>Classify</b><span>Are the questions analytical, or traversals on every user request?</span></li>
+<li class="hl"><b>Prototype</b><span>Express the top five questions in SQL/PGQ on your current engine</span></li>
+<li><b>Measure</b><span>Latency, depth and data volume against what the use case needs</span></li>
+<li><b>Escalate</b><span>Graph database only for proven traversal load; RDF only for shared meaning</span></li>
+<li><b>Keep one truth</b><span>If you add a store, define which system owns each fact</span></li>
+</ol>
+<figcaption>A decision path that keeps the graph in place until evidence says otherwise. The highlighted steps settle most cases.</figcaption>
+</figure>
+<ul>
+<li><b>Write the questions first.</b> Five real questions, in words, from the people who will ask them. If none needs more than a few hops or real-time answers, you probably do not need a second store.</li>
+<li><b>Watch the edge tables.</b> Graph quality depends on keys. If entities are duplicated across sources, fix that first with <a href="https://asksumanta.com/insights/entity-resolution-knowledge-graphs/">entity resolution</a>; no query language rescues a graph with three versions of every customer.</li>
+<li><b>Price the copy.</b> A separate graph store means pipelines, freshness lag, access control twice, and a reconciliation problem. Put those costs next to the licence.</li>
+<li><b>Feed AI from the same place.</b> If you plan <a href="https://asksumanta.com/insights/graphrag-when-it-beats-vector-rag/">GraphRAG</a> later, a graph declared over governed tables is easier to trust than one assembled in a side system.</li>
+</ul>
+<div class="callout"><p><b>The short version.</b> SQL/PGQ makes "graph" a way of querying data rather than a place to put it. Start there for analytical questions over tables you already govern, and move to a graph database or RDF store only when latency or shared meaning demands it.</p></div>
+</section>
+
+<section class="block">
+<h2>The CTO's take</h2>
+<p>Every extra data store is a long-term commitment: another copy to secure, synchronise and explain to auditors. SQL/PGQ lets many teams get the value of graph thinking, which is asking questions about relationships, without that commitment. The architectural skill is knowing when the graph has genuinely become the product and deserves its own engine.</p>
+<p>If you are deciding how to model connected data, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the results to a first conversation.</p>
+</section><p><a href="https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 14 December 2026: Azure Storage outage, GPT-6.3 Astra, Woolworths cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s regional cloud rules</title><link>https://asksumanta.com/insights/tech-news-2026-12-14/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-14/</guid><pubDate>Mon, 14 Dec 2026 09:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>cloud</category><category>ai</category><category>agents</category><description>A CTO&#x27;s take: a multi-region Azure Storage outage, OpenAI&#x27;s GPT-6.3 Astra, Woolworths&#x27; cyberattacks, GitLab&#x27;s hidden agent prompt and Nvidia&#x27;s rules for regional clouds.</description><content:encoded><![CDATA[<p><em>A bad change to a host agent took down part of Azure Storage across multiple regions on Sunday, with a dozen dependent services listed as affected. OpenAI shipped GPT-6.3 Astra into ChatGPT, Codex and its API, Woolworths disclosed two cyberattacks that disrupted stock reaching stores in Australia and New Zealand, GitLab was found placing hidden instructions for AI agents in its issues, and Nvidia said it will stop selling hardware outright to some regional cloud providers.</em></p><p>This brief covers stories from 11 to 14 December.</p>
 
 <section class="block">
 <h2>Where this week's stories land</h2>
@@ -2832,54 +2902,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help companies choose and govern AI providers, design data flows that minimise exposure, and keep the option to self-host or switch. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/ai-inference-provider-breaches-supply-chain/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 12 November 2026: NEAR AI and Fireworks AI breached, a web host entered through its MCP server, Rackspace signs GB300 capacity and Anthropic sets its IPO range</title><link>https://asksumanta.com/insights/tech-news-2026-11-12/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-12/</guid><pubDate>Thu, 12 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>mcp</category><description>A CTO&#x27;s take: NEAR AI and Fireworks AI disclose breaches, a web host is entered through its MCP server, Rackspace signs GB300 capacity and Anthropic sets its IPO range.</description><content:encoded><![CDATA[<p><em>This week&#x27;s theme is the security of AI infrastructure itself. Two inference providers disclosed breaches, one through a flaw in a popular open-source inference engine, and a German web host said an attacker got in through the MCP server that connects customers&#x27; AI assistants. Meanwhile, capacity deals and Anthropic&#x27;s IPO pricing show how much money is flowing into that same infrastructure.</em></p><p>Today's brief covers stories from 9 to 11 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Connectors</small><div class="dgm-nodes"><span class="hl">Mittwald MCP server<em>entry point to customer projects</em></span></div></div>
-<div class="dgm-tier"><small>Inference</small><div class="dgm-nodes"><span class="hl">NEAR AI<em>SGLang flaw inside the enclave</em></span><span class="hl">Fireworks AI<em>second breach via a cloud provider</em></span></div></div>
-<div class="dgm-tier"><small>Capacity and capital</small><div class="dgm-nodes"><span>Rackspace and Together AI<em>GB300 for 2027</em></span><span>Anthropic IPO<em>price range set</em></span></div></div>
-</div>
-<figcaption>Attackers are working through every layer of the AI stack, from connectors to inference servers.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. NEAR AI breached through a flaw in the SGLang inference engine</h2>
-<p>NEAR AI disclosed that an attacker used a remote code execution flaw in SGLang, a widely used open-source inference engine, to run code on one of its inference servers<sup class="cite"><a href="#ref-2">2</a></sup>. The Cloud Security Alliance notes that the attacker could observe in-flight requests on that server, including ones meant to be protected by confidential computing, because the enclave protects against the host and operator but not against flaws in software running inside it<sup class="cite"><a href="#ref-1">1</a></sup>. NEAR AI said it revoked credentials and deployed a fix across its inference servers<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> confidential computing is a strong control, but it does not patch the software inside the enclave. If you self-host inference with SGLang, vLLM or similar engines, treat them like any internet-facing service: keep them patched, never expose their internal ports, and restrict what the serving process can reach. If you buy confidential inference, ask providers for their patch cadence and egress controls, not just their attestation. See <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">AI model supply chain security</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Fireworks AI discloses a second breach</h2>
-<p>Fireworks AI told customers that an October intrusion through a third-party cloud provider reached its development machines, exposing account and billing information and, for a limited set of accounts, secrets, datasets and incomplete model weights<sup class="cite"><a href="#ref-3">3</a></sup>. It is the company's second disclosed incident in weeks; it has restricted some data upload and download functions while it investigates<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p><strong>CTO take:</strong> any provider you send fine-tuning data or keys to is holding your crown jewels. Rotate any secrets stored with affected providers, review what datasets you have uploaded and whether they are still needed, and keep the ability to move inference to another provider at short notice. See <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a> and the <a href="https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/">third-party access case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. A web host is breached through its MCP server</h2>
-<p>German hosting provider Mittwald said an attacker exploited a flaw in its MCP server, which connects customers' AI assistants to its mStudio platform, and accessed 56 customer projects before being detected; it shut down the server, revoked session tokens and asked users to change passwords and review API keys<sup class="cite"><a href="#ref-4">4</a></sup>. Whether the flaw was in Mittwald's own code or an underlying component has not been confirmed<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> an MCP server that can act on customer resources is a privileged API and needs the same rigour: strong authentication, narrow scopes per user, rate limits, and logging that would spot a stranger moving between customers. If you publish an MCP server, review it this week. See the <a href="https://asksumanta.com/insights/securing-mcp-servers-checklist/">MCP server security checklist</a> and the <a href="https://asksumanta.com/fractional-cto-europe/">Europe page</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. Rackspace signs a GB300 capacity deal with Together AI</h2>
-<p>Rackspace announced a multi-year agreement to provide Together AI with dedicated Nvidia GB300 NVL72 infrastructure, valued at about $380 million and expected in service by mid-2027; Converge Digest notes it remains conditional on financing and on equipment, power and facility availability<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> new inference capacity is being contracted now for 2027, with financing still to be arranged. If you depend on a specialist inference provider, ask where its future capacity is coming from and how firm those plans are. See <a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">AI capacity contracts</a>.</p>
-</section>
-
-<section class="block">
-<h2>5. Anthropic sets its IPO price range</h2>
-<p>Anthropic set a price range of $70 to $78 per share for its IPO, and people familiar with the plans told CNBC it aims to start trading on 19 November<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> for customers, little changes on listing day. Over time, public-market pressure can shape pricing, product priorities and disclosure. Keep provider choice open and contracts flexible, as with any strategic supplier.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Patch self-hosted inference engines and check their ports are not exposed.</li>
-<li>Rotate secrets held by AI providers that have disclosed incidents.</li>
-<li>Review any MCP servers you publish for authentication, scoping and logging.</li>
-<li>Ask inference providers about their capacity plans for 2027.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-12/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/ai-inference-provider-breaches-supply-chain/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
