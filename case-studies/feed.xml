@@ -1,6 +1,86 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Sun, 13 Dec 2026 16:00:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Before the removal notice bites: clearing Kubernetes deprecations at a Southeast Asian payments processor</title><link>https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</guid><pubDate>Sun, 13 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>fintech</category><description>How a Southeast Asian payments processor can move off kube-proxy IPVS and cgroup v1 before Kubernetes removes them, safely, on a platform handling 1M+ payments a day.</description><content:encoded><![CDATA[<p><em>A payments processor in the Philippines, serving merchants across Southeast Asia and handling more than a million transactions a day, ran its platform on self-managed Kubernetes clusters. Upgrades had slipped, and two of its foundations were on borrowed time: kube-proxy in IPVS mode and nodes still on cgroup v1. Both were deprecated, and Kubernetes had now put a date on the first. The task was to move off both without a single payment noticing.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Tue, 15 Dec 2026 16:00:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Share by default today, FHIR tomorrow: getting an Australian imaging network&#x27;s My Health Record integration right once</title><link>https://asksumanta.com/case-studies/australia-imaging-network-my-health-record-fhir/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-imaging-network-my-health-record-fhir/</guid><pubDate>Tue, 15 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>data</category><description>How an Australian diagnostic imaging network can meet the 24-hour share by default rule now and prepare for the move from CDA to FHIR AU Core without building twice.</description><content:encoded><![CDATA[<p><em>A diagnostic imaging network had two My Health Record problems at once. Share by default already required finalised reports to reach the national record within 24 hours, and the Australian Digital Health Agency had set a staged path away from CDA documents towards FHIR built on AU Core. The tempting answer was two projects. The better one was a single canonical report model that served today&#x27;s upload and tomorrow&#x27;s standard.</em></p><h2>The situation</h2>
+<p>A diagnostic imaging network operated clinics across several Australian states, producing radiology reports for general practitioners, specialists and hospitals. Its radiology information system (RIS) and picture archiving system (PACS) were mature, and reports already reached referrers through an integration engine and a referrer portal. A subset had been uploaded to My Health Record for years through a CDA-based connection set up for an earlier, narrower purpose.</p>
+<p>Two changes made that set-up inadequate. Share by default requires diagnostic imaging reports to be uploaded within 24 hours of being provided to the requesting clinician, another treating provider or the patient, unless an exception applies or an extension of time has been granted; the requirement covers written reports, not the images<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. And the Agency has made AU Core and AU CDI the national baseline for FHIR connections to My Health Record, with a staged transition away from CDA-based connections that trade press reports run to 2029<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<p><strong>Why now.</strong> In mid-November, coverage of the Agency's annual report described sharply rising use of My Health Record alongside delays to its FHIR-based infrastructure, attributed to a shortage of specialist expertise and procurement delays, with development continuing through 2026-27<sup class="cite"><a href="#ref-4">4</a></sup>. For the network, that meant the end state was settled but the timetable could move, so the architecture had to work under both the old and the new standard for longer than planned.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>Every eligible report on time.</b> Finalised reports reach My Health Record within the 24-hour window, and anything that does not is visible, explained and owned.</li>
+<li><b>Corrections travel too.</b> An amended or withdrawn report must replace what is in the national record, not sit beside it.</li>
+<li><b>The right patient, always.</b> Uploads depend on matching the patient to their Individual Healthcare Identifier; a mismatch is a clinical safety issue, not a data quality ticket.</li>
+<li><b>Build once.</b> Work done now for CDA must carry forward to FHIR, so the network does not pay twice for the same report model.</li>
+<li><b>Clinicians stay in charge.</b> Radiologists and clinic managers, not the integration team, decide what an exception means for a patient.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Clinical systems</small><div class="dgm-nodes"><span>RIS<em>orders, reports, report status</em></span><span>PACS<em>images stay here</em></span></div></div>
+<div class="dgm-tier"><small>Events</small><div class="dgm-nodes"><span>Integration engine<em>report finalised, amended, withdrawn</em></span></div></div>
+<div class="dgm-tier"><small>Canonical model</small><div class="dgm-nodes"><span class="hl">Report and patient model<em>aligned to AU Core profiles</em></span><span>Identity service<em>Healthcare Identifiers lookup</em></span></div></div>
+<div class="dgm-tier"><small>Outputs</small><div class="dgm-nodes"><span>CDA upload<em>today's My Health Record path</em></span><span class="hl">FHIR output<em>ready for the AU Core transition</em></span><span>Referrer delivery<em>existing channels</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>Timeliness dashboard<em>24-hour clock per report</em></span><span>Exception queue<em>owned by clinical operations</em></span></div></div>
+</div>
+<figcaption>One canonical model feeds every output. The highlighted pieces are what make the FHIR transition a change of output rather than a new project.</figcaption>
+</figure>
+<p>The key choice was to stop treating the CDA document as the model. Instead, each report became a canonical record aligned to the AU Core profiles for patients, diagnostic reports and observations, and the CDA document was generated from it. AU Core sets minimum expectations for recording, searching and retrieving core health information, including diagnostic orders, reports and results, and builds on AU Base; AU CDI defines what clinical data should be captured and shared, with AU Core as its exchange standard<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/australia-imaging-network-my-health-record-fhir/au-core-relationships.webp" alt="Diagram showing AU Core derived from AU Base, which derives from the FHIR standard; AU Core implements AUCDI, feeds into and is compatible with IPA and IPS, and is compatible with US Core where possible" width="1280" height="849" loading="lazy"></div><figcaption>Where AU Core sits: it derives from AU Base and the FHIR standard, implements AUCDI, and aligns with international guides. Modelling against it now means the network's data already has the shape the national transition expects. <span class="credit">Source: <a href="https://github.com/hl7au/au-fhir-core" target="_blank" rel="noopener">HL7 Australia, AU Core IG</a> · CC0 1.0</span></figcaption></figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Finalise</b><span>Radiologist signs the report in the RIS; an event starts the clock</span></li>
+<li><b>Identify</b><span>Patient matched to their healthcare identifier, or routed to the exception queue</span></li>
+<li class="hl"><b>Model</b><span>Report mapped once into the canonical, AU Core aligned model</span></li>
+<li><b>Generate</b><span>CDA document produced from the model for the current connection</span></li>
+<li class="hl"><b>Upload</b><span>Sent to My Health Record, with the result recorded against the report</span></li>
+<li><b>Watch</b><span>Dashboard tracks the 24-hour window; amendments repeat the path</span></li>
+</ol>
+<figcaption>The report path. The two highlighted steps carry most of the value: one mapping, and a recorded outcome for every upload.</figcaption>
+</figure>
+
+<h2>The hard part: a report is not a single event</h2>
+<p>The original integration treated upload as a single event: report final, document sent. Real radiology is messier. Reports are amended after a second read, addended when a comparison study arrives, occasionally withdrawn when attached to the wrong patient, and some patients cannot be matched to an identifier at the time of upload. Each of those cases had been handled by hand, if it was noticed at all.</p>
+<p>The fix was to model the report's lifecycle explicitly. Every report carries a status history and a link to every version sent anywhere. An amendment produces a replacement for the earlier upload rather than a second, conflicting document. A withdrawal triggers removal, then a clinical review. Identity failures stop the report at the exception queue with the 24-hour clock still visible, so clinic staff can resolve the identity while there is time, rather than discovering a breach afterwards.</p>
+<div class="callout"><p>Timeliness rules turn integration defects into compliance events. If a 24-hour clock applies, the exception queue is part of the clinical workflow, with named owners, not a log file the integration team reads on Monday.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Clinical governance</small><ol><li>Defined what counts as an upload exception</li><li class="hl">Owned identity and withdrawal decisions</li><li>Reviewed timeliness each week</li></ol></div>
+<div class="dgm-lane"><small>Integration team</small><ol><li>Built the lifecycle events from the RIS</li><li class="hl">Mapped reports into the canonical model</li><li>Generated CDA from the model</li></ol></div>
+<div class="dgm-lane"><small>RIS vendor</small><ol><li>Exposed amendment and withdrawal events</li><li>Agreed the FHIR roadmap</li><li>Joined conformance planning</li></ol></div>
+</div>
+<figcaption>Three lanes, with decisions about patients kept with clinicians.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>See</b><ul><li>Current uploads measured</li><li>Exceptions classified</li><li>Report lifecycle mapped</li></ul></div>
+<div><small>Phase 2</small><b>Comply</b><ul><li>Lifecycle events wired</li><li>Exception queue live</li><li>Timeliness dashboard</li></ul></div>
+<div><small>Phase 3</small><b>Model</b><ul><li>Canonical model aligned to AU Core</li><li>CDA generated from it</li><li>Referrer outputs moved over</li></ul></div>
+<div><small>Phase 4</small><b>Transition</b><ul><li>FHIR output tested</li><li>Plan tied to Agency stages</li><li>Vendor milestones tracked</li></ul></div>
+</div>
+<figcaption>Compliance first, then the model, then the transition. Each phase was useful even if the next one slipped.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Source of truth</td><td>Canonical model aligned to AU Core, CDA generated from it</td><td>More upfront mapping than patching the existing CDA feed</td></tr>
+<tr><td>Upload trigger</td><td>Report lifecycle events, not a nightly batch</td><td>Needed RIS vendor changes to emit amendments and withdrawals</td></tr>
+<tr><td>Exception handling</td><td>Clinical operations queue with the clock visible</td><td>New work for clinic staff, offset by fewer late surprises</td></tr>
+<tr><td>FHIR timing</td><td>Build FHIR output early, switch when the Agency's stages allow</td><td>Capability ready before it can be used; accepted given the delays reported</td></tr>
+<tr><td>Scope</td><td>Reports only; images stay in PACS</td><td>Matches the requirement; image sharing left to separate channels</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: start by measuring. Knowing how reports actually move, how often they are amended and how often identity matching fails turns design debates into decisions. The modelling choices follow the same logic as <a href="https://asksumanta.com/insights/openehr-vs-fhir/">openEHR vs FHIR</a>: decide what your canonical model is, then treat each standard as an output.</p>
+<p>Differently: bring the RIS vendor in on day one. The lifecycle events the design depended on had to come from the vendor, and that was the longest lead time in the programme. For wider data uses beyond My Health Record, the patterns in <a href="https://asksumanta.com/insights/fhir-bulk-data-export-pipelines/">FHIR bulk data export pipelines</a> apply once the canonical model exists.</p>
+<p>If you run a healthcare provider or health software company in <a href="https://asksumanta.com/fractional-cto-australia/">Australia</a> facing the same transition, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and interoperability architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/australia-imaging-network-my-health-record-fhir/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Before the removal notice bites: clearing Kubernetes deprecations at a Southeast Asian payments processor</title><link>https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/sea-payments-kubernetes-deprecation-readiness/</guid><pubDate>Sun, 13 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>fintech</category><description>How a Southeast Asian payments processor can move off kube-proxy IPVS and cgroup v1 before Kubernetes removes them, safely, on a platform handling 1M+ payments a day.</description><content:encoded><![CDATA[<p><em>A payments processor in the Philippines, serving merchants across Southeast Asia and handling more than a million transactions a day, ran its platform on self-managed Kubernetes clusters. Upgrades had slipped, and two of its foundations were on borrowed time: kube-proxy in IPVS mode and nodes still on cgroup v1. Both were deprecated, and Kubernetes had now put a date on the first. The task was to move off both without a single payment noticing.</em></p><h2>The situation</h2>
 <p>A payments processor based in the Philippines provided card acceptance and transfers for merchants across Southeast Asia, handling more than a million transactions a day. Its platform ran on several self-managed Kubernetes clusters built with kubeadm: production and disaster recovery in two locations, plus staging. The clusters had been built carefully years earlier and had run well, which was part of the problem. Upgrades had become infrequent, and settings chosen at build time had not been revisited.</p>
 <p>Two of those settings were now deprecated. kube-proxy ran in IPVS mode, chosen originally for performance at scale. And the node images still used cgroup v1, kept running with the kubelet's override.</p>
 <p><strong>Why now.</strong> On 16 November 2026 Kubernetes SIG Network announced that the IPVS backend for kube-proxy, deprecated since Kubernetes 1.35, is planned for removal in Kubernetes 1.40, and that all IPVS users should plan to migrate to the nftables or iptables backends<sup class="cite"><a href="#ref-1">1</a></sup>. A week later the v1.38 sneak peek repeated that, since 1.35, the kubelet fails to start on cgroup v1 nodes unless <code>failCgroupV1</code> is set to false, and called that option a short-term fix ahead of removing cgroup v1 support<sup class="cite"><a href="#ref-2">2</a></sup>. Both deadlines would land on a team that was already behind on upgrades.</p>
@@ -3932,82 +4012,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: treat the catalogue as a product, because it made the data useful to customers and partners, not just compliant. Differently: settle the trade secret approach with legal before building the stores, since it shaped the data model more than any technical choice. Related reading: <a href="https://asksumanta.com/insights/lakehouse-catalog-strategy-iceberg/">lakehouse catalogue strategy</a> and <a href="https://asksumanta.com/insights/eu-ai-act-digital-omnibus-roadmap/">the EU AI Act roadmap</a>.</p>
-<p>If you build connected products for the European market, my <a href="https://asksumanta.com/fractional-cto-europe/">work with European companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/eu-data-act-connected-products-platform/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>When the model is a material service provider: AI resilience for an Australian insurer under CPS 230</title><link>https://asksumanta.com/case-studies/ai-provider-resilience-cps-230-insurer/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/ai-provider-resilience-cps-230-insurer/</guid><pubDate>Thu, 29 Oct 2026 13:05:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>architecture</category><category>governance</category><description>How an Australian insurer can treat AI model providers as material service providers under CPS 230: critical operations, tolerances, fallbacks and tested exit plans.</description><content:encoded><![CDATA[<p><em>An Australian general insurer had put AI into claims intake, customer service and fraud review, mostly through one hosted model provider. Nobody had asked what happens when that provider is slow, out of capacity or gone. Under APRA&#x27;s CPS 230 that is a board-level question, and the goal was a credible answer.</em></p><h2>The situation</h2>
-<p>A general insurer in Australia had moved quickly with AI. Claims intake used a hosted model to read documents and photos, the contact centre used it to draft responses, and the fraud team used it to summarise case files. Almost all of it ran through one external model provider, wired directly into each application.</p>
-<p>CPS 230, APRA's prudential standard on operational risk management, has applied to banks, insurers and superannuation entities since 1 July 2025, with existing service provider contracts brought in at renewal or by 1 July 2026<sup class="cite"><a href="#ref-1">1</a></sup>. It expects entities to identify critical operations, set tolerance levels for disruption, and manage material service providers<sup class="cite"><a href="#ref-2">2</a></sup>. The board asked a fair question: if the model provider has an outage, runs out of capacity or changes terms, what happens to claims?</p>
-<p><strong>Why now.</strong> Capacity is not a theoretical risk. Reporting on Microsoft's latest results notes that demand for its cloud still exceeds supply<sup class="cite"><a href="#ref-4">4</a></sup>, and AI capacity is the tightest part of that market. See the <a href="https://asksumanta.com/insights/tech-news-2026-10-29-2/">tech news update for 29 October</a>.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>AI dependencies visible</strong> in the same register as other material service providers.</li>
-<li><strong>Tolerance levels</strong> for each AI-assisted critical operation: how long, how degraded, before customers are harmed.</li>
-<li><strong>A tested alternative</strong> for every critical use, not a slide.</li>
-<li><strong>Privacy obligations met</strong> on every path, including fallbacks.</li>
-<li><strong>No rebuild of the applications</strong>: changes behind a common interface.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Operations</small><div class="dgm-nodes"><span class="hl">Claims intake<em>critical</em></span><span>Contact centre drafts<em>important</em></span><span>Fraud summaries<em>supporting</em></span></div></div>
-<div class="dgm-tier"><small>Gateway</small><div class="dgm-nodes"><span class="hl">Model gateway<em>one interface for all apps</em></span><span>Criticality tags<em>per request</em></span><span>Budget and limits<em>per operation</em></span></div></div>
-<div class="dgm-tier"><small>Providers</small><div class="dgm-nodes"><span>Primary provider<em>hosted</em></span><span>Second provider<em>hosted, different vendor</em></span><span class="hl">Private model<em>in-house, smaller</em></span></div></div>
-<div class="dgm-tier"><small>Degraded modes</small><div class="dgm-nodes"><span>Rules and templates<em>no model needed</em></span><span>Human queue<em>with capacity limits</em></span></div></div>
-<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span class="hl">Telemetry<em>latency, errors, quality per path</em></span><span>Provider register<em>terms, exit, concentration</em></span><span>Scenario tests<em>scheduled</em></span></div></div>
-</div>
-<figcaption>One gateway turns provider choice into configuration, so resilience can be tested without touching the applications.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Request</b><span>An application calls the gateway with an operation and criticality tag</span></li>
-<li><b>Route</b><span>The gateway picks the primary provider within budget</span></li>
-<li class="hl"><b>Detect</b><span>Errors, latency or capacity limits breach thresholds</span></li>
-<li class="hl"><b>Fail over</b><span>Critical traffic moves to the second provider or private model</span></li>
-<li><b>Degrade</b><span>Lower-priority work queues or falls back to rules and people</span></li>
-<li><b>Record</b><span>Every switch is logged against the operation's tolerance level</span></li>
-</ol>
-<figcaption>Critical operations keep their capacity; everything else waits or degrades on purpose.</figcaption>
-</figure>
-
-<h2>The hard part: deciding what to drop when capacity is short</h2>
-<p>Not every AI use is equally important, and pretending otherwise means everything fails together. The team tagged each request with the criticality of the operation it served, so the gateway could protect claims intake and shed or delay lower-priority work. The same idea appears in the Kubernetes Gateway API inference extension, where scheduling considers whether a request is critical and whether there is capacity before choosing a model server, and can drop non-critical requests when there is not<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/ai-provider-resilience-cps-230-insurer/criticality-scheduling.webp" alt="Flowchart of an inference scheduling request: critical requests choose from pods with the right adapters or standard pods, non-critical requests go to pods with capacity or are dropped, then candidates are filtered by lowest queue and cache use" width="580" height="685" loading="lazy"></div><figcaption>Criticality-aware scheduling: critical requests always find a server; non-critical ones are dropped when capacity runs out. <span class="credit">Source: <a href="https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/" target="_blank" rel="noopener">Kubernetes blog, Gateway API Inference Extension authors</a> · CC BY 4.0</span></figcaption></figure>
-<div class="callout"><p>Resilience for AI is mostly a prioritisation decision. Decide in advance which work gets the last available capacity.</p></div>
-<p>Every fallback path also had to meet privacy obligations. The OAIC's guidance on commercially available AI products expects due diligence on each product and ongoing review, not a one-off check<sup class="cite"><a href="#ref-3">3</a></sup>, so the second provider and the private model went through the same assessment as the primary. Routing patterns are covered in <a href="https://asksumanta.com/insights/llm-model-routing/">LLM model routing</a> and <a href="https://asksumanta.com/insights/kubernetes-inference-gateway/">Kubernetes inference gateways</a>.</p>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Risk and compliance</small><ol><li>Critical operations register</li><li class="hl">Tolerance levels</li><li>Board reporting</li></ol></div>
-<div class="dgm-lane"><small>Engineering</small><ol><li>Model gateway</li><li class="hl">Second provider and private model</li><li>Telemetry and switches</li></ol></div>
-<div class="dgm-lane"><small>Operations</small><ol><li>Degraded-mode playbooks</li><li>Human queue capacity</li><li class="hl">Scenario exercises</li></ol></div>
-</div>
-<figcaption>Risk set the tolerances, engineering built the paths, operations proved they worked.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Map</b><ul><li>AI uses and providers</li><li>Link to critical operations</li><li>Tolerance levels</li></ul></div>
-<div><small>Phase 2</small><b>Abstract</b><ul><li>Model gateway</li><li>Move apps behind it</li><li>Telemetry per path</li></ul></div>
-<div><small>Phase 3</small><b>Diversify</b><ul><li>Second provider</li><li>Private model</li><li>Degraded modes</li></ul></div>
-<div><small>Phase 4</small><b>Prove</b><ul><li>Failover drills</li><li>Exit rehearsal</li><li>Board reporting</li></ul></div>
-</div>
-<figcaption>Map, abstract, diversify, then prove it with real traffic.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>A single model gateway</td><td>Provider SDKs in each application</td><td>Failover and exit become configuration, not rewrites</td></tr>
-<tr><td>Second provider from a different vendor</td><td>Second region with the same vendor</td><td>Reduces concentration on one company's terms and capacity</td></tr>
-<tr><td>Small private model as a floor</td><td>Hosted providers only</td><td>A guaranteed baseline for the most critical step</td></tr>
-<tr><td>Criticality tags on every request</td><td>Treat all AI traffic the same</td><td>Protects claims when capacity is short</td></tr>
-<tr><td>Rehearse exit with live traffic</td><td>A written exit plan</td><td>Only tested plans count</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: put a gateway in front of every model call before adding a second provider; it made everything else cheap. Differently: build the evaluation set for each critical operation first. The slowest part of adding a provider was proving its answers were good enough, not wiring it in. See <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a> and <a href="https://asksumanta.com/insights/ai-incident-postmortems/">AI incident postmortems</a>.</p>
-<p>If you run AI in a regulated Australian business, my <a href="https://asksumanta.com/fractional-cto-australia/">work with Australian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/ai-provider-resilience-cps-230-insurer/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you build connected products for the European market, my <a href="https://asksumanta.com/fractional-cto-europe/">work with European companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/eu-data-act-connected-products-platform/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

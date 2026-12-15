@@ -1,6 +1,86 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 14 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>SQL/PGQ: when graph queries over your existing tables beat a separate graph database</title><link>https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/</link><guid isPermaLink="true">https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/</guid><pubDate>Mon, 14 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>knowledge-graph</category><category>data</category><category>architecture</category><description>SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide.</description><content:encoded><![CDATA[<p><em>Many teams buy a graph database for one kind of question: who is connected to whom, through what, and how far. SQL:2023 added a standard way to ask those questions in SQL itself, over the tables you already have. That does not make graph databases or RDF stores obsolete, but it changes the default. The first question is no longer which graph database to buy; it is whether the graph needs to leave your warehouse at all.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Tue, 15 Dec 2026 16:00:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Share by default today, FHIR tomorrow: getting an Australian imaging network&#x27;s My Health Record integration right once</title><link>https://asksumanta.com/case-studies/australia-imaging-network-my-health-record-fhir/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-imaging-network-my-health-record-fhir/</guid><pubDate>Tue, 15 Dec 2026 16:00:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>data</category><description>How an Australian diagnostic imaging network can meet the 24-hour share by default rule now and prepare for the move from CDA to FHIR AU Core without building twice.</description><content:encoded><![CDATA[<p><em>A diagnostic imaging network had two My Health Record problems at once. Share by default already required finalised reports to reach the national record within 24 hours, and the Australian Digital Health Agency had set a staged path away from CDA documents towards FHIR built on AU Core. The tempting answer was two projects. The better one was a single canonical report model that served today&#x27;s upload and tomorrow&#x27;s standard.</em></p><h2>The situation</h2>
+<p>A diagnostic imaging network operated clinics across several Australian states, producing radiology reports for general practitioners, specialists and hospitals. Its radiology information system (RIS) and picture archiving system (PACS) were mature, and reports already reached referrers through an integration engine and a referrer portal. A subset had been uploaded to My Health Record for years through a CDA-based connection set up for an earlier, narrower purpose.</p>
+<p>Two changes made that set-up inadequate. Share by default requires diagnostic imaging reports to be uploaded within 24 hours of being provided to the requesting clinician, another treating provider or the patient, unless an exception applies or an extension of time has been granted; the requirement covers written reports, not the images<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. And the Agency has made AU Core and AU CDI the national baseline for FHIR connections to My Health Record, with a staged transition away from CDA-based connections that trade press reports run to 2029<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<p><strong>Why now.</strong> In mid-November, coverage of the Agency's annual report described sharply rising use of My Health Record alongside delays to its FHIR-based infrastructure, attributed to a shortage of specialist expertise and procurement delays, with development continuing through 2026-27<sup class="cite"><a href="#ref-4">4</a></sup>. For the network, that meant the end state was settled but the timetable could move, so the architecture had to work under both the old and the new standard for longer than planned.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>Every eligible report on time.</b> Finalised reports reach My Health Record within the 24-hour window, and anything that does not is visible, explained and owned.</li>
+<li><b>Corrections travel too.</b> An amended or withdrawn report must replace what is in the national record, not sit beside it.</li>
+<li><b>The right patient, always.</b> Uploads depend on matching the patient to their Individual Healthcare Identifier; a mismatch is a clinical safety issue, not a data quality ticket.</li>
+<li><b>Build once.</b> Work done now for CDA must carry forward to FHIR, so the network does not pay twice for the same report model.</li>
+<li><b>Clinicians stay in charge.</b> Radiologists and clinic managers, not the integration team, decide what an exception means for a patient.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Clinical systems</small><div class="dgm-nodes"><span>RIS<em>orders, reports, report status</em></span><span>PACS<em>images stay here</em></span></div></div>
+<div class="dgm-tier"><small>Events</small><div class="dgm-nodes"><span>Integration engine<em>report finalised, amended, withdrawn</em></span></div></div>
+<div class="dgm-tier"><small>Canonical model</small><div class="dgm-nodes"><span class="hl">Report and patient model<em>aligned to AU Core profiles</em></span><span>Identity service<em>Healthcare Identifiers lookup</em></span></div></div>
+<div class="dgm-tier"><small>Outputs</small><div class="dgm-nodes"><span>CDA upload<em>today's My Health Record path</em></span><span class="hl">FHIR output<em>ready for the AU Core transition</em></span><span>Referrer delivery<em>existing channels</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>Timeliness dashboard<em>24-hour clock per report</em></span><span>Exception queue<em>owned by clinical operations</em></span></div></div>
+</div>
+<figcaption>One canonical model feeds every output. The highlighted pieces are what make the FHIR transition a change of output rather than a new project.</figcaption>
+</figure>
+<p>The key choice was to stop treating the CDA document as the model. Instead, each report became a canonical record aligned to the AU Core profiles for patients, diagnostic reports and observations, and the CDA document was generated from it. AU Core sets minimum expectations for recording, searching and retrieving core health information, including diagnostic orders, reports and results, and builds on AU Base; AU CDI defines what clinical data should be captured and shared, with AU Core as its exchange standard<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/australia-imaging-network-my-health-record-fhir/au-core-relationships.webp" alt="Diagram showing AU Core derived from AU Base, which derives from the FHIR standard; AU Core implements AUCDI, feeds into and is compatible with IPA and IPS, and is compatible with US Core where possible" width="1280" height="849" loading="lazy"></div><figcaption>Where AU Core sits: it derives from AU Base and the FHIR standard, implements AUCDI, and aligns with international guides. Modelling against it now means the network's data already has the shape the national transition expects. <span class="credit">Source: <a href="https://github.com/hl7au/au-fhir-core" target="_blank" rel="noopener">HL7 Australia, AU Core IG</a> · CC0 1.0</span></figcaption></figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Finalise</b><span>Radiologist signs the report in the RIS; an event starts the clock</span></li>
+<li><b>Identify</b><span>Patient matched to their healthcare identifier, or routed to the exception queue</span></li>
+<li class="hl"><b>Model</b><span>Report mapped once into the canonical, AU Core aligned model</span></li>
+<li><b>Generate</b><span>CDA document produced from the model for the current connection</span></li>
+<li class="hl"><b>Upload</b><span>Sent to My Health Record, with the result recorded against the report</span></li>
+<li><b>Watch</b><span>Dashboard tracks the 24-hour window; amendments repeat the path</span></li>
+</ol>
+<figcaption>The report path. The two highlighted steps carry most of the value: one mapping, and a recorded outcome for every upload.</figcaption>
+</figure>
+
+<h2>The hard part: a report is not a single event</h2>
+<p>The original integration treated upload as a single event: report final, document sent. Real radiology is messier. Reports are amended after a second read, addended when a comparison study arrives, occasionally withdrawn when attached to the wrong patient, and some patients cannot be matched to an identifier at the time of upload. Each of those cases had been handled by hand, if it was noticed at all.</p>
+<p>The fix was to model the report's lifecycle explicitly. Every report carries a status history and a link to every version sent anywhere. An amendment produces a replacement for the earlier upload rather than a second, conflicting document. A withdrawal triggers removal, then a clinical review. Identity failures stop the report at the exception queue with the 24-hour clock still visible, so clinic staff can resolve the identity while there is time, rather than discovering a breach afterwards.</p>
+<div class="callout"><p>Timeliness rules turn integration defects into compliance events. If a 24-hour clock applies, the exception queue is part of the clinical workflow, with named owners, not a log file the integration team reads on Monday.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Clinical governance</small><ol><li>Defined what counts as an upload exception</li><li class="hl">Owned identity and withdrawal decisions</li><li>Reviewed timeliness each week</li></ol></div>
+<div class="dgm-lane"><small>Integration team</small><ol><li>Built the lifecycle events from the RIS</li><li class="hl">Mapped reports into the canonical model</li><li>Generated CDA from the model</li></ol></div>
+<div class="dgm-lane"><small>RIS vendor</small><ol><li>Exposed amendment and withdrawal events</li><li>Agreed the FHIR roadmap</li><li>Joined conformance planning</li></ol></div>
+</div>
+<figcaption>Three lanes, with decisions about patients kept with clinicians.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>See</b><ul><li>Current uploads measured</li><li>Exceptions classified</li><li>Report lifecycle mapped</li></ul></div>
+<div><small>Phase 2</small><b>Comply</b><ul><li>Lifecycle events wired</li><li>Exception queue live</li><li>Timeliness dashboard</li></ul></div>
+<div><small>Phase 3</small><b>Model</b><ul><li>Canonical model aligned to AU Core</li><li>CDA generated from it</li><li>Referrer outputs moved over</li></ul></div>
+<div><small>Phase 4</small><b>Transition</b><ul><li>FHIR output tested</li><li>Plan tied to Agency stages</li><li>Vendor milestones tracked</li></ul></div>
+</div>
+<figcaption>Compliance first, then the model, then the transition. Each phase was useful even if the next one slipped.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Source of truth</td><td>Canonical model aligned to AU Core, CDA generated from it</td><td>More upfront mapping than patching the existing CDA feed</td></tr>
+<tr><td>Upload trigger</td><td>Report lifecycle events, not a nightly batch</td><td>Needed RIS vendor changes to emit amendments and withdrawals</td></tr>
+<tr><td>Exception handling</td><td>Clinical operations queue with the clock visible</td><td>New work for clinic staff, offset by fewer late surprises</td></tr>
+<tr><td>FHIR timing</td><td>Build FHIR output early, switch when the Agency's stages allow</td><td>Capability ready before it can be used; accepted given the delays reported</td></tr>
+<tr><td>Scope</td><td>Reports only; images stay in PACS</td><td>Matches the requirement; image sharing left to separate channels</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: start by measuring. Knowing how reports actually move, how often they are amended and how often identity matching fails turns design debates into decisions. The modelling choices follow the same logic as <a href="https://asksumanta.com/insights/openehr-vs-fhir/">openEHR vs FHIR</a>: decide what your canonical model is, then treat each standard as an output.</p>
+<p>Differently: bring the RIS vendor in on day one. The lifecycle events the design depended on had to come from the vendor, and that was the longest lead time in the programme. For wider data uses beyond My Health Record, the patterns in <a href="https://asksumanta.com/insights/fhir-bulk-data-export-pipelines/">FHIR bulk data export pipelines</a> apply once the canonical model exists.</p>
+<p>If you run a healthcare provider or health software company in <a href="https://asksumanta.com/fractional-cto-australia/">Australia</a> facing the same transition, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and interoperability architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/australia-imaging-network-my-health-record-fhir/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>SQL/PGQ: when graph queries over your existing tables beat a separate graph database</title><link>https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/</link><guid isPermaLink="true">https://asksumanta.com/insights/sql-pgq-graph-queries-without-a-graph-database/</guid><pubDate>Mon, 14 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>knowledge-graph</category><category>data</category><category>architecture</category><description>SQL:2023 added property graph queries to SQL. When SQL/PGQ over your tables beats a dedicated graph database or an RDF store, the trade-offs, and how to decide.</description><content:encoded><![CDATA[<p><em>Many teams buy a graph database for one kind of question: who is connected to whom, through what, and how far. SQL:2023 added a standard way to ask those questions in SQL itself, over the tables you already have. That does not make graph databases or RDF stores obsolete, but it changes the default. The first question is no longer which graph database to buy; it is whether the graph needs to leave your warehouse at all.</em></p><section class="block">
 <h2>The short answer</h2>
 <p>If your entities and relationships already live in tables, and your graph questions are analytical (find rings, paths, neighbourhoods, communities for investigation or reporting), start with SQL/PGQ over those tables. Move to a dedicated graph database when traversal becomes the main workload at low latency, and to an RDF store when meaning has to be shared, validated and reasoned over across systems or organisations. Most teams jump straight to the third option, or the second, and pay for a second copy of their data they did not need.</p>
 </section>
@@ -3193,66 +3273,4 @@
 <li>Check that you could move your main AI workloads to a second provider without a rewrite.</li>
 </ul>
 <p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If any of these lands on your desk this week, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-20/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>The agent-framework hack: why installing a package was enough to lose your cloud secrets</title><link>https://asksumanta.com/insights/agent-framework-pypi-pth-compromise/</link><guid isPermaLink="true">https://asksumanta.com/insights/agent-framework-pypi-pth-compromise/</guid><pubDate>Thu, 19 Nov 2026 21:15:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>cloud</category><description>Poisoned agent-framework releases stole cloud and CI secrets at Python start-up. A CTO&#x27;s take on .pth hooks, why agent tooling is a prime target and what to change in CI.</description><content:encoded><![CDATA[<p><em>Two releases of Microsoft&#x27;s agent-framework package on PyPI carried a credential stealer that ran every time Python started, whether or not anyone imported the package. The mechanism is an old, documented Python feature. The target was the place where agent tooling now lives: developer laptops and CI runners full of cloud credentials. Here is what happened, why it worked, and what to change.</em></p><section class="block">
-<h2>What happened</h2>
-<p>On 17 November, versions 1.26.1 and 1.26.2 of agent-framework, Microsoft's Python package for building AI agents, were published to PyPI with a credential stealer targeting Azure, Azure DevOps and GitHub Actions secrets<sup class="cite"><a href="#ref-1">1</a></sup>. Both have been removed, and Microsoft has said it is investigating<sup class="cite"><a href="#ref-2">2</a></sup>. Wiz identifies 1.26.0 as the latest safe version<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p>Two details matter more than the headline. The releases appeared under the legitimate publisher rather than a lookalike name, and JFrog reports the attacker repacked the clean release rather than compromising Microsoft's build, which points to stolen publishing credentials<sup class="cite"><a href="#ref-4">4</a></sup>. And the two malicious versions went out within about half an hour of each other, the second moving the payload to a new file<sup class="cite"><a href="#ref-5">5</a></sup>. Anyone whose tooling upgraded automatically in that window got it.</p>
-</section>
-
-<section class="block">
-<h2>Why installing was enough</h2>
-<p>The payload was delivered through a .pth file. Python's site module processes these path configuration files at start-up, and executes any line that begins with <code>import</code><sup class="cite"><a href="#ref-6">6</a></sup>. It is a documented feature meant for setting up paths. It also means any installed package can run code every time Python starts, in every script, test run and notebook in that environment, without ever being imported<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Publish</b><span>Attacker uploads a repacked release under the real publisher</span></li>
-<li><b>Resolve</b><span>An unpinned or loosely pinned install picks up the new version</span></li>
-<li class="hl"><b>Drop</b><span>Installation writes a .pth file into site-packages</span></li>
-<li class="hl"><b>Run</b><span>Any Python process on that machine executes it at start-up</span></li>
-<li><b>Harvest</b><span>Cloud, CI and token secrets are read from the environment and files</span></li>
-<li><b>Exfiltrate</b><span>Secrets leave before anyone has imported the package</span></li>
-</ol>
-<figcaption>The dangerous step is not using the package. It is having it installed in an environment that holds secrets.</figcaption>
-</figure>
-<p>That changes the usual reasoning about risk. Teams often assume a dependency is only dangerous on the code paths that call it. Start-up hooks, install scripts and build plugins break that assumption: the risk is in the environment, not the call graph.</p>
-</section>
-
-<section class="block">
-<h2>Why agent tooling is the target</h2>
-<p>Agent frameworks are installed where the valuable credentials are. Developers run them on laptops signed in to cloud consoles; CI pipelines run their tests with deployment credentials loaded; agents themselves are often given broad tokens so they can call tools. A package that sits in those environments is worth more to an attacker than almost any library in production, where secrets are usually narrower and better managed.</p>
-<p>They are also young, fast-moving and upgraded eagerly. Teams building with agents want the newest release, so loose version ranges and automatic updates are common. That is exactly the window this attack used.</p>
-</section>
-
-<section class="block">
-<h2>What to change in CI and developer environments</h2>
-<p>The CNCF's software supply chain paper treats build infrastructure as needing the same security as the production it builds for, and recommends single-use build workers so a compromise cannot persist or spread across builds<sup class="cite"><a href="#ref-7">7</a></sup>. Most of the fixes here follow from taking that seriously.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/agent-framework-pypi-pth-compromise/software-factory.webp" alt="Illustration of a secure software factory: source repository, pipeline orchestrator and build workers pulling and linking dependencies, then application build, testing, artefact publishing with SBOM and metadata, signing infrastructure, artefact storage and deployment" width="1200" height="724" loading="lazy"></div><figcaption>The software factory: dependencies enter at build workers, which is where a poisoned package meets your secrets. <span class="credit">Source: <a href="https://github.com/cncf/tag-security/blob/main/community/working-groups/supply-chain-security/supply-chain-security-paper/sscsp.md" target="_blank" rel="noopener">CNCF TAG Security, Software Supply Chain Best Practices</a> · CC BY 4.0</span></figcaption></figure>
-<table class="tbl">
-<thead><tr><th>Control</th><th>What it stops</th><th>Cost</th></tr></thead>
-<tbody>
-<tr><td>Lockfiles with hashes for every install</td><td>Silently picking up a new release</td><td>Low; needs a routine for updates</td></tr>
-<tr><td>A cooling-off period before new releases are allowed</td><td>Installing a release in its first hours, when most poisoned versions are caught</td><td>Low; small delay on fixes</td></tr>
-<tr><td>Separate install and secret-holding steps in CI</td><td>Start-up hooks reading deployment credentials during tests</td><td>Medium; pipeline changes</td></tr>
-<tr><td>Short-lived, narrowly scoped CI credentials</td><td>Stolen secrets being useful for long or broadly</td><td>Medium; identity federation work</td></tr>
-<tr><td>Single-use build workers</td><td>A compromise persisting across builds</td><td>Medium; often already available</td></tr>
-<tr><td>Internal package mirror with policy</td><td>Unreviewed packages reaching any environment</td><td>Higher; worth it at scale</td></tr>
-</tbody>
-</table>
-<div class="callout"><p>The most effective single change is keeping deployment credentials out of any step that installs or runs third-party code. Tests do not need the keys to production.</p></div>
-<p>For developers, the equivalent is not running agent experiments in the same environment, or with the same signed-in cloud session, as production administration. A disposable container or virtual environment with no standing credentials costs little and limits what a poisoned package can find.</p>
-</section>
-
-<section class="block">
-<h2>If you installed an affected version</h2>
-<ul>
-<li>Find it: search lockfiles, CI logs and package caches for agent-framework 1.26.1 or 1.26.2.</li>
-<li>Assume every credential reachable from those machines and runners is exposed, not just Azure and GitHub; reports describe the stealer reading environment variables and local configuration more broadly<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
-<li>Rotate first, then investigate: review cloud audit logs and CI histories for use of those credentials since 17 November.</li>
-<li>Rebuild affected environments rather than cleaning them, and pin to a verified version.</li>
-</ul>
-</section>
-
-<section class="block">
-<h2>The CTO's take</h2>
-<p>This is the same lesson as the <a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">recent vendor access incidents</a>, one layer down: trust granted for convenience becomes access for attackers. Package registries are run by the publishers you depend on, and their credentials can be stolen like anyone's. The defence is to assume a dependency will eventually be poisoned and design so that, when it happens, it finds nothing worth taking. Related reading: <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">AI model supply chain security</a>, the <a href="https://asksumanta.com/case-studies/india-broker-java-runtime-sbom-cscrf/">runtime inventory case study</a> and the <a href="https://asksumanta.com/insights/tech-news-2026-11-19/">tech news for 19 November</a>.</p>
-<p>If you want a review of how your CI and agent tooling handle secrets, or a <a href="https://asksumanta.com/technical-due-diligence/">technical due diligence</a> view of a team's supply chain, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/agent-framework-pypi-pth-compromise/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-20/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

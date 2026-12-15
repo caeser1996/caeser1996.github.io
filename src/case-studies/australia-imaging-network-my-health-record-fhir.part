@@ -1,0 +1,83 @@
+<!--{"title": "Case study: My Health Record share by default and FHIR readiness", "description": "How an Australian diagnostic imaging network can meet the 24-hour share by default rule now and prepare for the move from CDA to FHIR AU Core without building twice.", "short": "My Health Record FHIR, Australian imaging", "h1": "Share by default today, FHIR tomorrow: getting an Australian imaging network's My Health Record integration right once", "kicker": "Case study · Healthcare data and interoperability", "lede": "A diagnostic imaging network had two My Health Record problems at once. Share by default already required finalised reports to reach the national record within 24 hours, and the Australian Digital Health Agency had set a staged path away from CDA documents towards FHIR built on AU Core. The tempting answer was two projects. The better one was a single canonical report model that served today's upload and tomorrow's standard.", "date": "2026-12-15", "datetime": "2026-12-15T16:00:00+04:00", "readtime": "9 min read", "sector": "Diagnostic imaging · Australia", "role": "Fractional CTO and interoperability architect", "engagement": "Integration review, target architecture and delivery oversight", "scope": "Share by default upload path and monitoring, report lifecycle and amendments, patient identity matching, canonical report model aligned to AU Core, CDA generation from the canonical model, FHIR transition plan, vendor and clinical governance", "stack": ["RIS and PACS", "Event-driven integration engine", "Report model aligned to AU Core", "CDA generation for current uploads", "Healthcare Identifiers lookup", "Timeliness dashboard and queue"], "outcomes": ["Finalised reports flowing to My Health Record through one monitored path, with every exception visible and owned", "Amended and withdrawn reports handled as first-class events rather than manual fixes", "A canonical report model that already speaks AU Core, so the FHIR transition becomes a change of output, not a rebuild", "A transition plan aligned to the Agency's published stages, reviewed with the RIS vendor", "Clinical and operational owners for upload exceptions, not just the integration team"], "tags": ["healthcare", "fhir", "data"], "keywords": ["My Health Record share by default", "diagnostic imaging My Health Record upload", "24-hour upload requirement", "AU Core FHIR", "AU CDI", "CDA to FHIR transition Australia", "Australian Digital Health Agency FHIR", "radiology report interoperability", "Healthcare Identifiers IHI matching", "fractional CTO Australia healthcare"], "faq": [["What does share by default require of imaging providers?", "The Australian Digital Health Agency says pathology and diagnostic imaging reports must be uploaded to My Health Record by default, within 24 hours of being provided to the requesting clinician, another treating provider or the patient, unless an exception applies or an extension has been granted. The requirement applies to written reports, not the images themselves."], ["What is changing with FHIR and My Health Record?", "The Agency has set AU Core and AU CDI as the national baseline for FHIR connections to My Health Record, with a staged transition away from CDA-based connections that, according to trade press reports, runs to 2029. Its annual report coverage in November noted delays in building the FHIR-based infrastructure."], ["Why build a canonical report model instead of just upgrading the interface?", "Because the same report needs to serve the current CDA upload, the future FHIR connection, and internal uses such as referrer portals. A model aligned to AU Core lets each output be generated from one source of truth, so amendments and identity fixes happen once."]], "related": ["/insights/openehr-vs-fhir/", "/insights/fhir-bulk-data-export-pipelines/", "/fractional-cto-australia/"], "citations": [{"title": "Pathology and diagnostic imaging providers uploading to My Health Record", "url": "https://www.digitalhealth.gov.au/initiatives-and-programs/my-health-record/pathology-and-diagnostic-imaging-providers-uploading-to-my-health-record", "publisher": "Australian Digital Health Agency"}, {"title": "Mythbusting: Sharing to My Health Record by default", "url": "https://www.ranzcr.com/mythbusting-sharing-to-my-health-record-by-default/", "publisher": "RANZCR"}, {"title": "New interoperability standards for My Health Record", "url": "https://www.pulseit.news/australian-digital-health/new-interoperability-standards-for-my-health-record/", "publisher": "Pulse+IT"}, {"title": "My Health Record use surges as FHIR rollout faces delays", "url": "https://www.healthcareitnews.com/news/anz/my-health-record-use-surges-fhir-rollout-faces-delays", "publisher": "Healthcare IT News"}, {"title": "AU Core FHIR Implementation Guide (source repository)", "url": "https://github.com/hl7au/au-fhir-core", "publisher": "HL7 Australia on GitHub"}]}-->
+
+<h2>The situation</h2>
+<p>A diagnostic imaging network operated clinics across several Australian states, producing radiology reports for general practitioners, specialists and hospitals. Its radiology information system (RIS) and picture archiving system (PACS) were mature, and reports already reached referrers through an integration engine and a referrer portal. A subset had been uploaded to My Health Record for years through a CDA-based connection set up for an earlier, narrower purpose.</p>
+<p>Two changes made that set-up inadequate. Share by default requires diagnostic imaging reports to be uploaded within 24 hours of being provided to the requesting clinician, another treating provider or the patient, unless an exception applies or an extension of time has been granted; the requirement covers written reports, not the images<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. And the Agency has made AU Core and AU CDI the national baseline for FHIR connections to My Health Record, with a staged transition away from CDA-based connections that trade press reports run to 2029<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+<p><strong>Why now.</strong> In mid-November, coverage of the Agency's annual report described sharply rising use of My Health Record alongside delays to its FHIR-based infrastructure, attributed to a shortage of specialist expertise and procurement delays, with development continuing through 2026-27<sup class="cite"><a href="#ref-4">4</a></sup>. For the network, that meant the end state was settled but the timetable could move, so the architecture had to work under both the old and the new standard for longer than planned.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>Every eligible report on time.</b> Finalised reports reach My Health Record within the 24-hour window, and anything that does not is visible, explained and owned.</li>
+<li><b>Corrections travel too.</b> An amended or withdrawn report must replace what is in the national record, not sit beside it.</li>
+<li><b>The right patient, always.</b> Uploads depend on matching the patient to their Individual Healthcare Identifier; a mismatch is a clinical safety issue, not a data quality ticket.</li>
+<li><b>Build once.</b> Work done now for CDA must carry forward to FHIR, so the network does not pay twice for the same report model.</li>
+<li><b>Clinicians stay in charge.</b> Radiologists and clinic managers, not the integration team, decide what an exception means for a patient.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Clinical systems</small><div class="dgm-nodes"><span>RIS<em>orders, reports, report status</em></span><span>PACS<em>images stay here</em></span></div></div>
+<div class="dgm-tier"><small>Events</small><div class="dgm-nodes"><span>Integration engine<em>report finalised, amended, withdrawn</em></span></div></div>
+<div class="dgm-tier"><small>Canonical model</small><div class="dgm-nodes"><span class="hl">Report and patient model<em>aligned to AU Core profiles</em></span><span>Identity service<em>Healthcare Identifiers lookup</em></span></div></div>
+<div class="dgm-tier"><small>Outputs</small><div class="dgm-nodes"><span>CDA upload<em>today's My Health Record path</em></span><span class="hl">FHIR output<em>ready for the AU Core transition</em></span><span>Referrer delivery<em>existing channels</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>Timeliness dashboard<em>24-hour clock per report</em></span><span>Exception queue<em>owned by clinical operations</em></span></div></div>
+</div>
+<figcaption>One canonical model feeds every output. The highlighted pieces are what make the FHIR transition a change of output rather than a new project.</figcaption>
+</figure>
+<p>The key choice was to stop treating the CDA document as the model. Instead, each report became a canonical record aligned to the AU Core profiles for patients, diagnostic reports and observations, and the CDA document was generated from it. AU Core sets minimum expectations for recording, searching and retrieving core health information, including diagnostic orders, reports and results, and builds on AU Base; AU CDI defines what clinical data should be captured and shared, with AU Core as its exchange standard<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/australia-imaging-network-my-health-record-fhir/au-core-relationships.webp" alt="Diagram showing AU Core derived from AU Base, which derives from the FHIR standard; AU Core implements AUCDI, feeds into and is compatible with IPA and IPS, and is compatible with US Core where possible" width="1280" height="849" loading="lazy"></div><figcaption>Where AU Core sits: it derives from AU Base and the FHIR standard, implements AUCDI, and aligns with international guides. Modelling against it now means the network's data already has the shape the national transition expects. <span class="credit">Source: <a href="https://github.com/hl7au/au-fhir-core" target="_blank" rel="noopener">HL7 Australia, AU Core IG</a> · CC0 1.0</span></figcaption></figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Finalise</b><span>Radiologist signs the report in the RIS; an event starts the clock</span></li>
+<li><b>Identify</b><span>Patient matched to their healthcare identifier, or routed to the exception queue</span></li>
+<li class="hl"><b>Model</b><span>Report mapped once into the canonical, AU Core aligned model</span></li>
+<li><b>Generate</b><span>CDA document produced from the model for the current connection</span></li>
+<li class="hl"><b>Upload</b><span>Sent to My Health Record, with the result recorded against the report</span></li>
+<li><b>Watch</b><span>Dashboard tracks the 24-hour window; amendments repeat the path</span></li>
+</ol>
+<figcaption>The report path. The two highlighted steps carry most of the value: one mapping, and a recorded outcome for every upload.</figcaption>
+</figure>
+
+<h2>The hard part: a report is not a single event</h2>
+<p>The original integration treated upload as a single event: report final, document sent. Real radiology is messier. Reports are amended after a second read, addended when a comparison study arrives, occasionally withdrawn when attached to the wrong patient, and some patients cannot be matched to an identifier at the time of upload. Each of those cases had been handled by hand, if it was noticed at all.</p>
+<p>The fix was to model the report's lifecycle explicitly. Every report carries a status history and a link to every version sent anywhere. An amendment produces a replacement for the earlier upload rather than a second, conflicting document. A withdrawal triggers removal, then a clinical review. Identity failures stop the report at the exception queue with the 24-hour clock still visible, so clinic staff can resolve the identity while there is time, rather than discovering a breach afterwards.</p>
+<div class="callout"><p>Timeliness rules turn integration defects into compliance events. If a 24-hour clock applies, the exception queue is part of the clinical workflow, with named owners, not a log file the integration team reads on Monday.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Clinical governance</small><ol><li>Defined what counts as an upload exception</li><li class="hl">Owned identity and withdrawal decisions</li><li>Reviewed timeliness each week</li></ol></div>
+<div class="dgm-lane"><small>Integration team</small><ol><li>Built the lifecycle events from the RIS</li><li class="hl">Mapped reports into the canonical model</li><li>Generated CDA from the model</li></ol></div>
+<div class="dgm-lane"><small>RIS vendor</small><ol><li>Exposed amendment and withdrawal events</li><li>Agreed the FHIR roadmap</li><li>Joined conformance planning</li></ol></div>
+</div>
+<figcaption>Three lanes, with decisions about patients kept with clinicians.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>See</b><ul><li>Current uploads measured</li><li>Exceptions classified</li><li>Report lifecycle mapped</li></ul></div>
+<div><small>Phase 2</small><b>Comply</b><ul><li>Lifecycle events wired</li><li>Exception queue live</li><li>Timeliness dashboard</li></ul></div>
+<div><small>Phase 3</small><b>Model</b><ul><li>Canonical model aligned to AU Core</li><li>CDA generated from it</li><li>Referrer outputs moved over</li></ul></div>
+<div><small>Phase 4</small><b>Transition</b><ul><li>FHIR output tested</li><li>Plan tied to Agency stages</li><li>Vendor milestones tracked</li></ul></div>
+</div>
+<figcaption>Compliance first, then the model, then the transition. Each phase was useful even if the next one slipped.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Source of truth</td><td>Canonical model aligned to AU Core, CDA generated from it</td><td>More upfront mapping than patching the existing CDA feed</td></tr>
+<tr><td>Upload trigger</td><td>Report lifecycle events, not a nightly batch</td><td>Needed RIS vendor changes to emit amendments and withdrawals</td></tr>
+<tr><td>Exception handling</td><td>Clinical operations queue with the clock visible</td><td>New work for clinic staff, offset by fewer late surprises</td></tr>
+<tr><td>FHIR timing</td><td>Build FHIR output early, switch when the Agency's stages allow</td><td>Capability ready before it can be used; accepted given the delays reported</td></tr>
+<tr><td>Scope</td><td>Reports only; images stay in PACS</td><td>Matches the requirement; image sharing left to separate channels</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: start by measuring. Knowing how reports actually move, how often they are amended and how often identity matching fails turns design debates into decisions. The modelling choices follow the same logic as <a href="/insights/openehr-vs-fhir/">openEHR vs FHIR</a>: decide what your canonical model is, then treat each standard as an output.</p>
+<p>Differently: bring the RIS vendor in on day one. The lifecycle events the design depended on had to come from the vendor, and that was the longest lead time in the programme. For wider data uses beyond My Health Record, the patterns in <a href="/insights/fhir-bulk-data-export-pipelines/">FHIR bulk data export pipelines</a> apply once the canonical model exists.</p>
+<p>If you run a healthcare provider or health software company in <a href="/fractional-cto-australia/">Australia</a> facing the same transition, <a href="/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and interoperability architect based in India, the United States and the UAE, working globally.</p>
