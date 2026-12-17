@@ -1,0 +1,84 @@
+<!--{"title": "Case study: making LLM model retirement routine at an insurer", "description": "How a Japanese non-life insurer can make LLM model retirements routine: central model mapping, usage telemetry, Japanese evaluation sets and staged switches.", "short": "LLM model retirement, Japanese insurer", "h1": "When the model you built on retires: making LLM model changes routine at a Japanese non-life insurer", "kicker": "Case study · AI architecture and LLM products", "lede": "A non-life insurer had put large language models into claims intake, customer contact and internal search. Each team had picked a model, written its name into code, and moved on. Then providers started retiring models on published schedules, and a model change became a scramble across services nobody had mapped. The work was not to pick a better model. It was to make changing models boring.", "date": "2026-12-17", "datetime": "2026-12-17T16:00:00+04:00", "readtime": "9 min read", "sector": "Non-life insurance · Japan", "role": "Fractional CTO and AI architect", "engagement": "Model lifecycle review, platform design and migration oversight", "scope": "Inventory of model usage, central model mapping, GenAI telemetry, Japanese-language evaluation sets, staged model switches, lifecycle calendar and ownership, governance with risk and compliance", "stack": ["Model gateway with central mapping", "OpenTelemetry GenAI telemetry", "Evaluation sets per use case", "Feature flags for staged switches", "Lifecycle calendar and owners", "Provider usage exports"], "outcomes": ["Every model call traceable to a service, owner and use case", "Model names removed from application code in favour of reviewed configuration", "Replacements accepted on evaluation evidence in Japanese, not on benchmarks", "Model changes rolled out gradually with a way back while the old model lives", "Retirement dates on a calendar with owners, reviewed alongside other end-of-life dependencies"], "tags": ["ai", "llm", "architecture"], "keywords": ["LLM model retirement", "model deprecation migration", "GPT-5 o3 shutdown", "Claude model deprecations", "model gateway central mapping", "gen_ai.request.model telemetry", "LLM evaluation Japanese", "insurance AI architecture Japan", "model lifecycle management", "fractional CTO AI architect"], "faq": [["Why do LLM model retirements cause outages?", "Because requests to a retired model fail. Anthropic, for example, returns a 404 not_found_error from the Messages API once a model is retired, and OpenAI states that requests to shut-down model IDs fail. If a model name is hard-coded across services, every one of those services breaks on the same day."], ["How much notice do providers give?", "It varies by provider and platform. Anthropic commits to at least 60 days' notice before retiring a publicly released model, while OpenAI announced its 11 December 2026 shutdown of GPT-5 and o3 six months earlier. Partner platforms such as Amazon Bedrock can set their own schedules, so dates for the same model can differ."], ["What is the single most useful change?", "Move model names out of code into one reviewed mapping, and record the model on every call in telemetry. With those two in place you can find every caller of a model in minutes and change it with one configuration change, tested first."]], "related": ["/insights/llm-model-retirement-design-for-deprecation/", "/insights/llm-observability-opentelemetry-genai/", "/ai-architect/"], "citations": [{"title": "Deprecations", "url": "https://developers.openai.com/api/docs/deprecations", "publisher": "OpenAI API documentation"}, {"title": "OpenAI shuts off GPT-5 and o3 in its API on Dec. 11: what replaces them", "url": "https://mlq.ai/news/openai-shuts-off-gpt-5-and-o3-in-its-api-on-dec-11-what-replaces-them/", "publisher": "MLQ.ai"}, {"title": "Model deprecations", "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations", "publisher": "Claude Docs"}, {"title": "Inside the LLM Call: GenAI Observability with OpenTelemetry", "url": "https://opentelemetry.io/blog/2026/genai-observability/", "publisher": "OpenTelemetry"}]}-->
+
+<h2>The situation</h2>
+<p>A non-life insurer in Japan had adopted large language models quickly and sensibly. A claims intake assistant summarised first notifications of loss for handlers, a customer contact tool drafted replies for agents to review, and an internal search assistant answered staff questions from policy documents. Each was built by a different team, on a different provider or platform, and each team had written the model name directly into its code.</p>
+<p>That worked until models began to retire. Nobody could say quickly which services called which model, through which account or platform, or how a replacement would behave on Japanese claims notes and customer messages. Every retirement notice became a cross-team investigation, and every replacement was argued from impressions rather than evidence.</p>
+<p><strong>Why now.</strong> On 11 December 2026 OpenAI shut down six models in its API, including gpt-5 and o3, six months after announcing it, recommending gpt-6.2-sol as the replacement; for the pro variants the recommendation also changes how the model is called<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. Anthropic publishes a lifecycle of active, legacy, deprecated and retired models, gives at least 60 days' notice before retiring a publicly released model, and returns a <code>404 not_found_error</code> once one is retired<sup class="cite"><a href="#ref-3">3</a></sup>. Retirement is now routine across providers, so it had to become routine inside the insurer too.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>Find every caller in minutes.</b> For any model, list every service, account and platform using it, with an owner.</li>
+<li><b>Change in one place.</b> Switching a model should be a reviewed configuration change, not a code change in several repositories.</li>
+<li><b>Accept on evidence.</b> A replacement goes live only after it passes the use case's own evaluation set, in Japanese, on the insurer's real kinds of input.</li>
+<li><b>Always a way back.</b> Roll out gradually while the old model still works, and be able to return to it quickly.</li>
+<li><b>No surprises.</b> Retirement dates sit on a calendar with owners, months ahead, like any other end-of-life dependency.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Use cases</small><div class="dgm-nodes"><span>Claims intake<em>summaries for handlers</em></span><span>Customer contact<em>draft replies, agent reviews</em></span><span>Internal search<em>answers from policy documents</em></span></div></div>
+<div class="dgm-tier"><small>Model gateway</small><div class="dgm-nodes"><span class="hl">Central mapping<em>use case to pinned model version</em></span><span>Feature flags<em>staged switches and rollback</em></span></div></div>
+<div class="dgm-tier"><small>Providers</small><div class="dgm-nodes"><span>Direct APIs<em>provider-operated</em></span><span>Cloud platforms<em>own retirement schedules</em></span></div></div>
+<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span class="hl">GenAI telemetry<em>model on every call</em></span><span>Evaluation sets<em>per use case, in Japanese</em></span></div></div>
+<div class="dgm-tier"><small>Governance</small><div class="dgm-nodes"><span>Lifecycle calendar<em>dates and owners</em></span><span>Change approval<em>risk and compliance sign-off</em></span></div></div>
+</div>
+<figcaption>Applications ask for a use case, not a model. The highlighted pieces make a model change findable, testable and reversible.</figcaption>
+</figure>
+<p>Two details mattered more than they first appeared. First, the mapping pins dated model versions rather than short aliases, because an alias that points to a snapshot retires with it. Second, the same model can carry different dates on different platforms: Anthropic states that its dates apply to the platforms it operates, while partner-operated platforms such as Amazon Bedrock set their own schedules<sup class="cite"><a href="#ref-3">3</a></sup>. The calendar therefore tracks a model per platform, not a model in the abstract.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Notice</b><span>A provider announces a deprecation, replacement and date</span></li>
+<li class="hl"><b>Find</b><span>Telemetry and usage exports list every caller, by service and platform</span></li>
+<li class="hl"><b>Evaluate</b><span>The replacement runs against each use case's evaluation set</span></li>
+<li><b>Adapt</b><span>Prompts and request parameters changed where behaviour differs</span></li>
+<li><b>Switch</b><span>Mapping changed behind a flag, rolled out gradually per use case</span></li>
+<li><b>Confirm</b><span>Telemetry shows no calls to the old model before its retirement date</span></li>
+</ol>
+<figcaption>A retirement handled as routine work. The highlighted steps are where time used to be lost.</figcaption>
+</figure>
+<p>Finding callers relied on two independent sources. The gateway recorded the model on every call using the OpenTelemetry GenAI conventions, where <code>gen_ai.request.model</code> identifies the model requested<sup class="cite"><a href="#ref-4">4</a></sup>. And the provider's own usage export, broken down by API key and model, caught anything that bypassed the gateway<sup class="cite"><a href="#ref-3">3</a></sup>. When the two disagreed, that was a finding in itself.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/japan-insurer-llm-model-retirement-programme/genai-trace-model-per-span.webp" alt="Trace view in a telemetry dashboard showing an agent invocation with child spans for tool executions and chat calls, each chat span naming the model used" width="1280" height="858" loading="lazy"></div><figcaption>With GenAI conventions, each model call appears as a span that names the model. Querying those spans by model is how every caller of a retiring model is found. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry blog, James Newton-King</a> · CC BY 4.0</span></figcaption></figure>
+
+<h2>The hard part: evaluation that people trust</h2>
+<p>Telemetry and a gateway are engineering. Evaluation is judgement, and it is where model changes used to stall. Claims handlers and contact centre leads did not trust a vendor benchmark, and they were right not to: a model can score well in general and still mishandle Japanese claims notes, honorific register in customer replies, or the insurer's own product terms.</p>
+<p>So each use case got its own evaluation set, built with the people who used it: representative inputs with personal data removed, expected properties of a good answer, and a few known hard cases. Handlers reviewed samples side by side, old model against new, without knowing which was which. A replacement was accepted when it matched or beat the current model on the set and the reviewers agreed. The same sets were then reused for every later change, which is what made the second and third migrations fast.</p>
+<div class="callout"><p>The cost of a model change is not the code. It is confidence that answers are still right. Build the evaluation set once, with the people who own the outcome, and every later change gets cheaper.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Business owners</small><ol><li>Defined what a good answer looks like</li><li class="hl">Reviewed old and new outputs blind</li><li>Approved each switch for their use case</li></ol></div>
+<div class="dgm-lane"><small>AI platform team</small><ol><li>Built the gateway and central mapping</li><li class="hl">Instrumented every call with GenAI telemetry</li><li>Ran staged switches behind flags</li></ol></div>
+<div class="dgm-lane"><small>Risk and compliance</small><ol><li>Agreed the change approval path</li><li>Reviewed evaluation evidence</li><li>Kept the lifecycle calendar under review</li></ol></div>
+</div>
+<figcaption>Three lanes. Business owners, not the platform team, decide whether a replacement is good enough.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Map</b><ul><li>Every model call found</li><li>Owners named</li><li>Dates per platform listed</li></ul></div>
+<div><small>Phase 2</small><b>Centralise</b><ul><li>Gateway in front of providers</li><li>Model names out of code</li><li>Telemetry on every call</li></ul></div>
+<div><small>Phase 3</small><b>Evaluate</b><ul><li>Sets built per use case</li><li>Blind reviews with owners</li><li>Acceptance criteria agreed</li></ul></div>
+<div><small>Phase 4</small><b>Routine</b><ul><li>Lifecycle calendar live</li><li>Staged switches as standard</li><li>Quarterly model review</li></ul></div>
+</div>
+<figcaption>Map first, then centralise, then make evaluation repeatable. Each phase was useful on its own.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Where model choice lives</td><td>Central mapping in a gateway</td><td>One more component to run and secure</td></tr>
+<tr><td>Version policy</td><td>Pinned dated versions, not aliases</td><td>More deliberate upgrades; no silent improvements</td></tr>
+<tr><td>Finding callers</td><td>Gateway telemetry plus provider usage exports</td><td>Two sources to reconcile; gaps become visible</td></tr>
+<tr><td>Acceptance</td><td>Per use case evaluation with blind review</td><td>Business time each change; far fewer reversals</td></tr>
+<tr><td>Provider strategy</td><td>Keep more than one provider usable through the gateway</td><td>Prompts maintained for more than one model family</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: put the business owner in charge of acceptance. A model change is a change to how claims are summarised and customers are answered, so the people accountable for those outcomes should sign it off. The general pattern is set out in <a href="/insights/llm-model-retirement-design-for-deprecation/">designing for LLM model retirement</a>, and the telemetry side in <a href="/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a>.</p>
+<p>Differently: start the evaluation sets before the first retirement notice, not because of it. Building them under a deadline worked, but it compressed the most important conversation, about what good looks like, into the least time.</p>
+<p>If you run AI products in production and want model changes to stop being incidents, see how I work as an <a href="/ai-architect/">AI architect</a> across <a href="/regions/">regions</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and AI architect based in India, the United States and the UAE, working globally.</p>
