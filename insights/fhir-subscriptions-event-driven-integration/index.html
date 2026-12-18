@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) with Consent Mode v2 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'], wait_for_update: 500});
+  try { var c = localStorage.getItem('consent'); if (c === 'granted' || c === 'denied') gtag('consent', 'update', {analytics_storage: c}); } catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8TKBV1S98Q"></script>
+<script>
+  gtag('js', new Date());
+
+  gtag('config', 'G-8TKBV1S98Q', {content_group: (function(p){return p==='/'?'Home':p.indexOf('/insights/')===0?'Insights':p.indexOf('/case-studies/')===0?'Case studies':'Services';})(location.pathname)});
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FHIR Subscriptions: event-driven integration that does not lose data</title>
+<meta name="description" content="Topic-based FHIR Subscriptions replace polling, but notifications get lost. How I design subscribers: payload choice, gap detection, reconciliation and security." />
+<meta name="keywords" content="FHIR Subscriptions, topic-based subscriptions, SubscriptionTopic, Subscriptions R5 Backport, FHIR rest-hook, FHIR notifications, event-driven healthcare integration, FHIR R4 subscriptions, healthcare interoperability architecture, FHIR websocket" />
+<meta name="author" content="Sumanta Mukhopadhyay" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/" />
+<meta name="theme-color" content="#fafafa" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: insights and case studies" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: daily tech news" href="/insights/news.xml" />
+<meta property="og:site_name" content="Sumanta Mukhopadhyay" />
+<meta property="og:title" content="FHIR Subscriptions: event-driven integration that does not lose data" />
+<meta property="og:description" content="Topic-based FHIR Subscriptions replace polling, but notifications get lost. How I design subscribers: payload choice, gap detection, reconciliation and security." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/" />
+<meta property="og:image" content="https://asksumanta.com/assets/og/fhir-subscriptions-event-driven-integration.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="FHIR Subscriptions: event-driven integration that does not lose data" />
+<meta name="twitter:description" content="Topic-based FHIR Subscriptions replace polling, but notifications get lost. How I design subscribers: payload choice, gap detection, reconciliation and security." />
+<meta name="twitter:image" content="https://asksumanta.com/assets/og/fhir-subscriptions-event-driven-integration.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "headline": "FHIR Subscriptions: designing event-driven healthcare integration that does not lose data", "description": "Topic-based FHIR Subscriptions replace polling, but notifications get lost. How I design subscribers: payload choice, gap detection, reconciliation and security.", "datePublished": "2026-12-18T21:14:00+04:00", "dateModified": "2026-12-18T21:14:00+04:00", "articleSection": "Healthcare · Integration architecture", "genre": "Playbook", "citation": [{"@type": "CreativeWork", "name": "Subscriptions R5 Backport implementation guide (STU 1.1)", "url": "https://hl7.org/fhir/uv/subscriptions-backport/"}, {"@type": "CreativeWork", "name": "Subscriptions R5 Backport: topic-based subscription components", "url": "https://hl7.org/fhir/uv/subscriptions-backport/components.html"}, {"@type": "CreativeWork", "name": "Subscriptions R5 Backport: channels", "url": "https://hl7.org/fhir/uv/subscriptions-backport/channels.html"}, {"@type": "CreativeWork", "name": "Subscriptions R5 Backport: payload types", "url": "https://hl7.org/fhir/uv/subscriptions-backport/payloads.html"}, {"@type": "CreativeWork", "name": "Subscriptions R5 Backport: handling errors", "url": "https://hl7.org/fhir/uv/subscriptions-backport/errors.html"}, {"@type": "CreativeWork", "name": "Subscriptions R5 Backport: safety and security", "url": "https://hl7.org/fhir/uv/subscriptions-backport/safety_security.html"}, {"@type": "CreativeWork", "name": "Da Vinci Prior Authorization Support: PAS Subscription profile", "url": "https://hl7.org/fhir/us/davinci-pas/StructureDefinition-profile-subscription.html"}], "author": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "publisher": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "mainEntityOfPage": "https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/", "image": "https://asksumanta.com/assets/og/fhir-subscriptions-event-driven-integration.png", "keywords": "FHIR Subscriptions, topic-based subscriptions, SubscriptionTopic, Subscriptions R5 Backport, FHIR rest-hook, FHIR notifications, event-driven healthcare integration, FHIR R4 subscriptions, healthcare interoperability architecture, FHIR websocket", "wordCount": 1492}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://asksumanta.com/"}, {"@type": "ListItem", "position": 2, "name": "Insights", "item": "https://asksumanta.com/insights/"}, {"@type": "ListItem", "position": 3, "name": "FHIR Subscriptions: designing event-driven healthcare integration that does not lose data", "item": "https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What are topic-based FHIR Subscriptions?", "acceptedAnswer": {"@type": "Answer", "text": "A redesign of the FHIR Subscriptions framework for R5. A SubscriptionTopic defines which events trigger notifications and which filters clients may use; a Subscription asks for notifications on a topic over a channel; notifications arrive as a Bundle that starts with subscription status information."}}, {"@type": "Question", "name": "Can I use topic-based Subscriptions on FHIR R4?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The HL7 Subscriptions R5 Backport implementation guide defines a subset of R5 Subscriptions for R4 and R4B. In R4, topic definitions are out of scope, so servers rely on predefined topics with fixed canonical URLs, often set by another implementation guide."}}, {"@type": "Question", "name": "Which payload type should I choose?", "acceptedAnswer": {"@type": "Answer", "text": "The backport guide describes empty, id-only and full-resource payloads and notes that id-only gives a good balance between security and performance for many real-world scenarios. Choose the least detail your use case needs, and check what the server will accept."}}, {"@type": "Question", "name": "How does a subscriber know it missed a notification?", "acceptedAnswer": {"@type": "Answer", "text": "Each notification carries an events-since-subscription-start count, so a gap in the sequence shows a missed event. Heartbeats show a broken channel when they stop arriving. The client then checks the $status operation, recovers by querying, and asks for the subscription to be reactivated."}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/site.css?v=cc95c21754" />
+<script>
+  document.documentElement.classList.add('js');
+  var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  try{if(!sessionStorage.getItem('booted')&&!/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('boot');sessionStorage.setItem('booted','1');}}catch(e){}
+</script>
+</head>
+<body class="sub is-post">
+<div class="progress" id="progress"></div>
+<nav class="topnav">
+  <div class="nav-in">
+    <a href="/" class="brand">Sumanta<span>.</span></a>
+    <div class="nav-links" id="navLinks">
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-services">Services<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-services"><div class="nd-grid"><a class="nd-i" href="/fractional-cto/"><b>Fractional CTO</b><span>Part-time technology leadership for startups and scale-ups</span></a><a class="nd-i" href="/ai-architect/"><b>AI &amp; LLM architecture</b><span>RAG, agents and private LLMs that make it to production</span></a><a class="nd-i" href="/ontology-knowledge-graph/"><b>Ontology &amp; knowledge graphs</b><span>Shared meaning for your data, analytics and AI</span></a><a class="nd-i" href="/healthcare-data-architecture/"><b>Healthcare data architecture</b><span>FHIR, OMOP and HIPAA-aligned data platforms</span></a><a class="nd-i" href="/technical-due-diligence/"><b>Technical due diligence</b><span>Independent technology assessment for investors</span></a><a class="nd-i" href="/regions/"><b>Fractional CTO worldwide</b><span>US, UK, Europe, Middle East, India, Singapore and Australia</span></a></div><div class="nd-side"><small>Not sure where to start?</small><p>Answer four questions and get a first diagnosis of your challenge.</p><a class="lnk" href="/#assess">Analyse your challenge →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-work">Work<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-work"><div class="nd-grid"><a class="nd-i" href="/case-studies/"><b>All case studies</b><span>87 anonymised engagements with architecture and flow diagrams</span></a><a class="nd-i" href="/case-studies/#use-cases"><b>Use cases</b><span>Problems I&#x27;m brought in to solve, by sector</span></a><a class="nd-i" href="/case-studies/#snapshots"><b>Engagement snapshots</b><span>Six common problems, the approach and the stack</span></a><a class="nd-i" href="/case-studies/japan-insurer-llm-model-retirement-programme/"><b>LLM model retirement, Japanese insurer</b><span>Non-life insurance · Japan</span></a><a class="nd-i" href="/case-studies/australia-imaging-network-my-health-record-fhir/"><b>My Health Record FHIR, Australian imaging</b><span>Diagnostic imaging · Australia</span></a><a class="nd-i" href="/case-studies/sea-payments-kubernetes-deprecation-readiness/"><b>Kubernetes deprecations, SEA payments</b><span>Payments · Philippines and Southeast Asia</span></a></div><div class="nd-side"><small>Confidential by default</small><p>Every case study is an anonymised composite, cited to public sources.</p><a class="lnk" href="/case-studies/">Browse all →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-insights">Insights<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-insights"><div class="nd-grid"><a class="nd-i" href="/insights/"><b>All insights</b><span>200 articles on AI, data, cloud and leadership</span></a><a class="nd-i" href="/insights/#topic-news"><b>Daily tech news</b><span>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</span></a><a class="nd-i" href="/subscribe/"><b>Subscribe via RSS</b><span>Get every new post in Feedly, Inoreader or any reader</span></a><a class="nd-i" href="/insights/fhir-subscriptions-event-driven-integration/"><b>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</b></a><a class="nd-i" href="/insights/tech-news-2026-12-18/"><b>Tech news, 18 December 2026: Cisco and Fortinet firewalls exploited, Exchange Online ends SMTP basic auth, PJM warns on power, states sue AI labs and Google settles over Gemini for kids</b></a><a class="nd-i" href="/insights/unity-ontology-governed-context-for-agents/"><b>Databricks opens Unity Ontology: the semantic layer returns as governed context for AI agents</b></a><a class="nd-i" href="/insights/key-person-risk-engineering-bus-factor/"><b>Key-person risk in engineering teams: how to find your bus factor, and how to raise it without slowing down</b></a><a class="nd-i" href="/insights/tech-news-2026-12-16/"><b>Tech news, 16 December 2026: vCenter SSO bypass exploited, chip rules hit Oracle&#x27;s backlog, Cloudflare Everywhere, OpenAI Skydive and Anthropic&#x27;s Plugins API</b></a></div><div class="nd-side"><small>New every week</small><p>Explainers, playbooks and analysis of new standards and regulation.</p><a class="lnk" href="/insights/">Read the latest →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-about">About<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-about"><div class="nd-grid"><a class="nd-i" href="/about/"><b>About</b><span>Background, credentials and open-source work</span></a><a class="nd-i" href="/expertise/"><b>Expertise</b><span>Practice areas, reference architecture and industries</span></a><a class="nd-i" href="/how-i-work/"><b>How I work</b><span>Playbook, principles and engagement models</span></a><a class="nd-i" href="/how-i-work/#faq"><b>FAQ</b><span>Common questions about working together</span></a><a class="nd-i" href="/#contact"><b>Contact</b><span>Book a call or send a message</span></a></div><div class="nd-side"><small>Take a break</small><p>Defend production from incoming incidents in Orbital Ops, a free sci-fi browser game.</p><a class="lnk" href="/play/">Play now →</a></div></div></div>
+      <a class="nd-l" href="/play/">Play <em>new</em></a>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="kbtn" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+      <button type="button" class="snd" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+      <button class="theme" id="themeBtn" aria-label="Toggle colour theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+      <a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener" class="btn sm mag">Book a call</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="sub-hero">
+    <canvas class="sub-graph" aria-hidden="true"></canvas>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/insights/">Insights</a> <span>/</span> <em>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</em></div>
+    <div class="kicker">Healthcare · Integration architecture</div>
+    <h1>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</h1>
+    <p class="sub-lede">Topic-based Subscriptions are the standard way to stop polling a FHIR server. The specification is clear that delivery can fail and that recovery is the subscriber&#x27;s job. Treat each notification as a hint to go and check, not as the record itself, and the rest of the design falls into place.</p>
+    <div class="ameta"><span class="fmt">Playbook</span><span>Sumanta Mukhopadhyay</span><time datetime="2026-12-18T21:14:00+04:00">18 Dec 2026 · 21:14 GST</time><span>8 min read</span><span>7 sources</span></div><div class="atags"><span class="tagp">#healthcare</span><span class="tagp">#fhir</span><span class="tagp">#architecture</span><span class="tagp">#data</span></div>
+    <div class="cta-row">
+      <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+      <a class="btn ghost mag" href="/#assess">Analyse your challenge</a>
+    </div>
+  </header>
+
+  <figure class="cover rise"><svg class="cover-svg" viewBox="0 0 1200 420" role="img" aria-label="Playbook cover art"><line x1="100" y1="0" x2="100" y2="420" class="cv-grid"/><line x1="200" y1="0" x2="200" y2="420" class="cv-grid"/><line x1="300" y1="0" x2="300" y2="420" class="cv-grid"/><line x1="400" y1="0" x2="400" y2="420" class="cv-grid"/><line x1="500" y1="0" x2="500" y2="420" class="cv-grid"/><line x1="600" y1="0" x2="600" y2="420" class="cv-grid"/><line x1="700" y1="0" x2="700" y2="420" class="cv-grid"/><line x1="800" y1="0" x2="800" y2="420" class="cv-grid"/><line x1="900" y1="0" x2="900" y2="420" class="cv-grid"/><line x1="1000" y1="0" x2="1000" y2="420" class="cv-grid"/><line x1="1100" y1="0" x2="1100" y2="420" class="cv-grid"/><line x1="0" y1="84" x2="1200" y2="84" class="cv-grid"/><line x1="0" y1="168" x2="1200" y2="168" class="cv-grid"/><line x1="0" y1="252" x2="1200" y2="252" class="cv-grid"/><line x1="0" y1="336" x2="1200" y2="336" class="cv-grid"/><circle cx="560" cy="61" r="8" class="cv-dot hl"/><rect x="590" y="50" width="519" height="22" class="cv-bar hl"/><circle cx="560" cy="109" r="8" class="cv-dot"/><rect x="590" y="98" width="303" height="22" class="cv-bar"/><circle cx="560" cy="157" r="8" class="cv-dot"/><rect x="590" y="146" width="472" height="22" class="cv-bar"/><circle cx="560" cy="205" r="8" class="cv-dot hl"/><rect x="590" y="194" width="442" height="22" class="cv-bar hl"/><circle cx="560" cy="253" r="8" class="cv-dot"/><rect x="590" y="242" width="311" height="22" class="cv-bar"/><circle cx="560" cy="301" r="8" class="cv-dot"/><rect x="590" y="290" width="258" height="22" class="cv-bar"/><circle cx="560" cy="349" r="8" class="cv-dot hl"/><rect x="590" y="338" width="211" height="22" class="cv-bar hl"/><text x="60" y="90" class="cv-k">PLAYBOOK · HEALTHCARE · INTEGRATION ARCHITECTURE</text><text x="60" y="350" class="cv-n">18 Dec 2026 · 21:14 GST</text></svg></figure>
+  <div class="post-wrap">
+    <article class="prose article">
+      <p>Most healthcare integrations still find out about change by asking. A scheduler wakes up, searches for encounters updated since the last run, and pulls whatever comes back. It works until the number of sources or the freshness requirement grows, and then the polling load and the lag both become someone's problem. FHIR's answer is Subscriptions: the server tells you when something you care about has changed.</p>
+<p>The original R4 Subscription resource asked the server to re-run a client-supplied query on every change. HL7's FHIR Infrastructure Work Group listed the problems with that model: hard to run at scale, no way for servers to advertise which queries they supported, no explanation of why something changed, no batching, and clients had to re-query after every notification. The fix was a topic-based redesign for R5, plus a backport guide that brings a subset of it to R4 and R4B<sup class="cite"><a href="#ref-1">1</a></sup>. This playbook is about designing the subscriber side well, because that is where the specification puts the hard work.</p>
+
+<section class="block">
+<h2 id="three-parts-topic-subscription-notification">Three parts: topic, subscription, notification</h2>
+<p>The model has three parts<sup class="cite"><a href="#ref-2">2</a></sup>. A <b>SubscriptionTopic</b> defines what triggers a notification, which filters clients may apply, and what a notification may contain. It is always referenced by canonical URL. A <b>Subscription</b> is a client's request to be notified about one topic, with filters, a channel, an endpoint and a payload level. A <b>notification</b> is a Bundle whose first entry carries status information about the subscription, followed by zero or more entries for the resources involved.</p>
+<p>The guide's own example shows the shape: a topic that fires when an Encounter is created or updated to <code>status=in-progress</code>, filterable only by the patient, and optionally including the Patient resource with the notification<sup class="cite"><a href="#ref-2">2</a></sup>. The server decides what events exist. The client only chooses among them.</p>
+<p>One R4 detail matters for planning. Full topic definitions are out of scope in R4, so R4 servers cannot accept custom topics from clients. They rely on predefined topics with fixed canonical URLs, often defined by another implementation guide, and may only advertise them in their CapabilityStatement or leave discovery out of band<sup class="cite"><a href="#ref-2">2</a></sup>. In practice that means the topic catalogue is a commercial and governance conversation with each source system, not something your team can invent. US prior authorisation is one example of an implementation guide building on this: Da Vinci PAS defines its own Subscription profile<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2 id="choose-the-payload-deliberately">Choose the payload deliberately</h2>
+<p>There are three payload levels<sup class="cite"><a href="#ref-4">4</a></sup>, and the choice decides your security posture and your query load at the same time.</p>
+<table class="tbl">
+<thead><tr><th>Payload</th><th>What arrives</th><th>Extra calls by subscriber</th><th>Trade-off</th></tr></thead>
+<tbody>
+<tr><td><code>empty</code></td><td>Status only, no resource references</td><td>Search, then fetch</td><td>Lowest disclosure; highest load on the server</td></tr>
+<tr><td><code>id-only</code></td><td>Status plus references to the focus resources</td><td>Fetch only</td><td>The balance the guide recommends for many real-world cases</td></tr>
+<tr><td><code>full-resource</code></td><td>Status plus the resources themselves</td><td>None</td><td>Least client work; clinical data travels on the channel</td></tr>
+</tbody>
+</table>
+<figure class="fig"><div class="im"><img src="/assets/img/fhir-subscriptions-event-driven-integration/payload-types.webp" alt="Sequence diagram comparing empty, id-only and full-resource notifications: empty needs a search and a fetch, id-only needs a fetch, full-resource needs no further requests" width="836" height="601" loading="lazy"></div><figcaption>The extra round trips each payload type causes after a notification. <span class="credit">Source: <a href="https://github.com/HL7/fhir-subscription-backport-ig" target="_blank" rel="noopener">HL7 Subscriptions R5 Backport IG, payload comparison diagram (rendered from the IG's PlantUML source, v1.1.0)</a> · CC0 1.0</span></figcaption></figure>
+<p>The guide says servers often prefer less detail to limit leakage, clients prefer more to save work, and that <code>id-only</code> is a good balance for many real-world scenarios<sup class="cite"><a href="#ref-4">4</a></sup>. My default is the same, for a reason beyond security: with <code>id-only</code> you always read the current version of the resource from the server, under your own authorisation, so a late or reordered notification cannot leave you holding stale data. A server may also reject a payload level it will not honour, or accept the subscription with modifications, so read back what you were granted.</p>
+</section>
+
+<section class="block">
+<h2 id="pick-a-channel-that-fits-the-client">Pick a channel that fits the client</h2>
+<p>The guide treats <b>rest-hook</b> as the default for most implementers<sup class="cite"><a href="#ref-3">3</a></sup>. When you create one, the server sets it to <code>requested</code>, sends a <code>handshake</code> to your endpoint, and only moves it to <code>active</code> if that succeeds; a failed handshake moves it to <code>error</code>. <b>Websocket</b> is the only predefined channel that needs no client endpoint, which suits browser and mobile clients; the client obtains a binding token through the <code>$get-ws-binding-token</code> operation and must renew it before it expires. <b>Email</b> suits notifying people rather than applications, such as public health contacts, and <b>FHIR messaging</b> suits sites with intermittent connectivity.</p>
+<p>The guide also notes that guaranteed delivery through message queues is a case for a custom channel<sup class="cite"><a href="#ref-3">3</a></sup>. Read that as a design signal: none of the standard channels promise exactly-once delivery, so your architecture must not depend on it.</p>
+</section>
+
+<section class="block">
+<h2 id="assume-you-will-miss-events">Assume you will miss events</h2>
+<p>This is the section most implementations skip. When delivery fails, a server is required to keep counting events, update the subscription's status and keep answering <code>$status</code> requests. Detecting the problem and recovering from it are the subscriber's responsibility, including asking for the subscription to be reactivated. The guide explains why: if the server silently reset a failed subscription, the subscriber might never know it had missed notifications<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<p>Two signals make detection possible. Each notification carries <code>eventsSinceSubscriptionStart</code>, so receiving event 23 after event 21 shows that 22 is missing. And a subscription can carry a <code>heartbeatPeriod</code>; if that period passes with nothing received, the client asks the server for <code>$status</code><sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/fhir-subscriptions-event-driven-integration/missing-event.webp" alt="Sequence diagram in which a subscriber receives event 21 then event 23, determines that event 22 is missing, and starts a recovery process of FHIR API calls" width="624" height="990" loading="lazy"></div><figcaption>Gap detection with the event counter: 21 then 23 means 22 was lost. <span class="credit">Source: <a href="https://github.com/HL7/fhir-subscription-backport-ig" target="_blank" rel="noopener">HL7 Subscriptions R5 Backport IG, missing-event diagram (rendered from the IG's PlantUML source, v1.1.0, cropped)</a> · CC0 1.0</span></figcaption></figure>
+<p>Recovery usually means querying for the current state, for example all relevant resources for a patient, and only then reactivating the subscription. Servers may support an <code>$events</code> operation to replay past events, but they can limit how far back it goes<sup class="cite"><a href="#ref-5">5</a></sup>. Build the query-based reconciliation first and treat <code>$events</code> as a shortcut when it is available.</p>
+<div class="callout"><p>The design rule I use: the notification is a trigger, and a scheduled reconciliation query is the safety net. If you would be unsafe without every notification arriving, the design is wrong, whatever channel you choose.</p></div>
+</section>
+
+<section class="block">
+<h2 id="the-subscriber-pipeline-i-build">The subscriber pipeline I build</h2>
+<ol class="dgm-flow g3">
+<li><b>Receive and acknowledge</b><span>Accept the Bundle, persist it raw, return success fast; never do clinical processing inside the HTTP request.</span></li>
+<li><b>Check the sequence</b><span>Compare the event counter with the last one stored for that subscription; a gap opens a recovery task.</span></li>
+<li><b>Fetch current state</b><span>For id-only, read each focus resource from the server under the subscriber's own authorisation.</span></li>
+<li><b>Apply idempotently</b><span>Upsert by resource id and version, so duplicates and replays change nothing.</span></li>
+<li><b>Watch heartbeats</b><span>A missed heartbeat window triggers a $status call and alerts the integration owner.</span></li>
+<li><b>Reconcile on a schedule</b><span>A periodic _lastUpdated query closes anything the notifications missed, then reactivates if needed.</span></li>
+</ol>
+<p>Steps four and six are what turn a fragile push integration into a dependable one. They also make the system easier to test, because you can replay stored notifications and reconciliation results without a live server.</p>
+</section>
+
+<section class="block">
+<h2 id="security-is-part-of-the-design-not-a-review-item">Security is part of the design, not a review item</h2>
+<p>The guide's security section is short and worth reading in full<sup class="cite"><a href="#ref-6">6</a></sup>. Servers should check authorisation when a subscription is created, taking its topic and filters into account, and should make sure that authorisation still holds when each notification is sent. A Subscription is not secure storage for secrets such as OAuth access tokens. Servers can keep an allow-list of acceptable endpoints. Subscribers receiving <code>full-resource</code> payloads should be able to verify where a message came from before it is used for health decisions.</p>
+<p>Two points are easy to miss. A topic based on deletions may fire when a resource is moved to a higher security level rather than deleted, which can itself reveal information. And a subscriber can be turned into an attack tool: a flood of fake <code>empty</code> notifications makes it run many expensive queries against the server<sup class="cite"><a href="#ref-6">6</a></sup>. Rate-limit and authenticate your notification endpoint as if it were a public API, because it is one.</p>
+</section>
+
+<section class="block">
+<h2 id="questions-to-ask-each-source-system">Questions to ask each source system</h2>
+<ul>
+<li>Which FHIR version, and which version of the backport guide, does the server implement?</li>
+<li>Which topics are available, who defines them, and how are new ones requested?</li>
+<li>Which channels and payload levels will the server accept for your client type?</li>
+<li>Does it send heartbeats, and does it support <code>$events</code>? How far back?</li>
+<li>How does it authorise subscriptions, and does it recheck authorisation when sending notifications?</li>
+<li>What are the endpoint requirements: allow-listing, TLS, custom headers?</li>
+</ul>
+<p>Write the answers down per source. Like Bulk Data export, the operational detail varies more between servers than the specification suggests, and a <a href="/insights/fhir-bulk-data-export-pipelines/">bulk export</a> is often the right way to seed the initial state before Subscriptions keep it current.</p>
+</section>
+
+<section class="block">
+<h2 id="how-i-can-help">How I can help</h2>
+<p>I design healthcare integration and data platforms, from EHR connectivity and event-driven pipelines through to research-ready data and clinical AI. I am based in India, the United States and the UAE, working globally. See <a href="/healthcare-data-architecture/">healthcare data architecture</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
+      <section class="refs" id="references"><div class="kicker">References</div><ol><li id="ref-1"><span class="rn">1</span><div><a href="https://hl7.org/fhir/uv/subscriptions-backport/" target="_blank" rel="noopener">Subscriptions R5 Backport implementation guide (STU 1.1)</a><small>HL7 International</small></div></li><li id="ref-2"><span class="rn">2</span><div><a href="https://hl7.org/fhir/uv/subscriptions-backport/components.html" target="_blank" rel="noopener">Subscriptions R5 Backport: topic-based subscription components</a><small>HL7 International</small></div></li><li id="ref-3"><span class="rn">3</span><div><a href="https://hl7.org/fhir/uv/subscriptions-backport/channels.html" target="_blank" rel="noopener">Subscriptions R5 Backport: channels</a><small>HL7 International</small></div></li><li id="ref-4"><span class="rn">4</span><div><a href="https://hl7.org/fhir/uv/subscriptions-backport/payloads.html" target="_blank" rel="noopener">Subscriptions R5 Backport: payload types</a><small>HL7 International</small></div></li><li id="ref-5"><span class="rn">5</span><div><a href="https://hl7.org/fhir/uv/subscriptions-backport/errors.html" target="_blank" rel="noopener">Subscriptions R5 Backport: handling errors</a><small>HL7 International</small></div></li><li id="ref-6"><span class="rn">6</span><div><a href="https://hl7.org/fhir/uv/subscriptions-backport/safety_security.html" target="_blank" rel="noopener">Subscriptions R5 Backport: safety and security</a><small>HL7 International</small></div></li><li id="ref-7"><span class="rn">7</span><div><a href="https://hl7.org/fhir/us/davinci-pas/StructureDefinition-profile-subscription.html" target="_blank" rel="noopener">Da Vinci Prior Authorization Support: PAS Subscription profile</a><small>HL7 International</small></div></li></ol></section>
+      <div class="share"><span>Share</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Ffhir-subscriptions-event-driven-integration%2F" target="_blank" rel="noopener">LinkedIn</a><a href="https://x.com/intent/post?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Ffhir-subscriptions-event-driven-integration%2F&amp;text=FHIR%20Subscriptions%3A%20designing%20event-driven%20healthcare%20integration%20that%20does%20not%20lose%20data" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=FHIR%20Subscriptions%3A%20designing%20event-driven%20healthcare%20integration%20that%20does%20not%20lose%20data%20https%3A%2F%2Fasksumanta.com%2Finsights%2Ffhir-subscriptions-event-driven-integration%2F" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="copy-link" data-url="https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/">Copy link</button></div>
+      <aside class="author-box" aria-label="About the author">
+        <div class="ab-av" aria-hidden="true">SM</div>
+        <div><small>About the author</small><b>Sumanta Mukhopadhyay</b>
+        <p>Fractional CTO, principal engineer and AI architect based in India, the United States and the UAE. Works across ontology and knowledge graphs, production AI, healthcare data platforms and cloud infrastructure.</p>
+        <div class="ab-l"><a href="/about/">More about me</a><a href="/how-i-work/">How I work</a><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a call</a></div></div>
+      </aside>
+      <div class="pnav"><a class="pn prev" href="/insights/tech-news-2026-12-18/"><small>← Previous</small><b>Tech news, 18 December 2026: Cisco and Fortinet firewalls exploited, Exchange Online ends SMTP basic auth, PJM warns on power, states sue AI labs and Google settles over Gemini for kids</b></a></div>
+    </article>
+    <aside class="toc" aria-label="On this page"><div class="kicker">On this page</div><ol><li><a href="#three-parts-topic-subscription-notification">Three parts: topic, subscription, notification</a></li><li><a href="#choose-the-payload-deliberately">Choose the payload deliberately</a></li><li><a href="#pick-a-channel-that-fits-the-client">Pick a channel that fits the client</a></li><li><a href="#assume-you-will-miss-events">Assume you will miss events</a></li><li><a href="#the-subscriber-pipeline-i-build">The subscriber pipeline I build</a></li><li><a href="#security-is-part-of-the-design-not-a-review-item">Security is part of the design, not a review item</a></li><li><a href="#questions-to-ask-each-source-system">Questions to ask each source system</a></li><li><a href="#how-i-can-help">How I can help</a></li></ol>
+      <a class="toc-cta" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a></aside>
+  </div>
+
+  <section class="sub-sec" id="faq">
+      <div class="kicker">FAQ</div>
+      <h2>Common questions</h2>
+      <div class="faq"><details class="rise"><summary>What are topic-based FHIR Subscriptions?</summary><p>A redesign of the FHIR Subscriptions framework for R5. A SubscriptionTopic defines which events trigger notifications and which filters clients may use; a Subscription asks for notifications on a topic over a channel; notifications arrive as a Bundle that starts with subscription status information.</p></details><details class="rise"><summary>Can I use topic-based Subscriptions on FHIR R4?</summary><p>Yes. The HL7 Subscriptions R5 Backport implementation guide defines a subset of R5 Subscriptions for R4 and R4B. In R4, topic definitions are out of scope, so servers rely on predefined topics with fixed canonical URLs, often set by another implementation guide.</p></details><details class="rise"><summary>Which payload type should I choose?</summary><p>The backport guide describes empty, id-only and full-resource payloads and notes that id-only gives a good balance between security and performance for many real-world scenarios. Choose the least detail your use case needs, and check what the server will accept.</p></details><details class="rise"><summary>How does a subscriber know it missed a notification?</summary><p>Each notification carries an events-since-subscription-start count, so a gap in the sequence shows a missed event. Heartbeats show a broken channel when they stop arriving. The client then checks the $status operation, recovers by querying, and asks for the subscription to be reactivated.</p></details></div>
+    </section>
+  <section class="sub-sec">
+      <div class="kicker">Keep reading</div>
+      <h2>Related</h2>
+      <div class="rgrid"><a class="rcard rise" href="/healthcare-data-architecture/"><small>Service</small><b>Healthcare data architecture</b><span>I help healthcare and life-sciences organisations turn fragmented clinical data into governed platforms for care, research and AI, using the standards the industry already agrees on.</span><i>→</i></a><a class="rcard rise" href="/fractional-cto/"><small>Service</small><b>Fractional CTO</b><span>I work as a part-time CTO for founders, CEOs and boards who need experienced technical judgement now, and a team that can carry it on after I step back.</span><i>→</i></a><a class="rcard rise" href="/insights/openehr-vs-fhir/"><small>Insight</small><b>openEHR vs FHIR: why the best health platforms often use both</b><span>Ask a room of health informaticians whether to build on openEHR or FHIR and you will start a long argument. Most of it dissolves once you separate three jobs: storing clinical data well, exchanging it, and analysing it.</span><i>→</i></a><a class="rcard rise" href="/insights/cms-0057-prior-authorization-apis/"><small>Insight</small><b>CMS-0057-F: how to build payer prior authorisation APIs before January 2027</b><span>The decision-time and reporting parts of CMS&#x27;s prior authorisation rule have applied since January 2026. The API requirements land in January 2027. For payers and the vendors who serve them, the build window is now.</span><i>→</i></a></div>
+    </section>
+  <section class="sub-cta rise">
+      <div class="tagline"><i></i>Open to advisory, fractional CTO &amp; select builds</div>
+      <h2>Let's talk about what you're building.</h2>
+      <p>The fastest route is a free 30-minute call. Prefer to write? Send a message and I'll reply personally within two business days.</p>
+      <div class="cta-row">
+        <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+        <a class="btn ghost mag" href="mailto:sumantamukhopadhyaywork@gmail.com" data-contact="Re: FHIR Subscriptions: designing event-driven healthcare integration that does not lose data">Send a message</a>
+        <a class="lnk" href="/#assess" style="align-self:center">or analyse your challenge first →</a>
+      </div>
+    </section>
+</main>
+
+<dialog id="contactModal" class="cm" aria-labelledby="cmTitle" data-lenis-prevent>
+  <form method="dialog" class="cm-x"><button aria-label="Close">×</button></form>
+  <div class="kicker">Start a conversation</div>
+  <h3 id="cmTitle">How would you like to reach me?</h3>
+  <div class="cm-opts">
+    <a class="cm-o pri" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener"><b>Book a 30-min call</b><span>Fastest. Pick any open slot on my calendar.</span><i>→</i></a>
+    <a class="cm-o" id="cmGmail" href="#" target="_blank" rel="noopener"><b>Write in Gmail</b><span>Opens a pre-filled draft in your browser.</span><i>→</i></a>
+    <a class="cm-o" id="cmMailto" href="mailto:sumantamukhopadhyaywork@gmail.com"><b>Use my email app</b><span>Outlook, Apple Mail or your default client.</span><i>→</i></a>
+    <button type="button" class="cm-o" id="cmCopy"><b>Copy email address</b><span>sumantamukhopadhyaywork@gmail.com</span><i>⧉</i></button>
+  </div>
+  <p class="cm-foot">I reply personally within two business days. Time zones from the Americas and Europe to the Middle East and Asia-Pacific.</p>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fc fbrand">
+        <a href="/" class="brand">Sumanta<span>.</span></a>
+        <p>Fractional CTO, principal engineer and AI architect. Ontology, AI, data platforms and cloud infrastructure across healthcare, fintech, SaaS, e-commerce and AI startups.</p>
+        <p class="floc">Global, remote-first · based in India, the US &amp; UAE · <a href="/regions/">where I work</a></p>
+      </div>
+      <div class="fc"><h4>Services</h4><ul><li><a href="/fractional-cto/">Fractional CTO</a></li><li><a href="/ai-architect/">AI &amp; LLM architecture</a></li><li><a href="/ontology-knowledge-graph/">Ontology &amp; knowledge graphs</a></li><li><a href="/healthcare-data-architecture/">Healthcare data architecture</a></li><li><a href="/technical-due-diligence/">Technical due diligence</a></li><li><a href="/regions/">Fractional CTO worldwide →</a></li></ul></div>
+      <div class="fc"><h4>Case studies</h4><ul><li><a href="/case-studies/japan-insurer-llm-model-retirement-programme/">LLM model retirement, Japanese insurer</a></li><li><a href="/case-studies/australia-imaging-network-my-health-record-fhir/">My Health Record FHIR, Australian imaging</a></li><li><a href="/case-studies/sea-payments-kubernetes-deprecation-readiness/">Kubernetes deprecations, SEA payments</a></li><li><a href="/case-studies/eu-marketplace-single-node-analytics-iceberg/">Right-sized analytics, EU marketplace</a></li><li><a href="/case-studies/#snapshots">Engagement snapshots</a></li><li><a href="/case-studies/">All case studies →</a></li></ul></div>
+      <div class="fc"><h4>Insights</h4><ul><li><a href="/insights/fhir-subscriptions-event-driven-integration/">FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</a></li><li><a href="/insights/tech-news-2026-12-18/">Tech news, 18 December 2026: Cisco and Fortinet firewalls exploited, Exchange Online ends SMTP basic auth, PJM warns on power, states sue AI labs and Google settles over Gemini for kids</a></li><li><a href="/insights/unity-ontology-governed-context-for-agents/">Databricks opens Unity Ontology: the semantic layer returns as governed context for AI agents</a></li><li><a href="/insights/key-person-risk-engineering-bus-factor/">Key-person risk in engineering teams: how to find your bus factor, and how to raise it without slowing down</a></li><li><a href="/insights/tech-news-2026-12-16/">Tech news, 16 December 2026: vCenter SSO bypass exploited, chip rules hit Oracle&#x27;s backlog, Cloudflare Everywhere, OpenAI Skydive and Anthropic&#x27;s Plugins API</a></li><li><a href="/insights/">All articles →</a></li></ul></div>
+      <div class="fc"><h4>Connect</h4><ul>
+        <li><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call</a></li>
+        <li><a href="mailto:sumantamukhopadhyaywork@gmail.com?subject=Engagement%20enquiry" data-contact="Engagement enquiry">Send a message</a></li>
+        <li><a href="/#assess">Analyse your challenge</a></li>
+        <li><a href="/how-i-work/">How I work</a></li>
+        <li><a href="/expertise/">Expertise</a></li>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/play/">Play Orbital Ops</a></li>
+        <li><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a></li>
+      </ul></div>
+    </div>
+    <div class="fbot"><span>© <span id="yr">2026</span> Sumanta Mukhopadhyay</span><span class="sp"></span><a href="/privacy/">Privacy &amp; cookies</a><button type="button" class="cookie-link" data-cookie-settings>Cookie settings</button><a href="/subscribe/">RSS</a><a href="/sitemap.xml">Sitemap</a></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=fddb4ea7bf"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</body>
+</html>
