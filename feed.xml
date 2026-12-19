@@ -1,6 +1,90 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Fri, 18 Dec 2026 21:14:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</title><link>https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/</link><guid isPermaLink="true">https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/</guid><pubDate>Fri, 18 Dec 2026 21:14:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>architecture</category><category>data</category><description>Topic-based FHIR Subscriptions replace polling, but notifications get lost. How I design subscribers: payload choice, gap detection, reconciliation and security.</description><content:encoded><![CDATA[<p><em>Topic-based Subscriptions are the standard way to stop polling a FHIR server. The specification is clear that delivery can fail and that recovery is the subscriber&#x27;s job. Treat each notification as a hint to go and check, not as the record itself, and the rest of the design falls into place.</em></p><p>Most healthcare integrations still find out about change by asking. A scheduler wakes up, searches for encounters updated since the last run, and pulls whatever comes back. It works until the number of sources or the freshness requirement grows, and then the polling load and the lag both become someone's problem. FHIR's answer is Subscriptions: the server tells you when something you care about has changed.</p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 19 Dec 2026 15:48:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>One meaning of &#x27;delay&#x27;: a governed operations ontology for AI agents at a Saudi airline</title><link>https://asksumanta.com/case-studies/saudi-airline-operations-ontology-agents/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/saudi-airline-operations-ontology-agents/</guid><pubDate>Sat, 19 Dec 2026 15:48:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ontology</category><category>knowledge-graph</category><category>ai</category><category>agents</category><description>How a Saudi airline can give its AI agents one governed meaning of delay, disruption and rebooking: a curated ontology over MCP, in-Kingdom data and portable formats.</description><content:encoded><![CDATA[<p><em>An airline had AI assistants in its operations control centre and its customer contact team. Both answered questions about delays, and they did not agree, because the people who built them did not agree either. The fix was not a better model. It was a governed, curated definition of the handful of terms that every agent, report and person depends on.</em></p><h2>The situation</h2>
+<p>An airline in Saudi Arabia had put AI assistants into two places. In the operations control centre, an assistant drafted disruption briefings from flight, crew and maintenance data. In customer contact, another drafted replies to passengers asking about delays, rebooking and what they were owed. Both were reasonable pieces of engineering, built by different teams on retrieval over internal documents.</p>
+<p>The trouble showed up when the two met. A passenger was told one thing about a delay and a supervisor saw something else in the operations briefing. Investigation found no bug. Operations measured punctuality against scheduled departure. Compensation under the national customer protection rules turns on actual arrival compared with the arrival time on the booking<sup class="cite"><a href="#ref-3">3</a></sup>. Each assistant had retrieved the document its team knew best, and each was right by its own definition.</p>
+<p>Underneath sat a familiar pattern. Terms like <em>delay</em>, <em>cancellation</em>, <em>misconnect</em> and <em>disruption</em> lived in operations manuals, customer policies, legal guidance and dashboard SQL, written at different times by different owners. People reconciled them in their heads. Agents could not.</p>
+<p><strong>Why now.</strong> On 16 December 2026 Databricks announced Unity Ontology, a governed layer of business definitions, rules and relationships that agents read over MCP, with a prototype on a branch of the open source Unity Catalog<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. That put the question on the leadership agenda: should agent context be a governed asset, and on whose platform? Separately, SDAIA opened a consultation on 6 October 2026 on draft amendments to the PDPL Implementing Regulations, including an express requirement for controllers to store personal data within the Kingdom<sup class="cite"><a href="#ref-4">4</a></sup><sup class="cite"><a href="#ref-5">5</a></sup>. The draft is not law, but any new context layer had to be designed as if it would be.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>One published meaning per term.</b> Where the business genuinely uses two meanings, both exist as separate, named definitions, and the agent says which it used.</li>
+<li><b>Owned and reviewed.</b> Every definition has a business owner. Nothing reaches an agent until a curator has published it.</li>
+<li><b>Agents read as the user.</b> An agent sees only what the person it acts for may see, including links to underlying tables.</li>
+<li><b>Meaning, not records.</b> The context layer holds definitions and pointers. Passenger data stays where it is, under existing controls, inside the Kingdom.</li>
+<li><b>Portable.</b> Definitions can be exported in open formats, so the airline is not choosing a platform for life by writing a glossary.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Consumers</small><div class="dgm-nodes"><span>Operations assistant<em>disruption briefings</em></span><span>Customer contact assistant<em>draft replies for agents</em></span><span>Analysts and reports<em>same definitions in SQL</em></span></div></div>
+<div class="dgm-tier"><small>Context interface</small><div class="dgm-nodes"><span class="hl">MCP context server<em>search, read, propose draft</em></span><span>Caller identity<em>every tool runs as the user</em></span></div></div>
+<div class="dgm-tier"><small>Modelled layer</small><div class="dgm-nodes"><span class="hl">Published pages<em>delay, cancellation, misconnect</em></span><span>Typed ontology<em>flight leg, booking, disruption</em></span></div></div>
+<div class="dgm-tier"><small>Learned layer</small><div class="dgm-nodes"><span>Snippets<em>from manuals and policies</em></span><span>Glossary sync<em>replaced on each run</em></span></div></div>
+<div class="dgm-tier"><small>Data, in-Kingdom</small><div class="dgm-nodes"><span>Operational stores<em>flights, bookings, crew</em></span><span>Analytics platform<em>governed tables</em></span></div></div>
+</div>
+<figcaption>The ontology sits between agents and data. It holds meaning and pointers; the data tier keeps passenger records.</figcaption>
+</figure>
+<p>The two knowledge layers follow the model in the Unity Ontology documentation: curated <em>pages</em> are the authoritative, reviewed layer, and <em>snippets</em> synced from wikis, glossaries or Markdown folders form a learned layer that nobody edits by hand<sup class="cite"><a href="#ref-2">2</a></sup>. Typed pages describe classes, properties and relationships, so <em>Booking</em> can relate to <em>Flight leg</em> with a cardinality, and a property can map to the column that holds it. Agents are asked to prefer a published page when a snippet disagrees<sup class="cite"><a href="#ref-2">2</a></sup>. That rule alone resolved most of the conflicting answers.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/saudi-airline-operations-ontology-agents/unity-catalog-ontology-layer.webp" alt="Diagram of Unity Catalog showing four interfaces including Unity Ontology MCP and API over unified governance, above four asset types: tables, objects, AI and ML assets, and an ontology of domains, pages and snippets with RDF, OWL and Turtle as open standards" width="935" height="728" loading="lazy"></div><figcaption>In the Unity Catalog prototype, the ontology is governed alongside tables, files and models and exposed over MCP, with RDF, OWL and Turtle as exchange formats. <span class="credit">Source: <a href="https://github.com/unitycatalog/unitycatalog/tree/ontology" target="_blank" rel="noopener">Unity Catalog on GitHub, ontology branch README (cropped)</a> · Apache 2.0</span></figcaption></figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Ingest</b><span>Manuals, customer policies and legal guidance synced as snippets</span></li>
+<li class="hl"><b>Curate</b><span>Owners turn the terms that matter into draft pages with sources</span></li>
+<li class="hl"><b>Publish</b><span>A curator publishes; the page becomes the authoritative answer</span></li>
+<li><b>Ask</b><span>An assistant searches the ontology over MCP as the signed-in user</span></li>
+<li><b>Answer</b><span>The reply cites the definition used and queries data it points to</span></li>
+<li><b>Feed back</b><span>Wrong or missing answers become draft pages for review</span></li>
+</ol>
+<figcaption>Knowledge moves up from ingested text to published definitions; agents read down from the top.</figcaption>
+</figure>
+<p>Agents could propose but never publish. In the Unity Ontology prototype the MCP tools run as the caller, and the tool that creates a page only saves a draft for a curator<sup class="cite"><a href="#ref-2">2</a></sup>. We kept that property whatever platform was chosen: an assistant that notices a gap writes a draft, and a person decides. It is the same principle as <a href="https://asksumanta.com/insights/human-approval-ai-agent-actions-checklist/">human approval for agent actions</a>, applied to knowledge rather than transactions.</p>
+
+<h2>The hard part: agreeing what 'delay' means</h2>
+<p>The technology was the easy part. The work was getting operations, customer experience and legal to accept that they used the same word for different things, and that the fix was not to pick a winner. We ended with separate published definitions: operational departure delay, arrival delay for passenger rights, and the airline's own service recovery thresholds. Each names its owner, its source document and the data that measures it. The customer contact assistant was told to use the passenger-rights definition and to say so; the operations assistant uses the operational one.</p>
+<p>Two rules kept this manageable. First, start with the dozen terms that cause most escalations, not with an enterprise model of aviation. Second, link every page to its regulatory or policy source, so that when GACA guidance or internal policy changes, the owner knows which definitions to revisit<sup class="cite"><a href="#ref-3">3</a></sup>. For the difference between a glossary, an ontology and a semantic layer, and why all three were needed, see <a href="https://asksumanta.com/insights/ontology-vs-knowledge-graph-vs-semantic-layer/">ontology vs knowledge graph vs semantic layer</a>.</p>
+<div class="callout"><p>If two teams' agents disagree, the first question is not which model is better. It is whether the business has written down one meaning, or two, and told the agents which one to use.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Business owners</small><ol><li>Listed terms behind recent escalations</li><li class="hl">Wrote and agreed each definition</li><li>Own review when policy changes</li></ol></div>
+<div class="dgm-lane"><small>Data and AI team</small><ol><li>Synced manuals and policies as snippets</li><li class="hl">Connected both assistants over MCP</li><li>Measured answers against test questions</li></ol></div>
+<div class="dgm-lane"><small>Legal and data protection</small><ol><li>Confirmed which rules each term follows</li><li>Reviewed residency of every component</li><li>Signed off on customer-facing definitions</li></ol></div>
+</div>
+<figcaption>Three groups, one shared backlog of terms.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Find the conflicts</b><ul><li>Escalations reviewed</li><li>Top terms listed</li><li>Sources per term found</li></ul></div>
+<div><small>Phase 2</small><b>Define</b><ul><li>Draft pages per term</li><li>Owners named</li><li>Legal review done</li></ul></div>
+<div><small>Phase 3</small><b>Connect</b><ul><li>Assistants read over MCP</li><li>Citations in every answer</li><li>Test questions agreed</li></ul></div>
+<div><small>Phase 4</small><b>Run</b><ul><li>Drafts from agents reviewed</li><li>Policy changes trigger reviews</li><li>Export checked each release</li></ul></div>
+</div>
+<figcaption>Value arrived after phase 3, with a small set of terms, not a complete model.</figcaption>
+</figure>
+<p>The platform question ran alongside. The team evaluated the Unity Ontology prototype on a non-production copy, because it matched the target design closely, but did not commit production to a branch build. Definitions were written so they could be exported as Turtle, with OWL for typed pages, which the prototype already supports<sup class="cite"><a href="#ref-2">2</a></sup>. That kept the choice open between that platform, a dedicated knowledge graph and a simpler MCP server over a reviewed repository. Validation rules for the typed model follow the approach in <a href="https://asksumanta.com/insights/shacl-validation-knowledge-graphs/">SHACL validation for knowledge graphs</a>.</p>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Conflicting meanings</td><td>Separate named definitions, cited in answers</td><td>Longer answers; fewer silent contradictions</td></tr>
+<tr><td>Who can publish</td><td>Curators only; agents write drafts</td><td>Slower growth of the ontology; no unreviewed knowledge in production</td></tr>
+<tr><td>Agent access</td><td>Over MCP, running as the user</td><td>Identity must flow through every assistant</td></tr>
+<tr><td>Personal data</td><td>Kept out of the context layer entirely</td><td>Agents need a second, governed call for passenger facts</td></tr>
+<tr><td>Platform</td><td>Portable definitions; prototype evaluated, not adopted</td><td>Some features waited for a supported release</td></tr>
+<tr><td>Scope</td><td>Terms behind escalations first</td><td>No full aviation model in year one</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: start from real escalations, keep agents to drafting, and keep personal data out of the context layer. Those three choices made the data protection review short, because the new component held no passenger records, and made the ontology useful early, rather than at the end of a long modelling programme. The broader argument for this architecture is in <a href="https://asksumanta.com/insights/unity-ontology-governed-context-for-agents/">Unity Ontology and governed context for agents</a>.</p>
+<p>Differently: involve legal from the first workshop, not the second phase. The passenger-rights definitions were the ones with real consequences, and having the person who owns them in the room early would have saved a round of rework.</p>
+<p>If your AI assistants disagree because your definitions do, see how I work on <a href="https://asksumanta.com/ontology-knowledge-graph/">ontologies and knowledge graphs</a> and as a <a href="https://asksumanta.com/fractional-cto-saudi-arabia/">fractional CTO in Saudi Arabia</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and AI architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/saudi-airline-operations-ontology-agents/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</title><link>https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/</link><guid isPermaLink="true">https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/</guid><pubDate>Fri, 18 Dec 2026 21:14:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>architecture</category><category>data</category><description>Topic-based FHIR Subscriptions replace polling, but notifications get lost. How I design subscribers: payload choice, gap detection, reconciliation and security.</description><content:encoded><![CDATA[<p><em>Topic-based Subscriptions are the standard way to stop polling a FHIR server. The specification is clear that delivery can fail and that recovery is the subscriber&#x27;s job. Treat each notification as a hint to go and check, not as the record itself, and the rest of the design falls into place.</em></p><p>Most healthcare integrations still find out about change by asking. A scheduler wakes up, searches for encounters updated since the last run, and pulls whatever comes back. It works until the number of sources or the freshness requirement grows, and then the polling load and the lag both become someone's problem. FHIR's answer is Subscriptions: the server tells you when something you care about has changed.</p>
 <p>The original R4 Subscription resource asked the server to re-run a client-supplied query on every change. HL7's FHIR Infrastructure Work Group listed the problems with that model: hard to run at scale, no way for servers to advertise which queries they supported, no explanation of why something changed, no batching, and clients had to re-query after every notification. The fix was a topic-based redesign for R5, plus a backport guide that brings a subset of it to R4 and R4B<sup class="cite"><a href="#ref-1">1</a></sup>. This playbook is about designing the subscriber side well, because that is where the specification puts the hard work.</p>
 
 <section class="block">
@@ -3225,83 +3309,4 @@
 <h2>The CTO's take</h2>
 <p>This is not only an American question. Indian, European and Gulf customers ask their own versions, about sovereignty, data residency or licensing. The companies that handle it well will be the ones that already know what is inside their products and have kept the freedom to change it. That is an engineering discipline, not a political position. Related reading: <a href="https://asksumanta.com/insights/per-market-ai-models-apple-qwen-china/">per-market AI models</a>, <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a>, <a href="https://asksumanta.com/insights/mistral-large-4-open-weights-self-hosting/">self-hosting open weights</a> and <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets</a>.</p>
 <p>If you need a clear view of the models inside your products and a plan to keep your options open, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/model-provenance-open-weight-models/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>One front door for research: securing lab-deployed AI tools at a Japanese university hospital</title><link>https://asksumanta.com/case-studies/japan-hospital-research-ai-exposure-hardening/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/japan-hospital-research-ai-exposure-hardening/</guid><pubDate>Sun, 22 Nov 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>security</category><category>kubernetes</category><description>How a Japanese university hospital can find and secure lab-deployed AI research tools, after AI agents exploited a medical imaging zero-day on an exposed server.</description><content:encoded><![CDATA[<p><em>A Japanese university hospital ran research AI tools that individual labs had installed themselves: imaging annotation servers, notebook servers, model demos. Some were reachable from the internet, outside the hospital&#x27;s security operations. When AI agents were reported to have found and exploited a zero-day in a medical imaging tool on exactly that kind of server, the goal became clear: find every research service, put it behind one front door, and do it without stopping the research.</em></p><h2>The situation</h2>
-<p>A Japanese university hospital had a strong central IT function for clinical systems and a very different world in its research labs. Radiology, pathology and informatics groups ran their own AI tools: imaging annotation servers for labelling studies, notebook servers for model development, demo applications for collaborators. Some sat on lab machines, some on cloud accounts paid from research grants, and some were reachable from the internet so partners at other institutions could log in.</p>
-<p>The hospital followed the Ministry of Health, Labour and Welfare's guidelines on the safety management of medical information systems, whose version 6.0 was restructured to respond to cyberattacks and wider cloud use, with separate volumes for governance, management and system operations<sup class="cite"><a href="#ref-3">3</a></sup>. Those controls were well applied to clinical systems. Research services were largely outside them.</p>
-<p><strong>Why now.</strong> In November 2026, Amazon reported that a suspected China-nexus operator used autonomous AI agents to map the API of MONAI Label, an open-source medical imaging annotation tool, find a path traversal flaw and exploit it on university servers in East Asia<sup class="cite"><a href="#ref-1">1</a></sup>. The Register reported the agents went on to gain root<sup class="cite"><a href="#ref-2">2</a></sup>. The hospital's research groups used tools of exactly this kind. The board asked how many such servers were exposed. Nobody could answer.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>Every research service known</strong>, with an owner, purpose and the data it can reach.</li>
-<li><strong>Nothing research-related directly reachable from the internet</strong>; one authenticated front door instead.</li>
-<li><strong>External collaborators still able to work</strong>, with their own identities, not shared passwords.</li>
-<li><strong>Patient data separated from experimental tools</strong>, with only de-identified data in research zones by default.</li>
-<li><strong>Research not stopped</strong>: labs keep the freedom to deploy, inside guard rails.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Users</small><div class="dgm-nodes"><span>Hospital researchers<em>hospital identity</em></span><span>External collaborators<em>federated or guest identities</em></span></div></div>
-<div class="dgm-tier"><small>Front door</small><div class="dgm-nodes"><span class="hl">Identity-aware gateway<em>single public entry point</em></span><span>Per-route access policy<em>which group sees which tool</em></span></div></div>
-<div class="dgm-tier"><small>Research platform</small><div class="dgm-nodes"><span class="hl">Kubernetes namespaces per lab<em>labs own their routes</em></span><span>Annotation and notebook services<em>approved images</em></span><span>GPU pool<em>shared, scheduled</em></span></div></div>
-<div class="dgm-tier"><small>Data</small><div class="dgm-nodes"><span>De-identified research zone<em>default</em></span><span class="hl">Identifiable data<em>separate, approval required</em></span><span>Imaging archive<em>clinical, read-only exports</em></span></div></div>
-<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>External scanning<em>continuous</em></span><span>Security monitoring<em>gateway and platform logs</em></span><span>Service register<em>owners and reviews</em></span></div></div>
-</div>
-<figcaption>One public entry point, labs owning their own routes behind it, and data zones that keep experiments away from identifiable records.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Discover</b><span>External scans and cloud account reviews find research services</span></li>
-<li><b>Register</b><span>Each one gets an owner, a purpose and a data classification</span></li>
-<li class="hl"><b>Move</b><span>Services move onto the research platform or are retired</span></li>
-<li class="hl"><b>Publish</b><span>Access only through the gateway, with authentication per route</span></li>
-<li><b>Feed</b><span>Data reaches tools from the de-identified zone by default</span></li>
-<li><b>Watch</b><span>Gateway and platform logs go to the hospital's monitoring</span></li>
-</ol>
-<figcaption>Find, register, move, publish safely, then watch: the same path for every research tool.</figcaption>
-</figure>
-
-<h2>The hard part: central control without central bottlenecks</h2>
-<p>The easy answer, making central IT deploy every research tool, would have stopped research and pushed labs back to their own servers. The design had to separate who controls the front door from who controls each service. Kubernetes Gateway API is built around exactly that split: infrastructure providers define gateway classes, cluster operators run gateways, and application developers attach their own routes<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/japan-hospital-research-ai-exposure-hardening/role-oriented-gateway.webp" alt="Diagram of Gateway API roles: an infrastructure provider manages the GatewayClass, a cluster operator manages the Gateway, and application developers manage HTTPRoutes that point to Services" width="1200" height="705" loading="lazy"></div><figcaption>Role-oriented routing: the platform team owns the gateway, each lab owns its routes. <span class="credit">Source: <a href="https://kubernetes.io/blog/2023/10/25/introducing-ingress2gateway/" target="_blank" rel="noopener">Kubernetes blog, Lior Lieberman and Kobi Levi</a> · CC BY 4.0</span></figcaption></figure>
-<p>In practice, the hospital's platform team ran the gateway and its authentication; each lab had a namespace and could publish routes to its own tools, which the gateway only accepted with an access policy attached. A new annotation server took the same steps for a lab as before, but could no longer appear on the internet without login.</p>
-<div class="callout"><p>The fastest win came before any platform work: an external scan of the hospital's address ranges and research cloud accounts. It turned an unknown into a list with owners.</p></div>
-<p>Data was the second half. The ministry also publishes cyber security measures for medical institutions alongside the guidelines<sup class="cite"><a href="#ref-4">4</a></sup>, and the hospital extended the same thinking to research. Research tools received de-identified exports by default; identifiable data stayed in a separate zone that required approval and was never reachable from tools exposed to external collaborators. The pattern follows the <a href="https://asksumanta.com/case-studies/health-network-fhir-omop-evidence-platform/">health evidence platform</a> and <a href="https://asksumanta.com/insights/federated-health-analytics-ohdsi/">federated health analytics</a>, and the gateway approach builds on <a href="https://asksumanta.com/insights/ingress-nginx-to-gateway-api/">moving to Gateway API</a>.</p>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Information security</small><ol><li>External scans</li><li class="hl">Service register and reviews</li><li>Monitoring</li></ol></div>
-<div class="dgm-lane"><small>Research platform team</small><ol><li>Gateway and identity</li><li class="hl">Lab namespaces and approved images</li><li>GPU scheduling</li></ol></div>
-<div class="dgm-lane"><small>Research labs</small><ol><li>Confirm owners and purpose</li><li>Move or retire services</li><li class="hl">Publish routes with access policies</li></ol></div>
-</div>
-<figcaption>Security found the services, the platform team built the front door, labs moved their own tools.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Find</b><ul><li>External and cloud scans</li><li>Owners for every service</li><li>Close the worst exposures</li></ul></div>
-<div><small>Phase 2</small><b>Front door</b><ul><li>Identity-aware gateway</li><li>Collaborator identities</li><li>Route policies</li></ul></div>
-<div><small>Phase 3</small><b>Platform</b><ul><li>Lab namespaces</li><li>Approved images</li><li>Data zones</li></ul></div>
-<div><small>Phase 4</small><b>Sustain</b><ul><li>Continuous scanning</li><li>Monitoring</li><li>Periodic reviews</li></ul></div>
-</div>
-<figcaption>Close exposures first, then give labs a better way to deploy than the one they had.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>One authenticated gateway for all research tools</td><td>Secure each tool individually</td><td>Tools vary too much; the front door is the control point</td></tr>
-<tr><td>Labs own their routes</td><td>Central IT deploys everything</td><td>Keeps research moving; avoids new shadow servers</td></tr>
-<tr><td>Federated identities for collaborators</td><td>Shared accounts and passwords</td><td>Access tied to a person and revocable</td></tr>
-<tr><td>De-identified data by default</td><td>Identifiable data where convenient</td><td>Limits harm if a research tool is compromised</td></tr>
-<tr><td>Retire what has no owner</td><td>Leave running until someone complains</td><td>Unowned services are never patched</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: start with an external scan and a service register; it changed the conversation from fear to a list. Differently: bring lab leads in as co-designers of the platform from the first week. Researchers adopted it fastest where they had shaped the deployment templates. See <a href="https://asksumanta.com/insights/ai-assisted-intrusions-artex-defenders/">AI-assisted intrusions</a> and the <a href="https://asksumanta.com/insights/tech-news-2026-11-22/">tech news for 22 November</a>.</p>
-<p>If you run healthcare or research technology in Japan or across Asia, see my <a href="https://asksumanta.com/regions/">regional work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/japan-hospital-research-ai-exposure-hardening/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/model-provenance-open-weight-models/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
