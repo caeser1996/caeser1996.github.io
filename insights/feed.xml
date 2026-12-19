@@ -1,6 +1,79 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Fri, 18 Dec 2026 21:14:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</title><link>https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/</link><guid isPermaLink="true">https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/</guid><pubDate>Fri, 18 Dec 2026 21:14:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>architecture</category><category>data</category><description>Topic-based FHIR Subscriptions replace polling, but notifications get lost. How I design subscribers: payload choice, gap detection, reconciliation and security.</description><content:encoded><![CDATA[<p><em>Topic-based Subscriptions are the standard way to stop polling a FHIR server. The specification is clear that delivery can fail and that recovery is the subscriber&#x27;s job. Treat each notification as a hint to go and check, not as the record itself, and the rest of the design falls into place.</em></p><p>Most healthcare integrations still find out about change by asking. A scheduler wakes up, searches for encounters updated since the last run, and pulls whatever comes back. It works until the number of sources or the freshness requirement grows, and then the polling load and the lag both become someone's problem. FHIR's answer is Subscriptions: the server tells you when something you care about has changed.</p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sat, 19 Dec 2026 21:24:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</title><link>https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</link><guid isPermaLink="true">https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</guid><pubDate>Sat, 19 Dec 2026 21:24:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><category>platform</category><description>Anthropic&#x27;s sign-in beta and Linked billing let an AI provider handle your users&#x27; identity and pay for usage. How to adopt both without handing over your account model.</description><content:encoded><![CDATA[<p><em>On 16 December Anthropic launched signing in with Claude in beta. A month earlier it launched Linked billing, which lets your customers pay for the Claude usage in your product through their own Claude organisation. Together they offer to take over two things a SaaS product normally owns: who your users are, and who pays for the AI. Both are worth using. Neither should become the foundation of your account model.</em></p><section class="block">
+<h2>What launched</h2>
+<p>Anthropic's release notes for 16 December list support for signing in with Claude in beta, and say a sign-in app can now be created in the Claude Console without requesting access, tested with up to 10 users and then published for review<sup class="cite"><a href="#ref-1">1</a></sup>. People can sign up or sign in from your website, from your app, or from your connector inside Claude. Anthropic pitches three benefits: acquiring users who add a verified connector in Claude, less drop-off at sign-up, and one login across the connector and your product<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>Technically it is ordinary OpenID Connect: an authorisation code flow with PKCE, with Anthropic as the OpenID provider. Your app receives a signed ID token with an identifier and, if you ask, the person's email and name. It never sees their Claude credentials. Approving a sign-in does not let your app use Claude on the user's behalf or bill them<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>That second capability already exists separately. Linked billing launched in beta on 17 November: a customer links their Claude organisation to your app once, and from then on your back end decides on each API request whether you or the customer pays<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-5">5</a></sup>. Both features sit under Claude Platform OAuth, which Anthropic labels a beta service that may not be suitable for production use<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+</section>
+
+<section class="block">
+<h2>The argument: one more login, one more billing policy</h2>
+<p>The commercial pull is obvious. If your buyers already live in Claude, a sign-up button inside Claude is a distribution channel, and letting a customer's own Claude organisation pay for the usage they generate removes the hardest line in an AI product's gross margin. I would expect many B2B AI products to offer both.</p>
+<p>The architectural risk is just as clear. Identity and billing are the two things that make a customer yours. If the AI provider becomes the only way people log in and the only way usage is paid for, switching providers later means migrating accounts and repricing contracts. The answer is not to avoid the features. Place them correctly: Claude becomes one federated identity among several, and who pays becomes a per-request policy in your AI gateway.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Sign-in options</small><div class="dgm-nodes"><span class="hl">Claude<em>OIDC, pairwise sub</em></span><span>Workforce SSO<em>for enterprise buyers</em></span><span>Email or passkey<em>always available</em></span></div></div>
+<div class="dgm-tier"><small>Your account layer</small><div class="dgm-nodes"><span class="hl">Internal user and tenant IDs<em>never an email address</em></span><span>Linked identities<em>issuer plus sub, many per user</em></span></div></div>
+<div class="dgm-tier"><small>Entitlements</small><div class="dgm-nodes"><span>Plan and limits<em>yours, not the provider's</em></span><span>Billing mode per tenant<em>you pay or customer pays</em></span></div></div>
+<div class="dgm-tier"><small>AI gateway</small><div class="dgm-nodes"><span class="hl">Billing policy per request<em>bill_to set or omitted</em></span><span>Fallback rules<em>what happens on refusal</em></span></div></div>
+<div class="dgm-tier"><small>Model providers</small><div class="dgm-nodes"><span>Claude API<em>Linked billing where eligible</em></span><span>Other providers<em>your own credentials</em></span></div></div>
+</div>
+<figcaption>Where the two features belong: identity as one linked login, billing as a gateway decision. Your account and entitlement layers stay yours.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Identity: five rules from the documentation</h2>
+<p>Most of what can go wrong is spelled out in Anthropic's reference pages, if you read past the quick start.</p>
+<ul>
+<li><b>Key on <code>sub</code>, not email.</b> The <code>sub</code> claim is a stable identifier for the person's Claude account within your app, and it is pairwise: every app, including your own other apps, receives a different value for the same account<sup class="cite"><a href="#ref-3">3</a></sup>. Pairwise identifiers are a standard OpenID Connect privacy mechanism<sup class="cite"><a href="#ref-6">6</a></sup>. The practical consequence: register one OAuth app for your connector and your product, as Anthropic suggests, or you cannot recognise the same person across them<sup class="cite"><a href="#ref-2">2</a></sup>.</li>
+<li><b>Treat email verification carefully.</b> <code>email_verified</code> is either true or absent, never false. A refreshed ID token omits it entirely, so the documentation tells you to store the address and its verification state at each sign-in, and to treat a different address after a refresh as unverified<sup class="cite"><a href="#ref-3">3</a></sup>. Automatically merging accounts on a matching email is exactly the kind of shortcut this rules out.</li>
+<li><b>Always offer another way in.</b> Some people in Claude Enterprise organisations cannot sign in with Claude, even if they signed up that way earlier, and Anthropic says to give every account another way to log in<sup class="cite"><a href="#ref-2">2</a></sup>. Those are often your most valuable B2B users.</li>
+<li><b>Do not read <code>access_denied</code> as a refusal.</b> It can mean the person declined or could not approve; explain that sign-in did not complete and offer the alternative<sup class="cite"><a href="#ref-3">3</a></sup>.</li>
+<li><b>Expect silent unlinking.</b> With offline access, a sign-in creates a connection that you or the user can end. Anthropic does not notify your app when it ends; a refresh fails with <code>invalid_grant</code> and you treat the user as signed out<sup class="cite"><a href="#ref-4">4</a></sup>.</li>
+</ul>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/sign-in-with-claude-identity-billing-architecture/oauth-consent-screen.webp" alt="An OAuth authorisation screen listing three capabilities requested by an app: verify your identity, know which resources you can access, and act on your behalf, followed by specific permissions for email addresses and gists" width="750" height="970" loading="lazy"></div><figcaption>A familiar OAuth consent screen separates proving who someone is from acting on their behalf. Sign in with Claude asks only for the first; Linked billing is a separate approval by an organisation admin. <span class="credit">Source: <a href="https://docs.github.com/en/apps/using-github-apps/authorizing-github-apps" target="_blank" rel="noopener">GitHub Docs, Authorizing GitHub Apps</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>Billing: the fine print that changes the design</h2>
+<p>Linked billing is more consequential than the sign-in button, and its documentation contains three points every product and finance lead should read<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<p><b>Refusals do not fall back to you.</b> If Anthropic cannot bill the customer, because they hit the spend cap they set for your app, ran out of eligible credit or unlinked, the API refuses the request. It never bills you instead. You can resend it as a request you pay for. That is a product decision you must make in advance, per plan: degrade, pause, or absorb the cost.</p>
+<p><b>Not every customer is eligible.</b> Only organisations that pay Anthropic directly for API usage can be billed this way. Organisations billed through a cloud marketplace are refused, either at linking or on every billed request, and organisations with only a Claude subscription cannot link. A completed link does not prove the customer can be billed.</p>
+<p><b>The customer's data terms do not travel with the bill.</b> Requests billed to a customer still run in your organisation. Your retention and encryption settings apply. The customer's zero data retention, business associate agreement, customer-managed keys and IP allowlist do not. Anthropic warns against offering Linked billing to customers who need HIPAA, FERPA or customer-managed key coverage for this usage. Your own monthly spend cap also still applies: reaching it stops all your requests, including those billed to customers.</p>
+<div class="callout"><p>The trap is assuming that because the customer pays, the customer's contract applies. It does not. For regulated buyers, who pays and whose data terms govern the request are two separate questions, and only the second decides whether you can sell to them.</p></div>
+<ol class="dgm-flow g3">
+<li><b>Resolve tenant</b><span>Internal tenant ID from your session, never from the provider's identity.</span></li>
+<li><b>Check billing mode</b><span>Customer-pays only if linked, eligible and allowed for the plan.</span></li>
+<li><b>Check data terms</b><span>Regulated tenants stay on your own billing and your agreements.</span></li>
+<li><b>Set policy</b><span>Gateway adds the user profile header and bill_to, or omits them.</span></li>
+<li><b>Handle refusal</b><span>Spend cap or unlink: apply the plan's rule to resend, degrade or stop.</span></li>
+<li><b>Meter both ways</b><span>Record who paid for every request so invoices and margins reconcile.</span></li>
+</ol>
+<p>The documentation also limits what you may bill: only usage the customer directs you to make, not your own testing, evaluations or work for other customers, and the API cannot check this for you<sup class="cite"><a href="#ref-5">5</a></sup>. Per-request metering of who paid is therefore an audit requirement, not just a finance nicety. It sits naturally beside the routing decisions described in <a href="https://asksumanta.com/insights/llm-model-routing/">LLM model routing</a>.</p>
+</section>
+
+<section class="block">
+<h2>Decisions to make before you build</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Recommendation</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Account key</td><td>Internal ID with linked identities by issuer and sub</td><td>Pairwise sub and unreliable email verification rule out email keys</td></tr>
+<tr><td>Number of OAuth apps</td><td>One for connector and product</td><td>Each app gets a different sub for the same person</td></tr>
+<tr><td>Fallback login</td><td>Mandatory for every account</td><td>Some enterprise users cannot sign in with Claude</td></tr>
+<tr><td>Who pays</td><td>Per-request policy in the gateway</td><td>Mixed billing, refusals and ineligible customers need one decision point</td></tr>
+<tr><td>Regulated customers</td><td>Keep on your billing and agreements</td><td>Their ZDR, BAA and keys do not apply to billed requests</td></tr>
+<tr><td>Production timing</td><td>Pilot now, production when terms settle</td><td>Both features are betas whose endpoints and behaviour can change</td></tr>
+</tbody>
+</table>
+<p>The wider shift is the same one behind <a href="https://asksumanta.com/insights/agents-replace-seats-enterprise-saas/">agents replacing seats in enterprise SaaS</a>: AI vendors are moving into the layers that used to belong to the application. Taking their distribution and their billing rails is sensible. Owning your identities, entitlements and data terms is what keeps that a choice rather than a dependency.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I design AI product architecture, including identity, gateways, metering and provider strategy, for teams that want to move quickly without locking themselves in. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architect</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</title><link>https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/</link><guid isPermaLink="true">https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/</guid><pubDate>Fri, 18 Dec 2026 21:14:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>architecture</category><category>data</category><description>Topic-based FHIR Subscriptions replace polling, but notifications get lost. How I design subscribers: payload choice, gap detection, reconciliation and security.</description><content:encoded><![CDATA[<p><em>Topic-based Subscriptions are the standard way to stop polling a FHIR server. The specification is clear that delivery can fail and that recovery is the subscriber&#x27;s job. Treat each notification as a hint to go and check, not as the record itself, and the rest of the design falls into place.</em></p><p>Most healthcare integrations still find out about change by asking. A scheduler wakes up, searches for encounters updated since the last run, and pulls whatever comes back. It works until the number of sources or the freshness requirement grows, and then the polling load and the lag both become someone's problem. FHIR's answer is Subscriptions: the server tells you when something you care about has changed.</p>
 <p>The original R4 Subscription resource asked the server to re-run a client-supplied query on every change. HL7's FHIR Infrastructure Work Group listed the problems with that model: hard to run at scale, no way for servers to advertise which queries they supported, no explanation of why something changed, no batching, and clients had to re-query after every notification. The fix was a topic-based redesign for R5, plus a backport guide that brings a subset of it to R4 and R4B<sup class="cite"><a href="#ref-1">1</a></sup>. This playbook is about designing the subscriber side well, because that is where the specification puts the hard work.</p>
 
 <section class="block">
@@ -2856,70 +2929,4 @@
 <li>Get written confirmation from your managed service provider about N-central.</li>
 </ul>
 <p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-16/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>What your board needs to know about your AI: a CTO&#x27;s checklist for a briefing that leads to decisions</title><link>https://asksumanta.com/insights/board-ai-briefing-checklist/</link><guid isPermaLink="true">https://asksumanta.com/insights/board-ai-briefing-checklist/</guid><pubDate>Sun, 15 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>governance</category><category>ai</category><description>A practical checklist for briefing a board on AI: where it is used, what it costs, how it could fail, which rules apply and what decisions the board must own.</description><content:encoded><![CDATA[<p><em>Most boards now ask about AI, and most AI briefings either drown directors in model names or reassure them with demos. Neither helps them govern. A good briefing tells the board where AI is used, what it costs, how it could fail, which rules apply and which decisions are theirs. This is the checklist I use, built on the frameworks regulators and auditors increasingly expect, and it fits on a few pages.</em></p><section class="block">
-<h2>Why most AI briefings fail</h2>
-<p>Boards do not need to understand transformers. They need to know whether AI is creating value, what could go wrong, whether management has it under control and what they must decide. Briefings fail when they answer a different question: technical detail directors cannot judge, or optimistic demos that hide risk. The fix is a consistent structure, repeated every time, so directors can see change over time.</p>
-<p>Established frameworks help. The NIST AI Risk Management Framework organises the work into governing, mapping, measuring and managing AI risk<sup class="cite"><a href="#ref-1">1</a></sup>, and ISO/IEC 42001 sets out requirements for an AI management system<sup class="cite"><a href="#ref-2">2</a></sup>. You do not need certification to borrow their structure; it gives directors and auditors a vocabulary they will increasingly recognise.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Decide</small><div class="dgm-nodes"><span class="hl">Board decisions<em>appetite, investment, red lines</em></span></div></div>
-<div class="dgm-tier"><small>Assure</small><div class="dgm-nodes"><span>Risks and controls</span><span>Incidents and near misses</span><span>Rules by market</span></div></div>
-<div class="dgm-tier"><small>Understand</small><div class="dgm-nodes"><span class="hl">Inventory<em>where AI is used</em></span><span>Value and cost</span><span>Suppliers</span></div></div>
-</div>
-<figcaption>Build from understanding to assurance to decisions. Most briefings stop at the bottom layer.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>The checklist</h2>
-<p><strong>1. An inventory of AI in use.</strong> One page listing each significant use: what it does, who uses it, whether customers see it, what data it touches and who owns it. Include AI inside bought software, not only what you build. If you cannot produce this page, that is the first finding.</p>
-<p><strong>2. Value and cost.</strong> For each major use, what it costs (models, infrastructure, people) and what it returns, in the board's terms: revenue, cost avoided, time saved, risk reduced. Show trends, not just a snapshot. Telemetry recording model, tokens and outcome per call makes this possible<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/gpt-6-1-terra-computer-use-agent-economics/genai-metrics.webp" alt="Dashboard chart of gen_ai.client.token.usage over time with filters for operation, provider, requested model, response model and token type" width="1200" height="553" loading="lazy"></div><figcaption>The raw data behind a board's cost line: usage by model and provider, summarised into cost per use case. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry blog, James Newton-King</a> · CC BY 4.0</span></figcaption></figure>
-<p><strong>3. The top risks and how they are controlled.</strong> Five or six risks at most, each with its controls and how you know they work: wrong or harmful outputs, data exposure, agents acting beyond their scope, supplier failure, bias in decisions about people, and cost overruns. Say plainly which are under control and which are not.</p>
-<p><strong>4. Supplier dependence.</strong> Which model and infrastructure providers you rely on, what you send them, and how quickly you could move. Recent breaches at AI providers, and outages at major platforms, make this a board-level question; see <a href="https://asksumanta.com/insights/ai-inference-provider-breaches-supply-chain/">AI inference providers are supply chain</a>.</p>
-<p><strong>5. Rules by market.</strong> Which laws apply where you operate: the EU AI Act's obligations, including AI literacy for staff<sup class="cite"><a href="#ref-4">4</a></sup>; new national regimes such as Australia's planned rules for frontier developers<sup class="cite"><a href="#ref-5">5</a></sup>; data protection and sector rules. Show what is in force, what is coming and what you are doing about each.</p>
-<p><strong>6. Incidents and near misses.</strong> What went wrong since the last briefing, including near misses, and what changed as a result. A briefing with no incidents usually means incidents are not being recorded.</p>
-<p><strong>7. Principles and red lines.</strong> What the company will not do with AI, aligned with widely accepted principles such as the OECD's on transparency, robustness and accountability<sup class="cite"><a href="#ref-3">3</a></sup>. Directors should approve these, not just note them.</p>
-<p><strong>8. Decisions for the board.</strong> End with specific asks: approve a risk appetite statement, fund a capability, accept or reject a risk, agree a red line. A briefing without a decision is an update, and boards stop reading updates.</p>
-</section>
-
-<section class="block">
-<h2>A one-page format</h2>
-<table class="tbl">
-<thead><tr><th>Section</th><th>What goes in it</th><th>Signal to watch</th></tr></thead>
-<tbody>
-<tr><td>Inventory</td><td>Uses, owners, data, customer-facing or not</td><td>New uses appearing without review</td></tr>
-<tr><td>Value and cost</td><td>Cost and return per major use</td><td>Cost rising faster than value</td></tr>
-<tr><td>Risks</td><td>Top risks, controls, status</td><td>Risks stuck at "not controlled"</td></tr>
-<tr><td>Suppliers</td><td>Key providers, data shared, exit time</td><td>Single points of failure</td></tr>
-<tr><td>Rules</td><td>Laws by market, deadlines, actions</td><td>Deadlines without owners</td></tr>
-<tr><td>Incidents</td><td>What happened, what changed</td><td>No incidents reported at all</td></tr>
-<tr><td>Decisions</td><td>Specific asks of the board</td><td>Decisions deferred repeatedly</td></tr>
-</tbody>
-</table>
-<div class="callout"><p>Boards govern what they can see. Give them the same few pages every time, with trends, red flags and a decision, and they will govern AI as well as they govern anything else.</p></div>
-</section>
-
-<section class="block">
-<h2>How to build it the first time</h2>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Week 1</small><b>Inventory</b><ul><li>Survey teams</li><li>Check bought software</li><li>Name owners</li></ul></div>
-<div><small>Week 2</small><b>Numbers</b><ul><li>Costs per use</li><li>Value evidence</li><li>Supplier list</li></ul></div>
-<div><small>Week 3</small><b>Risks and rules</b><ul><li>Top risks and controls</li><li>Laws by market</li><li>Incident log</li></ul></div>
-<div><small>Week 4</small><b>Brief</b><ul><li>Draft decisions</li><li>Pre-brief the chair</li><li>Present and record</li></ul></div>
-</div>
-<figcaption>About a month of part-time work the first time; much less once the data is routinely collected.</figcaption>
-</figure>
-<p>Pre-brief the chair and any director with a technology or risk background before the meeting. It improves the questions you get and avoids surprises. Afterwards, record the decisions and fold them into the next briefing.</p>
-</section>
-
-<section class="block">
-<h2>CTO take</h2>
-<p>AI governance is not a separate discipline from running a technology function well; it is the same discipline applied to a fast-moving area. The CTO's job is to make AI legible to the board: what it is, what it is worth, what could go wrong and what they need to decide. Doing that well also forces the inventory, cost tracking and risk controls that the organisation needs anyway. See <a href="https://asksumanta.com/insights/fractional-cto-first-90-days-playbook/">a fractional CTO's first 90 days</a>, <a href="https://asksumanta.com/insights/eu-ai-act-ai-literacy-article-4/">AI literacy under the EU AI Act</a> and the <a href="https://asksumanta.com/case-studies/ai-governance-programme-eu-us-uae/">AI governance programme case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help leadership teams build AI inventories, risk controls and board reporting that lead to decisions, as part of fractional CTO engagements. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/board-ai-briefing-checklist/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-16/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
