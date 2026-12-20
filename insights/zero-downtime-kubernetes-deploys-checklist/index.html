@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) with Consent Mode v2 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'], wait_for_update: 500});
+  try { var c = localStorage.getItem('consent'); if (c === 'granted' || c === 'denied') gtag('consent', 'update', {analytics_storage: c}); } catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8TKBV1S98Q"></script>
+<script>
+  gtag('js', new Date());
+
+  gtag('config', 'G-8TKBV1S98Q', {content_group: (function(p){return p==='/'?'Home':p.indexOf('/insights/')===0?'Insights':p.indexOf('/case-studies/')===0?'Case studies':'Services';})(location.pathname)});
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</title>
+<meta name="description" content="Rolling updates still drop requests when shutdown, readiness and routing race each other. A checklist for preStop, grace periods, probes, surge settings and PDBs." />
+<meta name="keywords" content="zero downtime deployment Kubernetes, Kubernetes graceful shutdown, preStop hook sleep, terminationGracePeriodSeconds, readiness probe rolling update, maxSurge maxUnavailable, PodDisruptionBudget, EndpointSlice terminating serving, Kubernetes rolling update dropped requests, platform engineering checklist" />
+<meta name="author" content="Sumanta Mukhopadhyay" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/" />
+<meta name="theme-color" content="#fafafa" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: insights and case studies" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: daily tech news" href="/insights/news.xml" />
+<meta property="og:site_name" content="Sumanta Mukhopadhyay" />
+<meta property="og:title" content="Zero-downtime deploys on Kubernetes: a checklist that closes the gaps" />
+<meta property="og:description" content="Rolling updates still drop requests when shutdown, readiness and routing race each other. A checklist for preStop, grace periods, probes, surge settings and PDBs." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/" />
+<meta property="og:image" content="https://asksumanta.com/assets/og/zero-downtime-kubernetes-deploys-checklist.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Zero-downtime deploys on Kubernetes: a checklist that closes the gaps" />
+<meta name="twitter:description" content="Rolling updates still drop requests when shutdown, readiness and routing race each other. A checklist for preStop, grace periods, probes, surge settings and PDBs." />
+<meta name="twitter:image" content="https://asksumanta.com/assets/og/zero-downtime-kubernetes-deploys-checklist.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "headline": "Zero-downtime deploys on Kubernetes: a checklist that closes the gaps", "description": "Rolling updates still drop requests when shutdown, readiness and routing race each other. A checklist for preStop, grace periods, probes, surge settings and PDBs.", "datePublished": "2026-12-20T21:16:00+04:00", "dateModified": "2026-12-20T21:16:00+04:00", "articleSection": "Cloud and platform engineering · Checklist", "genre": "Checklist", "citation": [{"@type": "CreativeWork", "name": "Termination of Pods", "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/"}, {"@type": "CreativeWork", "name": "Deployments", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"}, {"@type": "CreativeWork", "name": "Disruptions", "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/"}, {"@type": "CreativeWork", "name": "EndpointSlices: conditions", "url": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions"}, {"@type": "CreativeWork", "name": "Container lifecycle hooks", "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/"}, {"@type": "CreativeWork", "name": "Configure liveness, readiness and startup probes", "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"}], "author": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "publisher": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "mainEntityOfPage": "https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/", "image": "https://asksumanta.com/assets/og/zero-downtime-kubernetes-deploys-checklist.png", "keywords": "zero downtime deployment Kubernetes, Kubernetes graceful shutdown, preStop hook sleep, terminationGracePeriodSeconds, readiness probe rolling update, maxSurge maxUnavailable, PodDisruptionBudget, EndpointSlice terminating serving, Kubernetes rolling update dropped requests, platform engineering checklist", "wordCount": 1219}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://asksumanta.com/"}, {"@type": "ListItem", "position": 2, "name": "Insights", "item": "https://asksumanta.com/insights/"}, {"@type": "ListItem", "position": 3, "name": "Zero-downtime deploys on Kubernetes: a checklist that closes the gaps", "item": "https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why do rolling updates drop requests?", "acceptedAnswer": {"@type": "Answer", "text": "Because a Pod's shutdown and its removal from Service endpoints happen at the same time, not one after the other. Kubernetes starts graceful shutdown in the kubelet while the control plane evaluates removing the Pod from EndpointSlices, so a Pod that stops accepting connections immediately on SIGTERM can still be sent new requests for a short time."}}, {"@type": "Question", "name": "How long is the default grace period?", "acceptedAnswer": {"@type": "Answer", "text": "The default terminationGracePeriodSeconds is 30 seconds. A preStop hook runs inside that period, and if it is still running when the period expires the kubelet grants a one-off 2 second extension. If your hook and shutdown need longer, raise the grace period."}}, {"@type": "Question", "name": "Do PodDisruptionBudgets protect rolling updates?", "acceptedAnswer": {"@type": "Answer", "text": "No. The Kubernetes documentation says workload resources such as Deployments and StatefulSets are not limited by PDBs during rolling upgrades; rollout safety is configured in the workload's own spec. PDBs constrain voluntary disruptions that use the Eviction API, such as node drains."}}, {"@type": "Question", "name": "What should a readiness probe check?", "acceptedAnswer": {"@type": "Answer", "text": "Whether this instance can serve traffic now. It should not depend on shared downstream services, because a downstream outage would then mark every replica unready at once and remove all of them from the Service."}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/site.css?v=cc95c21754" />
+<script>
+  document.documentElement.classList.add('js');
+  var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  try{if(!sessionStorage.getItem('booted')&&!/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('boot');sessionStorage.setItem('booted','1');}}catch(e){}
+</script>
+</head>
+<body class="sub is-post">
+<div class="progress" id="progress"></div>
+<nav class="topnav">
+  <div class="nav-in">
+    <a href="/" class="brand">Sumanta<span>.</span></a>
+    <div class="nav-links" id="navLinks">
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-services">Services<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-services"><div class="nd-grid"><a class="nd-i" href="/fractional-cto/"><b>Fractional CTO</b><span>Part-time technology leadership for startups and scale-ups</span></a><a class="nd-i" href="/ai-architect/"><b>AI &amp; LLM architecture</b><span>RAG, agents and private LLMs that make it to production</span></a><a class="nd-i" href="/ontology-knowledge-graph/"><b>Ontology &amp; knowledge graphs</b><span>Shared meaning for your data, analytics and AI</span></a><a class="nd-i" href="/healthcare-data-architecture/"><b>Healthcare data architecture</b><span>FHIR, OMOP and HIPAA-aligned data platforms</span></a><a class="nd-i" href="/technical-due-diligence/"><b>Technical due diligence</b><span>Independent technology assessment for investors</span></a><a class="nd-i" href="/regions/"><b>Fractional CTO worldwide</b><span>US, UK, Europe, Middle East, India, Singapore and Australia</span></a></div><div class="nd-side"><small>Not sure where to start?</small><p>Answer four questions and get a first diagnosis of your challenge.</p><a class="lnk" href="/#assess">Analyse your challenge →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-work">Work<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-work"><div class="nd-grid"><a class="nd-i" href="/case-studies/"><b>All case studies</b><span>88 anonymised engagements with architecture and flow diagrams</span></a><a class="nd-i" href="/case-studies/#use-cases"><b>Use cases</b><span>Problems I&#x27;m brought in to solve, by sector</span></a><a class="nd-i" href="/case-studies/#snapshots"><b>Engagement snapshots</b><span>Six common problems, the approach and the stack</span></a><a class="nd-i" href="/case-studies/saudi-airline-operations-ontology-agents/"><b>Airline operations ontology, Saudi Arabia</b><span>Aviation · Saudi Arabia</span></a><a class="nd-i" href="/case-studies/japan-insurer-llm-model-retirement-programme/"><b>LLM model retirement, Japanese insurer</b><span>Non-life insurance · Japan</span></a><a class="nd-i" href="/case-studies/australia-imaging-network-my-health-record-fhir/"><b>My Health Record FHIR, Australian imaging</b><span>Diagnostic imaging · Australia</span></a></div><div class="nd-side"><small>Confidential by default</small><p>Every case study is an anonymised composite, cited to public sources.</p><a class="lnk" href="/case-studies/">Browse all →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-insights">Insights<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-insights"><div class="nd-grid"><a class="nd-i" href="/insights/"><b>All insights</b><span>202 articles on AI, data, cloud and leadership</span></a><a class="nd-i" href="/insights/#topic-news"><b>Daily tech news</b><span>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</span></a><a class="nd-i" href="/subscribe/"><b>Subscribe via RSS</b><span>Get every new post in Feedly, Inoreader or any reader</span></a><a class="nd-i" href="/insights/zero-downtime-kubernetes-deploys-checklist/"><b>Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</b></a><a class="nd-i" href="/insights/sign-in-with-claude-identity-billing-architecture/"><b>Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</b></a><a class="nd-i" href="/insights/fhir-subscriptions-event-driven-integration/"><b>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</b></a><a class="nd-i" href="/insights/tech-news-2026-12-18/"><b>Tech news, 18 December 2026: Cisco and Fortinet firewalls exploited, Exchange Online ends SMTP basic auth, PJM warns on power, states sue AI labs and Google settles over Gemini for kids</b></a><a class="nd-i" href="/insights/unity-ontology-governed-context-for-agents/"><b>Databricks opens Unity Ontology: the semantic layer returns as governed context for AI agents</b></a></div><div class="nd-side"><small>New every week</small><p>Explainers, playbooks and analysis of new standards and regulation.</p><a class="lnk" href="/insights/">Read the latest →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-about">About<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-about"><div class="nd-grid"><a class="nd-i" href="/about/"><b>About</b><span>Background, credentials and open-source work</span></a><a class="nd-i" href="/expertise/"><b>Expertise</b><span>Practice areas, reference architecture and industries</span></a><a class="nd-i" href="/how-i-work/"><b>How I work</b><span>Playbook, principles and engagement models</span></a><a class="nd-i" href="/how-i-work/#faq"><b>FAQ</b><span>Common questions about working together</span></a><a class="nd-i" href="/#contact"><b>Contact</b><span>Book a call or send a message</span></a></div><div class="nd-side"><small>Take a break</small><p>Defend production from incoming incidents in Orbital Ops, a free sci-fi browser game.</p><a class="lnk" href="/play/">Play now →</a></div></div></div>
+      <a class="nd-l" href="/play/">Play <em>new</em></a>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="kbtn" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+      <button type="button" class="snd" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+      <button class="theme" id="themeBtn" aria-label="Toggle colour theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+      <a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener" class="btn sm mag">Book a call</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="sub-hero">
+    <canvas class="sub-graph" aria-hidden="true"></canvas>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/insights/">Insights</a> <span>/</span> <em>Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</em></div>
+    <div class="kicker">Cloud and platform engineering · Checklist</div>
+    <h1>Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</h1>
+    <p class="sub-lede">Kubernetes gives you rolling updates, but not zero downtime. That comes from a contract between your application, the routing layer and the rollout controller, and each has a race in it. Most dropped requests during a deploy come from the same few gaps. This checklist closes them.</p>
+    <div class="ameta"><span class="fmt">Checklist</span><span>Sumanta Mukhopadhyay</span><time datetime="2026-12-20T21:16:00+04:00">20 Dec 2026 · 21:16 GST</time><span>8 min read</span><span>6 sources</span></div><div class="atags"><span class="tagp">#kubernetes</span><span class="tagp">#platform</span><span class="tagp">#cloud</span><span class="tagp">#architecture</span></div>
+    <div class="cta-row">
+      <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+      <a class="btn ghost mag" href="/#assess">Analyse your challenge</a>
+    </div>
+  </header>
+
+  <figure class="cover rise"><svg class="cover-svg" viewBox="0 0 1200 420" role="img" aria-label="Checklist cover art"><line x1="100" y1="0" x2="100" y2="420" class="cv-grid"/><line x1="200" y1="0" x2="200" y2="420" class="cv-grid"/><line x1="300" y1="0" x2="300" y2="420" class="cv-grid"/><line x1="400" y1="0" x2="400" y2="420" class="cv-grid"/><line x1="500" y1="0" x2="500" y2="420" class="cv-grid"/><line x1="600" y1="0" x2="600" y2="420" class="cv-grid"/><line x1="700" y1="0" x2="700" y2="420" class="cv-grid"/><line x1="800" y1="0" x2="800" y2="420" class="cv-grid"/><line x1="900" y1="0" x2="900" y2="420" class="cv-grid"/><line x1="1000" y1="0" x2="1000" y2="420" class="cv-grid"/><line x1="1100" y1="0" x2="1100" y2="420" class="cv-grid"/><line x1="0" y1="84" x2="1200" y2="84" class="cv-grid"/><line x1="0" y1="168" x2="1200" y2="168" class="cv-grid"/><line x1="0" y1="252" x2="1200" y2="252" class="cv-grid"/><line x1="0" y1="336" x2="1200" y2="336" class="cv-grid"/><circle cx="560" cy="61" r="8" class="cv-dot hl"/><rect x="590" y="50" width="487" height="22" class="cv-bar hl"/><circle cx="560" cy="109" r="8" class="cv-dot"/><rect x="590" y="98" width="388" height="22" class="cv-bar"/><circle cx="560" cy="157" r="8" class="cv-dot"/><rect x="590" y="146" width="393" height="22" class="cv-bar"/><circle cx="560" cy="205" r="8" class="cv-dot hl"/><rect x="590" y="194" width="339" height="22" class="cv-bar hl"/><circle cx="560" cy="253" r="8" class="cv-dot"/><rect x="590" y="242" width="325" height="22" class="cv-bar"/><circle cx="560" cy="301" r="8" class="cv-dot"/><rect x="590" y="290" width="529" height="22" class="cv-bar"/><circle cx="560" cy="349" r="8" class="cv-dot hl"/><rect x="590" y="338" width="459" height="22" class="cv-bar hl"/><text x="60" y="90" class="cv-k">CHECKLIST · CLOUD AND PLATFORM ENGINEERING · CHECKLIST</text><text x="60" y="350" class="cv-n">20 Dec 2026 · 21:16 GST</text></svg></figure>
+  <div class="post-wrap">
+    <article class="prose article">
+      <section class="block">
+<h2 id="why-rolling-updates-still-drop-requests">Why rolling updates still drop requests</h2>
+<p>When a Pod is deleted during a rollout, two things start at the same moment. On the node, the kubelet begins graceful shutdown: it runs any <code>preStop</code> hook, then sends the stop signal to each container. In the control plane, Kubernetes evaluates removing the Pod from the EndpointSlices behind its Service<sup class="cite"><a href="#ref-1">1</a></sup>. Those are parallel, not sequential. Load balancers, proxies and clients learn about the endpoint change a little later, at their own pace.</p>
+<p>So an application that exits or stops accepting connections the instant it receives SIGTERM can still be sent new requests by something that has not caught up yet. Those requests fail. Multiply by every Pod in every deploy and you get the familiar small spike of errors that teams learn to ignore, until a customer with retries turned off notices.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/zero-downtime-kubernetes-deploys-checklist/rolling-update.webp" alt="Diagram of a rolling update: one node shows the old Pod faded out and a new Pod with a new IP address running the updated app, while a Service continues to route to Pods on all three nodes and a Deployment manages the rollout" width="1280" height="1234" loading="lazy"></div><figcaption>A rolling update replaces Pods one at a time while the Service keeps routing. The gaps are in the hand-over: the old Pod leaving and the new one joining. <span class="credit">Source: <a href="https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/" target="_blank" rel="noopener">Kubernetes documentation, Performing a Rolling Update</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2 id="the-shutdown-sequence-you-are-designing-for">The shutdown sequence you are designing for</h2>
+<ol class="dgm-flow g3">
+<li><b>Pod marked terminating</b><span>Grace period starts; default 30 seconds unless you set it.</span></li>
+<li><b>Endpoints updated</b><span>In parallel, the Pod is marked terminating in EndpointSlices and stops being ready.</span></li>
+<li><b>preStop runs</b><span>A short sleep here lets proxies and load balancers catch up before shutdown.</span></li>
+<li><b>Stop signal sent</b><span>SIGTERM, or the image's STOPSIGNAL; the app stops accepting and drains.</span></li>
+<li><b>In-flight work finishes</b><span>Open requests complete; sidecars stop only after main containers exit.</span></li>
+<li><b>Grace period ends</b><span>Anything still running is killed; design so this never matters.</span></li>
+</ol>
+<p>Every item in the checklist below exists to make steps three to five finish comfortably inside step one's grace period.</p>
+</section>
+
+<section class="block">
+<h2 id="the-checklist">The checklist</h2>
+<h3>1. Shutdown inside the container</h3>
+<ul>
+<li><b>Handle the stop signal.</b> Kubernetes sends TERM to process 1 in each container, or the image's <code>STOPSIGNAL</code> if the runtime honours it<sup class="cite"><a href="#ref-1">1</a></sup>. If PID 1 is a shell script that does not forward signals, your application never hears it and is killed at the end of the grace period.</li>
+<li><b>Drain, do not exit.</b> On the signal, stop accepting new connections, finish in-flight requests, close keep-alive connections cleanly, then exit.</li>
+<li><b>Add a short preStop wait.</b> A <code>preStop</code> hook runs before the stop signal. Kubernetes has a built-in <code>sleep</code> handler for exactly this, run by the kubelet rather than inside your container<sup class="cite"><a href="#ref-5">5</a></sup>, so you do not need a <code>sleep</code> binary in a minimal image. The wait covers the time other components take to stop routing to the Pod. Measure that time in your environment rather than copying a number.</li>
+<li><b>Size the grace period to fit.</b> The default <code>terminationGracePeriodSeconds</code> is 30 seconds, the <code>preStop</code> hook counts against it, and if the hook overruns the kubelet grants only a one-off 2 second extension<sup class="cite"><a href="#ref-1">1</a></sup>. Grace period must exceed preStop wait plus your longest normal request plus drain time.</li>
+<li><b>Mind sidecars.</b> With native sidecar containers, the kubelet delays stopping sidecars until the last main container has terminated, so a slow main container also delays the sidecars, and a forced termination stops everything at once<sup class="cite"><a href="#ref-1">1</a></sup>. A service mesh proxy that exits first will drop your draining requests; native sidecars fix the ordering, but only inside the grace period.</li>
+</ul>
+
+<h3>2. Readiness and routing</h3>
+<ul>
+<li><b>Readiness means "can serve now".</b> A Pod is added to Service endpoints only when ready. Keep the readiness check local to the instance<sup class="cite"><a href="#ref-6">6</a></sup>.</li>
+<li><b>Never make readiness depend on a shared downstream.</b> If every replica's readiness checks the same database, a database blip marks all of them unready together and the Service has nowhere to send traffic. Degrade inside the app instead.</li>
+<li><b>Keep liveness simple and slower.</b> Liveness restarts containers. A liveness check that fails under load turns a slowdown into a restart storm<sup class="cite"><a href="#ref-6">6</a></sup>. Use a startup probe for slow starters rather than a long liveness delay.</li>
+<li><b>Know what your proxy does with terminating endpoints.</b> Terminating endpoints are reported with <code>ready</code> set to false, and a separate <code>serving</code> condition shows whether they can still serve<sup class="cite"><a href="#ref-4">4</a></sup>. Whether your ingress or mesh uses <code>serving</code> to drain gracefully is implementation-specific; test it rather than assume.</li>
+</ul>
+
+<h3>3. The rollout controller</h3>
+<ul>
+<li><b>Set surge and unavailability deliberately.</b> A Deployment defaults to 25% max unavailable and 25% max surge<sup class="cite"><a href="#ref-2">2</a></sup>. For small replica counts the rounding matters: with few replicas, 25% unavailable can mean one of only a handful gone at once. For latency-sensitive services, prefer <code>maxUnavailable: 0</code> with a surge, and budget the extra capacity.</li>
+<li><b>Use minReadySeconds.</b> A new Pod counts as available only after it has been ready for <code>minReadySeconds</code><sup class="cite"><a href="#ref-2">2</a></sup>. A few seconds of stability before the next old Pod goes catches instances that pass readiness then fall over under real traffic.</li>
+<li><b>Set a progress deadline and watch it.</b> A stalled rollout should fail visibly, not sit half-done. Wire <code>kubectl rollout status</code> or the Deployment's conditions into your pipeline so a bad release stops and alerts.</li>
+<li><b>Check capacity for the surge.</b> During a rollout the Pod count sits between replicas minus max unavailable and replicas plus max surge<sup class="cite"><a href="#ref-2">2</a></sup>. If the cluster cannot schedule the surge Pods, the rollout waits, and with zero unavailability it waits indefinitely.</li>
+</ul>
+
+<h3>4. Disruptions beyond deploys</h3>
+<ul>
+<li><b>PDBs do not guard rollouts.</b> The documentation is explicit: Deployments and StatefulSets are not limited by PodDisruptionBudgets during rolling upgrades<sup class="cite"><a href="#ref-3">3</a></sup>. Rollout safety lives in the workload spec, above.</li>
+<li><b>PDBs do guard drains.</b> Node drains, cluster upgrades and some autoscaler consolidation use the Eviction API, which respects PDBs<sup class="cite"><a href="#ref-3">3</a></sup>. Set a PDB for every service with more than one replica, and consider the <code>AlwaysAllow</code> unhealthy Pod eviction policy so broken Pods do not block maintenance.</li>
+<li><b>Deleting bypasses PDBs.</b> Deleting Pods or Deployments directly is not constrained by a PDB<sup class="cite"><a href="#ref-3">3</a></sup>. Make sure your tooling and runbooks evict rather than delete.</li>
+</ul>
+<div class="callout"><p>The single most common gap I find: an application that exits immediately on SIGTERM, with no preStop wait. It looks fine in testing because test traffic is light. Under real load it drops a little of every deploy, forever.</p></div>
+</section>
+
+<section class="block">
+<h2 id="who-owns-which-part">Who owns which part</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Application team</small><ol><li>Handle the stop signal and drain</li><li class="hl">Local, honest readiness check</li><li>Measure longest normal request</li></ol></div>
+<div class="dgm-lane"><small>Platform team</small><ol><li>Default preStop sleep and grace period in templates</li><li class="hl">Test ingress behaviour with terminating endpoints</li><li>PDB and eviction policy defaults</li></ol></div>
+<div class="dgm-lane"><small>Release pipeline</small><ol><li>Surge, minReadySeconds and deadline per service</li><li>Fail on stalled rollouts</li><li>Error rate checked during every deploy</li></ol></div>
+</div>
+<figcaption>Zero downtime fails when each team assumes another owns the gap.</figcaption>
+</figure>
+<p>The platform team can make most of this the default through templates or admission policies, so application teams only have to get shutdown and readiness right. Then prove it: run a synthetic load test during a deploy and a node drain, and alert on any error rate change. That test belongs in the same routine as <a href="/insights/kubernetes-upgrades-routine-playbook/">making Kubernetes upgrades routine</a>, and the results should feed the error budget described in <a href="/insights/slos-error-budgets-small-teams/">SLOs and error budgets for small teams</a>.</p>
+</section>
+
+<section class="block">
+<h2 id="how-i-can-help">How I can help</h2>
+<p>I review and design platforms so that deploys, upgrades and scaling stop being risky events. I am based in India, the United States and the UAE, working globally. See how I work as a <a href="/fractional-cto/">fractional CTO</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
+      <section class="refs" id="references"><div class="kicker">References</div><ol><li id="ref-1"><span class="rn">1</span><div><a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/" target="_blank" rel="noopener">Termination of Pods</a><small>Kubernetes documentation</small></div></li><li id="ref-2"><span class="rn">2</span><div><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/" target="_blank" rel="noopener">Deployments</a><small>Kubernetes documentation</small></div></li><li id="ref-3"><span class="rn">3</span><div><a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/" target="_blank" rel="noopener">Disruptions</a><small>Kubernetes documentation</small></div></li><li id="ref-4"><span class="rn">4</span><div><a href="https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions" target="_blank" rel="noopener">EndpointSlices: conditions</a><small>Kubernetes documentation</small></div></li><li id="ref-5"><span class="rn">5</span><div><a href="https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/" target="_blank" rel="noopener">Container lifecycle hooks</a><small>Kubernetes documentation</small></div></li><li id="ref-6"><span class="rn">6</span><div><a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/" target="_blank" rel="noopener">Configure liveness, readiness and startup probes</a><small>Kubernetes documentation</small></div></li></ol></section>
+      <div class="share"><span>Share</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fzero-downtime-kubernetes-deploys-checklist%2F" target="_blank" rel="noopener">LinkedIn</a><a href="https://x.com/intent/post?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fzero-downtime-kubernetes-deploys-checklist%2F&amp;text=Zero-downtime%20deploys%20on%20Kubernetes%3A%20a%20checklist%20that%20closes%20the%20gaps" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=Zero-downtime%20deploys%20on%20Kubernetes%3A%20a%20checklist%20that%20closes%20the%20gaps%20https%3A%2F%2Fasksumanta.com%2Finsights%2Fzero-downtime-kubernetes-deploys-checklist%2F" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="copy-link" data-url="https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/">Copy link</button></div>
+      <aside class="author-box" aria-label="About the author">
+        <div class="ab-av" aria-hidden="true">SM</div>
+        <div><small>About the author</small><b>Sumanta Mukhopadhyay</b>
+        <p>Fractional CTO, principal engineer and AI architect based in India, the United States and the UAE. Works across ontology and knowledge graphs, production AI, healthcare data platforms and cloud infrastructure.</p>
+        <div class="ab-l"><a href="/about/">More about me</a><a href="/how-i-work/">How I work</a><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a call</a></div></div>
+      </aside>
+      <div class="pnav"><a class="pn prev" href="/insights/sign-in-with-claude-identity-billing-architecture/"><small>← Previous</small><b>Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</b></a></div>
+    </article>
+    <aside class="toc" aria-label="On this page"><div class="kicker">On this page</div><ol><li><a href="#why-rolling-updates-still-drop-requests">Why rolling updates still drop requests</a></li><li><a href="#the-shutdown-sequence-you-are-designing-for">The shutdown sequence you are designing for</a></li><li><a href="#the-checklist">The checklist</a></li><li><a href="#who-owns-which-part">Who owns which part</a></li><li><a href="#how-i-can-help">How I can help</a></li></ol>
+      <a class="toc-cta" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a></aside>
+  </div>
+
+  <section class="sub-sec" id="faq">
+      <div class="kicker">FAQ</div>
+      <h2>Common questions</h2>
+      <div class="faq"><details class="rise"><summary>Why do rolling updates drop requests?</summary><p>Because a Pod&#x27;s shutdown and its removal from Service endpoints happen at the same time, not one after the other. Kubernetes starts graceful shutdown in the kubelet while the control plane evaluates removing the Pod from EndpointSlices, so a Pod that stops accepting connections immediately on SIGTERM can still be sent new requests for a short time.</p></details><details class="rise"><summary>How long is the default grace period?</summary><p>The default terminationGracePeriodSeconds is 30 seconds. A preStop hook runs inside that period, and if it is still running when the period expires the kubelet grants a one-off 2 second extension. If your hook and shutdown need longer, raise the grace period.</p></details><details class="rise"><summary>Do PodDisruptionBudgets protect rolling updates?</summary><p>No. The Kubernetes documentation says workload resources such as Deployments and StatefulSets are not limited by PDBs during rolling upgrades; rollout safety is configured in the workload&#x27;s own spec. PDBs constrain voluntary disruptions that use the Eviction API, such as node drains.</p></details><details class="rise"><summary>What should a readiness probe check?</summary><p>Whether this instance can serve traffic now. It should not depend on shared downstream services, because a downstream outage would then mark every replica unready at once and remove all of them from the Service.</p></details></div>
+    </section>
+  <section class="sub-sec">
+      <div class="kicker">Keep reading</div>
+      <h2>Related</h2>
+      <div class="rgrid"><a class="rcard rise" href="/fractional-cto/"><small>Service</small><b>Fractional CTO</b><span>I work as a part-time CTO for founders, CEOs and boards who need experienced technical judgement now, and a team that can carry it on after I step back.</span><i>→</i></a><a class="rcard rise" href="/insights/databases-on-kubernetes-managed-operator-vm/"><small>Insight</small><b>Databases on Kubernetes: managed service, operator or virtual machine?</b><span>Once a team runs everything else on Kubernetes, the database is the next question. Kubernetes can run stateful workloads well, but the primitives it provides are building blocks, not a database service. The honest comparison is not Kubernetes against the cloud: it is who carries the operational work of backups, failover, upgrades and restores, and whether they can prove a restore works. This is how I frame the choice.</span><i>→</i></a><a class="rcard rise" href="/insights/kubernetes-upgrades-routine-playbook/"><small>Insight</small><b>Kubernetes upgrades as routine: a playbook for small platform teams</b><span>Most teams I meet treat a Kubernetes upgrade as a project: postponed until a support deadline or a vulnerability forces it, then run under pressure. The release cadence makes that a losing strategy. Upstream supports each minor version for roughly 14 months, and managed providers charge more to stay behind. The fix is to make upgrades a rhythm, with the work done before the upgrade window, not during it.</span><i>→</i></a><a class="rcard rise" href="/insights/kubernetes-pod-certificates-workload-identity/"><small>Insight</small><b>Kubernetes workload identity: service account tokens or Pod Certificates?</b><span>For years the built-in answer to &#x27;who is this workload?&#x27; in Kubernetes was a service account token. Kubernetes 1.37 made the foundations of a second answer generally available: X.509 certificates issued to Pods. The two solve overlapping problems with different security properties.</span><i>→</i></a></div>
+    </section>
+  <section class="sub-cta rise">
+      <div class="tagline"><i></i>Open to advisory, fractional CTO &amp; select builds</div>
+      <h2>Let's talk about what you're building.</h2>
+      <p>The fastest route is a free 30-minute call. Prefer to write? Send a message and I'll reply personally within two business days.</p>
+      <div class="cta-row">
+        <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+        <a class="btn ghost mag" href="mailto:sumantamukhopadhyaywork@gmail.com" data-contact="Re: Zero-downtime deploys on Kubernetes: a checklist that closes the gaps">Send a message</a>
+        <a class="lnk" href="/#assess" style="align-self:center">or analyse your challenge first →</a>
+      </div>
+    </section>
+</main>
+
+<dialog id="contactModal" class="cm" aria-labelledby="cmTitle" data-lenis-prevent>
+  <form method="dialog" class="cm-x"><button aria-label="Close">×</button></form>
+  <div class="kicker">Start a conversation</div>
+  <h3 id="cmTitle">How would you like to reach me?</h3>
+  <div class="cm-opts">
+    <a class="cm-o pri" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener"><b>Book a 30-min call</b><span>Fastest. Pick any open slot on my calendar.</span><i>→</i></a>
+    <a class="cm-o" id="cmGmail" href="#" target="_blank" rel="noopener"><b>Write in Gmail</b><span>Opens a pre-filled draft in your browser.</span><i>→</i></a>
+    <a class="cm-o" id="cmMailto" href="mailto:sumantamukhopadhyaywork@gmail.com"><b>Use my email app</b><span>Outlook, Apple Mail or your default client.</span><i>→</i></a>
+    <button type="button" class="cm-o" id="cmCopy"><b>Copy email address</b><span>sumantamukhopadhyaywork@gmail.com</span><i>⧉</i></button>
+  </div>
+  <p class="cm-foot">I reply personally within two business days. Time zones from the Americas and Europe to the Middle East and Asia-Pacific.</p>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fc fbrand">
+        <a href="/" class="brand">Sumanta<span>.</span></a>
+        <p>Fractional CTO, principal engineer and AI architect. Ontology, AI, data platforms and cloud infrastructure across healthcare, fintech, SaaS, e-commerce and AI startups.</p>
+        <p class="floc">Global, remote-first · based in India, the US &amp; UAE · <a href="/regions/">where I work</a></p>
+      </div>
+      <div class="fc"><h4>Services</h4><ul><li><a href="/fractional-cto/">Fractional CTO</a></li><li><a href="/ai-architect/">AI &amp; LLM architecture</a></li><li><a href="/ontology-knowledge-graph/">Ontology &amp; knowledge graphs</a></li><li><a href="/healthcare-data-architecture/">Healthcare data architecture</a></li><li><a href="/technical-due-diligence/">Technical due diligence</a></li><li><a href="/regions/">Fractional CTO worldwide →</a></li></ul></div>
+      <div class="fc"><h4>Case studies</h4><ul><li><a href="/case-studies/saudi-airline-operations-ontology-agents/">Airline operations ontology, Saudi Arabia</a></li><li><a href="/case-studies/japan-insurer-llm-model-retirement-programme/">LLM model retirement, Japanese insurer</a></li><li><a href="/case-studies/australia-imaging-network-my-health-record-fhir/">My Health Record FHIR, Australian imaging</a></li><li><a href="/case-studies/sea-payments-kubernetes-deprecation-readiness/">Kubernetes deprecations, SEA payments</a></li><li><a href="/case-studies/#snapshots">Engagement snapshots</a></li><li><a href="/case-studies/">All case studies →</a></li></ul></div>
+      <div class="fc"><h4>Insights</h4><ul><li><a href="/insights/zero-downtime-kubernetes-deploys-checklist/">Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</a></li><li><a href="/insights/sign-in-with-claude-identity-billing-architecture/">Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</a></li><li><a href="/insights/fhir-subscriptions-event-driven-integration/">FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</a></li><li><a href="/insights/tech-news-2026-12-18/">Tech news, 18 December 2026: Cisco and Fortinet firewalls exploited, Exchange Online ends SMTP basic auth, PJM warns on power, states sue AI labs and Google settles over Gemini for kids</a></li><li><a href="/insights/unity-ontology-governed-context-for-agents/">Databricks opens Unity Ontology: the semantic layer returns as governed context for AI agents</a></li><li><a href="/insights/">All articles →</a></li></ul></div>
+      <div class="fc"><h4>Connect</h4><ul>
+        <li><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call</a></li>
+        <li><a href="mailto:sumantamukhopadhyaywork@gmail.com?subject=Engagement%20enquiry" data-contact="Engagement enquiry">Send a message</a></li>
+        <li><a href="/#assess">Analyse your challenge</a></li>
+        <li><a href="/how-i-work/">How I work</a></li>
+        <li><a href="/expertise/">Expertise</a></li>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/play/">Play Orbital Ops</a></li>
+        <li><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a></li>
+      </ul></div>
+    </div>
+    <div class="fbot"><span>© <span id="yr">2026</span> Sumanta Mukhopadhyay</span><span class="sp"></span><a href="/privacy/">Privacy &amp; cookies</a><button type="button" class="cookie-link" data-cookie-settings>Cookie settings</button><a href="/subscribe/">RSS</a><a href="/sitemap.xml">Sitemap</a></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=fddb4ea7bf"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</body>
+</html>

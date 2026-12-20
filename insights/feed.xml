@@ -1,6 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sat, 19 Dec 2026 21:24:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</title><link>https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</link><guid isPermaLink="true">https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</guid><pubDate>Sat, 19 Dec 2026 21:24:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><category>platform</category><description>Anthropic&#x27;s sign-in beta and Linked billing let an AI provider handle your users&#x27; identity and pay for usage. How to adopt both without handing over your account model.</description><content:encoded><![CDATA[<p><em>On 16 December Anthropic launched signing in with Claude in beta. A month earlier it launched Linked billing, which lets your customers pay for the Claude usage in your product through their own Claude organisation. Together they offer to take over two things a SaaS product normally owns: who your users are, and who pays for the AI. Both are worth using. Neither should become the foundation of your account model.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sun, 20 Dec 2026 21:16:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</title><link>https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/</link><guid isPermaLink="true">https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/</guid><pubDate>Sun, 20 Dec 2026 21:16:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>cloud</category><category>architecture</category><description>Rolling updates still drop requests when shutdown, readiness and routing race each other. A checklist for preStop, grace periods, probes, surge settings and PDBs.</description><content:encoded><![CDATA[<p><em>Kubernetes gives you rolling updates, but not zero downtime. That comes from a contract between your application, the routing layer and the rollout controller, and each has a race in it. Most dropped requests during a deploy come from the same few gaps. This checklist closes them.</em></p><section class="block">
+<h2>Why rolling updates still drop requests</h2>
+<p>When a Pod is deleted during a rollout, two things start at the same moment. On the node, the kubelet begins graceful shutdown: it runs any <code>preStop</code> hook, then sends the stop signal to each container. In the control plane, Kubernetes evaluates removing the Pod from the EndpointSlices behind its Service<sup class="cite"><a href="#ref-1">1</a></sup>. Those are parallel, not sequential. Load balancers, proxies and clients learn about the endpoint change a little later, at their own pace.</p>
+<p>So an application that exits or stops accepting connections the instant it receives SIGTERM can still be sent new requests by something that has not caught up yet. Those requests fail. Multiply by every Pod in every deploy and you get the familiar small spike of errors that teams learn to ignore, until a customer with retries turned off notices.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/zero-downtime-kubernetes-deploys-checklist/rolling-update.webp" alt="Diagram of a rolling update: one node shows the old Pod faded out and a new Pod with a new IP address running the updated app, while a Service continues to route to Pods on all three nodes and a Deployment manages the rollout" width="1280" height="1234" loading="lazy"></div><figcaption>A rolling update replaces Pods one at a time while the Service keeps routing. The gaps are in the hand-over: the old Pod leaving and the new one joining. <span class="credit">Source: <a href="https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/" target="_blank" rel="noopener">Kubernetes documentation, Performing a Rolling Update</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>The shutdown sequence you are designing for</h2>
+<ol class="dgm-flow g3">
+<li><b>Pod marked terminating</b><span>Grace period starts; default 30 seconds unless you set it.</span></li>
+<li><b>Endpoints updated</b><span>In parallel, the Pod is marked terminating in EndpointSlices and stops being ready.</span></li>
+<li><b>preStop runs</b><span>A short sleep here lets proxies and load balancers catch up before shutdown.</span></li>
+<li><b>Stop signal sent</b><span>SIGTERM, or the image's STOPSIGNAL; the app stops accepting and drains.</span></li>
+<li><b>In-flight work finishes</b><span>Open requests complete; sidecars stop only after main containers exit.</span></li>
+<li><b>Grace period ends</b><span>Anything still running is killed; design so this never matters.</span></li>
+</ol>
+<p>Every item in the checklist below exists to make steps three to five finish comfortably inside step one's grace period.</p>
+</section>
+
+<section class="block">
+<h2>The checklist</h2>
+<h3>1. Shutdown inside the container</h3>
+<ul>
+<li><b>Handle the stop signal.</b> Kubernetes sends TERM to process 1 in each container, or the image's <code>STOPSIGNAL</code> if the runtime honours it<sup class="cite"><a href="#ref-1">1</a></sup>. If PID 1 is a shell script that does not forward signals, your application never hears it and is killed at the end of the grace period.</li>
+<li><b>Drain, do not exit.</b> On the signal, stop accepting new connections, finish in-flight requests, close keep-alive connections cleanly, then exit.</li>
+<li><b>Add a short preStop wait.</b> A <code>preStop</code> hook runs before the stop signal. Kubernetes has a built-in <code>sleep</code> handler for exactly this, run by the kubelet rather than inside your container<sup class="cite"><a href="#ref-5">5</a></sup>, so you do not need a <code>sleep</code> binary in a minimal image. The wait covers the time other components take to stop routing to the Pod. Measure that time in your environment rather than copying a number.</li>
+<li><b>Size the grace period to fit.</b> The default <code>terminationGracePeriodSeconds</code> is 30 seconds, the <code>preStop</code> hook counts against it, and if the hook overruns the kubelet grants only a one-off 2 second extension<sup class="cite"><a href="#ref-1">1</a></sup>. Grace period must exceed preStop wait plus your longest normal request plus drain time.</li>
+<li><b>Mind sidecars.</b> With native sidecar containers, the kubelet delays stopping sidecars until the last main container has terminated, so a slow main container also delays the sidecars, and a forced termination stops everything at once<sup class="cite"><a href="#ref-1">1</a></sup>. A service mesh proxy that exits first will drop your draining requests; native sidecars fix the ordering, but only inside the grace period.</li>
+</ul>
+
+<h3>2. Readiness and routing</h3>
+<ul>
+<li><b>Readiness means "can serve now".</b> A Pod is added to Service endpoints only when ready. Keep the readiness check local to the instance<sup class="cite"><a href="#ref-6">6</a></sup>.</li>
+<li><b>Never make readiness depend on a shared downstream.</b> If every replica's readiness checks the same database, a database blip marks all of them unready together and the Service has nowhere to send traffic. Degrade inside the app instead.</li>
+<li><b>Keep liveness simple and slower.</b> Liveness restarts containers. A liveness check that fails under load turns a slowdown into a restart storm<sup class="cite"><a href="#ref-6">6</a></sup>. Use a startup probe for slow starters rather than a long liveness delay.</li>
+<li><b>Know what your proxy does with terminating endpoints.</b> Terminating endpoints are reported with <code>ready</code> set to false, and a separate <code>serving</code> condition shows whether they can still serve<sup class="cite"><a href="#ref-4">4</a></sup>. Whether your ingress or mesh uses <code>serving</code> to drain gracefully is implementation-specific; test it rather than assume.</li>
+</ul>
+
+<h3>3. The rollout controller</h3>
+<ul>
+<li><b>Set surge and unavailability deliberately.</b> A Deployment defaults to 25% max unavailable and 25% max surge<sup class="cite"><a href="#ref-2">2</a></sup>. For small replica counts the rounding matters: with few replicas, 25% unavailable can mean one of only a handful gone at once. For latency-sensitive services, prefer <code>maxUnavailable: 0</code> with a surge, and budget the extra capacity.</li>
+<li><b>Use minReadySeconds.</b> A new Pod counts as available only after it has been ready for <code>minReadySeconds</code><sup class="cite"><a href="#ref-2">2</a></sup>. A few seconds of stability before the next old Pod goes catches instances that pass readiness then fall over under real traffic.</li>
+<li><b>Set a progress deadline and watch it.</b> A stalled rollout should fail visibly, not sit half-done. Wire <code>kubectl rollout status</code> or the Deployment's conditions into your pipeline so a bad release stops and alerts.</li>
+<li><b>Check capacity for the surge.</b> During a rollout the Pod count sits between replicas minus max unavailable and replicas plus max surge<sup class="cite"><a href="#ref-2">2</a></sup>. If the cluster cannot schedule the surge Pods, the rollout waits, and with zero unavailability it waits indefinitely.</li>
+</ul>
+
+<h3>4. Disruptions beyond deploys</h3>
+<ul>
+<li><b>PDBs do not guard rollouts.</b> The documentation is explicit: Deployments and StatefulSets are not limited by PodDisruptionBudgets during rolling upgrades<sup class="cite"><a href="#ref-3">3</a></sup>. Rollout safety lives in the workload spec, above.</li>
+<li><b>PDBs do guard drains.</b> Node drains, cluster upgrades and some autoscaler consolidation use the Eviction API, which respects PDBs<sup class="cite"><a href="#ref-3">3</a></sup>. Set a PDB for every service with more than one replica, and consider the <code>AlwaysAllow</code> unhealthy Pod eviction policy so broken Pods do not block maintenance.</li>
+<li><b>Deleting bypasses PDBs.</b> Deleting Pods or Deployments directly is not constrained by a PDB<sup class="cite"><a href="#ref-3">3</a></sup>. Make sure your tooling and runbooks evict rather than delete.</li>
+</ul>
+<div class="callout"><p>The single most common gap I find: an application that exits immediately on SIGTERM, with no preStop wait. It looks fine in testing because test traffic is light. Under real load it drops a little of every deploy, forever.</p></div>
+</section>
+
+<section class="block">
+<h2>Who owns which part</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Application team</small><ol><li>Handle the stop signal and drain</li><li class="hl">Local, honest readiness check</li><li>Measure longest normal request</li></ol></div>
+<div class="dgm-lane"><small>Platform team</small><ol><li>Default preStop sleep and grace period in templates</li><li class="hl">Test ingress behaviour with terminating endpoints</li><li>PDB and eviction policy defaults</li></ol></div>
+<div class="dgm-lane"><small>Release pipeline</small><ol><li>Surge, minReadySeconds and deadline per service</li><li>Fail on stalled rollouts</li><li>Error rate checked during every deploy</li></ol></div>
+</div>
+<figcaption>Zero downtime fails when each team assumes another owns the gap.</figcaption>
+</figure>
+<p>The platform team can make most of this the default through templates or admission policies, so application teams only have to get shutdown and readiness right. Then prove it: run a synthetic load test during a deploy and a node drain, and alert on any error rate change. That test belongs in the same routine as <a href="https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/">making Kubernetes upgrades routine</a>, and the results should feed the error budget described in <a href="https://asksumanta.com/insights/slos-error-budgets-small-teams/">SLOs and error budgets for small teams</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I review and design platforms so that deploys, upgrades and scaling stop being risky events. I am based in India, the United States and the UAE, working globally. See how I work as a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</title><link>https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</link><guid isPermaLink="true">https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</guid><pubDate>Sat, 19 Dec 2026 21:24:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><category>platform</category><description>Anthropic&#x27;s sign-in beta and Linked billing let an AI provider handle your users&#x27; identity and pay for usage. How to adopt both without handing over your account model.</description><content:encoded><![CDATA[<p><em>On 16 December Anthropic launched signing in with Claude in beta. A month earlier it launched Linked billing, which lets your customers pay for the Claude usage in your product through their own Claude organisation. Together they offer to take over two things a SaaS product normally owns: who your users are, and who pays for the AI. Both are worth using. Neither should become the foundation of your account model.</em></p><section class="block">
 <h2>What launched</h2>
 <p>Anthropic's release notes for 16 December list support for signing in with Claude in beta, and say a sign-in app can now be created in the Claude Console without requesting access, tested with up to 10 users and then published for review<sup class="cite"><a href="#ref-1">1</a></sup>. People can sign up or sign in from your website, from your app, or from your connector inside Claude. Anthropic pitches three benefits: acquiring users who add a verified connector in Claude, less drop-off at sign-up, and one login across the connector and your product<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
 <p>Technically it is ordinary OpenID Connect: an authorisation code flow with PKCE, with Anthropic as the OpenID provider. Your app receives a signed ID token with an identifier and, if you ask, the person's email and name. It never sees their Claude credentials. Approving a sign-in does not let your app use Claude on the user's behalf or bill them<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
@@ -2885,48 +2957,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help product and engineering teams design AI features that respect privacy rules by default, from consent flows to data minimisation. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/ai-architect/">AI architecture</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/meta-fine-on-device-data-consent-ai/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 16 November 2026: Italy fines Meta €805 million, Microsoft explains its outage, Maileva&#x27;s 22 million-person leak and a new N-able exploit</title><link>https://asksumanta.com/insights/tech-news-2026-11-16/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-16/</guid><pubDate>Mon, 16 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>governance</category><category>security</category><category>platform</category><description>A CTO&#x27;s take: Italy fines Meta €805M over Android gallery access, Microsoft explains its outage, a La Poste unit leaks 22M records and N-able is hit again.</description><content:encoded><![CDATA[<p><em>Italy&#x27;s data protection authority fined Meta €805 million for accessing phone galleries without proper consent, a reminder that device permissions are personal data decisions. Microsoft gave a preliminary cause for last week&#x27;s outage, a French mail platform confirmed a leak affecting 22 million people, and attackers exploited a new chain against N-able&#x27;s remote management servers.</em></p><p>Today's brief covers stories from 13 to 15 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Privacy</small><div class="dgm-nodes"><span class="hl">Meta fined in Italy<em>device access without consent</em></span><span>Maileva leak<em>22 million recipients</em></span></div></div>
-<div class="dgm-tier"><small>Reliability</small><div class="dgm-nodes"><span>Microsoft 365<em>latent bug exposed by network change</em></span></div></div>
-<div class="dgm-tier"><small>Management tools</small><div class="dgm-nodes"><span class="hl">N-able N-central<em>new exploit chain</em></span></div></div>
-</div>
-<figcaption>Defaults, latent bugs and management tools: three quiet places where large incidents start.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Italy fines Meta €805 million over Android gallery access</h2>
-<p>Italy's data protection authority, the Garante, fined Meta €805 million because the Facebook Android app's gallery suggestions feature, on by default, accessed photos, videos and metadata on users' phones without specific, informed consent, Security Affairs reports<sup class="cite"><a href="#ref-1">1</a></sup>. Meta must ask for separate consent and keep the feature off by default; it said it strongly disagrees and will appeal<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> in the EU, reading data from a user's device needs consent even if nothing leaves the phone. Any app feature that touches photos, contacts, files or sensors should be off by default, explained in a specific prompt and logged. As AI features look for more context from devices, this ruling sets the bar; product and legal should review them together. See the <a href="https://asksumanta.com/fractional-cto-europe/">Europe page</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Microsoft gives a preliminary cause for its outage</h2>
-<p>Microsoft said traffic shifts during routine network maintenance exposed a latent bug from an earlier capacity upgrade, causing connection requests to queue until servers ran out of processing capacity; it found no sign of malicious activity<sup class="cite"><a href="#ref-3">3</a></sup>. ARN reports the disruption lasted about 30 hours and that Microsoft will publish a full post-incident review<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> latent bugs exposed by later changes are among the hardest failures to prevent, even for the largest operators. The lesson for your own systems is to test changes against realistic load and to make rollback fast; the lesson for your suppliers is to plan as if this will happen again. See the <a href="https://asksumanta.com/insights/microsoft-365-outage-impact-playbook/">Microsoft 365 outage playbook</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. A La Poste subsidiary confirms a leak affecting 22 million people</h2>
-<p>Maileva, an online mail service in La Poste's Docaposte group, confirmed on 14 November that names and postal addresses of around 22 million people were stolen in a September attack, Ouest-France reports<sup class="cite"><a href="#ref-5">5</a></sup>. The people affected were recipients of mail sent by Maileva's business customers.</p>
-<p><strong>CTO take:</strong> if you send letters, invoices or notices through a print-and-post provider, your customers' data sits with that provider. Include such services in your supplier inventory, ask how long they keep recipient data and whether they need to keep it at all, and prepare to answer your own customers' questions.</p>
-</section>
-
-<section class="block">
-<h2>4. A new N-able N-central exploit chain is in use</h2>
-<p>Attackers began exploiting a new chain against N-able N-central remote management servers, dubbed 4EverAble2Shell, within hours of a proof of concept being released, BleepingComputer reports<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> this is the second wave against N-central in a week. If your managed service provider runs it, ask for confirmation that their servers are patched or offline, and consider restricting what their remote management agents can do on your systems until they are. See the <a href="https://asksumanta.com/case-studies/japan-securities-third-party-cloud-access/">third-party access case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Review app features that read device data and make sure consent is specific and defaults are off.</li>
-<li>Read Microsoft's post-incident review when published and update your outage plan.</li>
-<li>Add print, mail and notification providers to your supplier inventory.</li>
-<li>Get written confirmation from your managed service provider about N-central.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-16/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/meta-fine-on-device-data-consent-ai/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

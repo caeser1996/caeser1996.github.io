@@ -1,6 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 19 Dec 2026 21:24:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</title><link>https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</link><guid isPermaLink="true">https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</guid><pubDate>Sat, 19 Dec 2026 21:24:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><category>platform</category><description>Anthropic&#x27;s sign-in beta and Linked billing let an AI provider handle your users&#x27; identity and pay for usage. How to adopt both without handing over your account model.</description><content:encoded><![CDATA[<p><em>On 16 December Anthropic launched signing in with Claude in beta. A month earlier it launched Linked billing, which lets your customers pay for the Claude usage in your product through their own Claude organisation. Together they offer to take over two things a SaaS product normally owns: who your users are, and who pays for the AI. Both are worth using. Neither should become the foundation of your account model.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 20 Dec 2026 21:16:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</title><link>https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/</link><guid isPermaLink="true">https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/</guid><pubDate>Sun, 20 Dec 2026 21:16:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>cloud</category><category>architecture</category><description>Rolling updates still drop requests when shutdown, readiness and routing race each other. A checklist for preStop, grace periods, probes, surge settings and PDBs.</description><content:encoded><![CDATA[<p><em>Kubernetes gives you rolling updates, but not zero downtime. That comes from a contract between your application, the routing layer and the rollout controller, and each has a race in it. Most dropped requests during a deploy come from the same few gaps. This checklist closes them.</em></p><section class="block">
+<h2>Why rolling updates still drop requests</h2>
+<p>When a Pod is deleted during a rollout, two things start at the same moment. On the node, the kubelet begins graceful shutdown: it runs any <code>preStop</code> hook, then sends the stop signal to each container. In the control plane, Kubernetes evaluates removing the Pod from the EndpointSlices behind its Service<sup class="cite"><a href="#ref-1">1</a></sup>. Those are parallel, not sequential. Load balancers, proxies and clients learn about the endpoint change a little later, at their own pace.</p>
+<p>So an application that exits or stops accepting connections the instant it receives SIGTERM can still be sent new requests by something that has not caught up yet. Those requests fail. Multiply by every Pod in every deploy and you get the familiar small spike of errors that teams learn to ignore, until a customer with retries turned off notices.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/zero-downtime-kubernetes-deploys-checklist/rolling-update.webp" alt="Diagram of a rolling update: one node shows the old Pod faded out and a new Pod with a new IP address running the updated app, while a Service continues to route to Pods on all three nodes and a Deployment manages the rollout" width="1280" height="1234" loading="lazy"></div><figcaption>A rolling update replaces Pods one at a time while the Service keeps routing. The gaps are in the hand-over: the old Pod leaving and the new one joining. <span class="credit">Source: <a href="https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/" target="_blank" rel="noopener">Kubernetes documentation, Performing a Rolling Update</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>The shutdown sequence you are designing for</h2>
+<ol class="dgm-flow g3">
+<li><b>Pod marked terminating</b><span>Grace period starts; default 30 seconds unless you set it.</span></li>
+<li><b>Endpoints updated</b><span>In parallel, the Pod is marked terminating in EndpointSlices and stops being ready.</span></li>
+<li><b>preStop runs</b><span>A short sleep here lets proxies and load balancers catch up before shutdown.</span></li>
+<li><b>Stop signal sent</b><span>SIGTERM, or the image's STOPSIGNAL; the app stops accepting and drains.</span></li>
+<li><b>In-flight work finishes</b><span>Open requests complete; sidecars stop only after main containers exit.</span></li>
+<li><b>Grace period ends</b><span>Anything still running is killed; design so this never matters.</span></li>
+</ol>
+<p>Every item in the checklist below exists to make steps three to five finish comfortably inside step one's grace period.</p>
+</section>
+
+<section class="block">
+<h2>The checklist</h2>
+<h3>1. Shutdown inside the container</h3>
+<ul>
+<li><b>Handle the stop signal.</b> Kubernetes sends TERM to process 1 in each container, or the image's <code>STOPSIGNAL</code> if the runtime honours it<sup class="cite"><a href="#ref-1">1</a></sup>. If PID 1 is a shell script that does not forward signals, your application never hears it and is killed at the end of the grace period.</li>
+<li><b>Drain, do not exit.</b> On the signal, stop accepting new connections, finish in-flight requests, close keep-alive connections cleanly, then exit.</li>
+<li><b>Add a short preStop wait.</b> A <code>preStop</code> hook runs before the stop signal. Kubernetes has a built-in <code>sleep</code> handler for exactly this, run by the kubelet rather than inside your container<sup class="cite"><a href="#ref-5">5</a></sup>, so you do not need a <code>sleep</code> binary in a minimal image. The wait covers the time other components take to stop routing to the Pod. Measure that time in your environment rather than copying a number.</li>
+<li><b>Size the grace period to fit.</b> The default <code>terminationGracePeriodSeconds</code> is 30 seconds, the <code>preStop</code> hook counts against it, and if the hook overruns the kubelet grants only a one-off 2 second extension<sup class="cite"><a href="#ref-1">1</a></sup>. Grace period must exceed preStop wait plus your longest normal request plus drain time.</li>
+<li><b>Mind sidecars.</b> With native sidecar containers, the kubelet delays stopping sidecars until the last main container has terminated, so a slow main container also delays the sidecars, and a forced termination stops everything at once<sup class="cite"><a href="#ref-1">1</a></sup>. A service mesh proxy that exits first will drop your draining requests; native sidecars fix the ordering, but only inside the grace period.</li>
+</ul>
+
+<h3>2. Readiness and routing</h3>
+<ul>
+<li><b>Readiness means "can serve now".</b> A Pod is added to Service endpoints only when ready. Keep the readiness check local to the instance<sup class="cite"><a href="#ref-6">6</a></sup>.</li>
+<li><b>Never make readiness depend on a shared downstream.</b> If every replica's readiness checks the same database, a database blip marks all of them unready together and the Service has nowhere to send traffic. Degrade inside the app instead.</li>
+<li><b>Keep liveness simple and slower.</b> Liveness restarts containers. A liveness check that fails under load turns a slowdown into a restart storm<sup class="cite"><a href="#ref-6">6</a></sup>. Use a startup probe for slow starters rather than a long liveness delay.</li>
+<li><b>Know what your proxy does with terminating endpoints.</b> Terminating endpoints are reported with <code>ready</code> set to false, and a separate <code>serving</code> condition shows whether they can still serve<sup class="cite"><a href="#ref-4">4</a></sup>. Whether your ingress or mesh uses <code>serving</code> to drain gracefully is implementation-specific; test it rather than assume.</li>
+</ul>
+
+<h3>3. The rollout controller</h3>
+<ul>
+<li><b>Set surge and unavailability deliberately.</b> A Deployment defaults to 25% max unavailable and 25% max surge<sup class="cite"><a href="#ref-2">2</a></sup>. For small replica counts the rounding matters: with few replicas, 25% unavailable can mean one of only a handful gone at once. For latency-sensitive services, prefer <code>maxUnavailable: 0</code> with a surge, and budget the extra capacity.</li>
+<li><b>Use minReadySeconds.</b> A new Pod counts as available only after it has been ready for <code>minReadySeconds</code><sup class="cite"><a href="#ref-2">2</a></sup>. A few seconds of stability before the next old Pod goes catches instances that pass readiness then fall over under real traffic.</li>
+<li><b>Set a progress deadline and watch it.</b> A stalled rollout should fail visibly, not sit half-done. Wire <code>kubectl rollout status</code> or the Deployment's conditions into your pipeline so a bad release stops and alerts.</li>
+<li><b>Check capacity for the surge.</b> During a rollout the Pod count sits between replicas minus max unavailable and replicas plus max surge<sup class="cite"><a href="#ref-2">2</a></sup>. If the cluster cannot schedule the surge Pods, the rollout waits, and with zero unavailability it waits indefinitely.</li>
+</ul>
+
+<h3>4. Disruptions beyond deploys</h3>
+<ul>
+<li><b>PDBs do not guard rollouts.</b> The documentation is explicit: Deployments and StatefulSets are not limited by PodDisruptionBudgets during rolling upgrades<sup class="cite"><a href="#ref-3">3</a></sup>. Rollout safety lives in the workload spec, above.</li>
+<li><b>PDBs do guard drains.</b> Node drains, cluster upgrades and some autoscaler consolidation use the Eviction API, which respects PDBs<sup class="cite"><a href="#ref-3">3</a></sup>. Set a PDB for every service with more than one replica, and consider the <code>AlwaysAllow</code> unhealthy Pod eviction policy so broken Pods do not block maintenance.</li>
+<li><b>Deleting bypasses PDBs.</b> Deleting Pods or Deployments directly is not constrained by a PDB<sup class="cite"><a href="#ref-3">3</a></sup>. Make sure your tooling and runbooks evict rather than delete.</li>
+</ul>
+<div class="callout"><p>The single most common gap I find: an application that exits immediately on SIGTERM, with no preStop wait. It looks fine in testing because test traffic is light. Under real load it drops a little of every deploy, forever.</p></div>
+</section>
+
+<section class="block">
+<h2>Who owns which part</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Application team</small><ol><li>Handle the stop signal and drain</li><li class="hl">Local, honest readiness check</li><li>Measure longest normal request</li></ol></div>
+<div class="dgm-lane"><small>Platform team</small><ol><li>Default preStop sleep and grace period in templates</li><li class="hl">Test ingress behaviour with terminating endpoints</li><li>PDB and eviction policy defaults</li></ol></div>
+<div class="dgm-lane"><small>Release pipeline</small><ol><li>Surge, minReadySeconds and deadline per service</li><li>Fail on stalled rollouts</li><li>Error rate checked during every deploy</li></ol></div>
+</div>
+<figcaption>Zero downtime fails when each team assumes another owns the gap.</figcaption>
+</figure>
+<p>The platform team can make most of this the default through templates or admission policies, so application teams only have to get shutdown and readiness right. Then prove it: run a synthetic load test during a deploy and a node drain, and alert on any error rate change. That test belongs in the same routine as <a href="https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/">making Kubernetes upgrades routine</a>, and the results should feed the error budget described in <a href="https://asksumanta.com/insights/slos-error-budgets-small-teams/">SLOs and error budgets for small teams</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I review and design platforms so that deploys, upgrades and scaling stop being risky events. I am based in India, the United States and the UAE, working globally. See how I work as a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/zero-downtime-kubernetes-deploys-checklist/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</title><link>https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</link><guid isPermaLink="true">https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/</guid><pubDate>Sat, 19 Dec 2026 21:24:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>architecture</category><category>platform</category><description>Anthropic&#x27;s sign-in beta and Linked billing let an AI provider handle your users&#x27; identity and pay for usage. How to adopt both without handing over your account model.</description><content:encoded><![CDATA[<p><em>On 16 December Anthropic launched signing in with Claude in beta. A month earlier it launched Linked billing, which lets your customers pay for the Claude usage in your product through their own Claude organisation. Together they offer to take over two things a SaaS product normally owns: who your users are, and who pays for the AI. Both are worth using. Neither should become the foundation of your account model.</em></p><section class="block">
 <h2>What launched</h2>
 <p>Anthropic's release notes for 16 December list support for signing in with Claude in beta, and say a sign-in app can now be created in the Claude Console without requesting access, tested with up to 10 users and then published for review<sup class="cite"><a href="#ref-1">1</a></sup>. People can sign up or sign in from your website, from your app, or from your connector inside Claude. Anthropic pitches three benefits: acquiring users who add a verified connector in Claude, less drop-off at sign-up, and one login across the connector and your product<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
 <p>Technically it is ordinary OpenID Connect: an authorisation code flow with PKCE, with Anthropic as the OpenID provider. Your app receives a signed ID token with an identifier and, if you ask, the person's email and name. It never sees their Claude credentials. Approving a sign-in does not let your app use Claude on the user's behalf or bill them<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
@@ -3281,48 +3353,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: put the gateway in first; it made every later step cheaper and gave the cost data that justified the rest. Differently: write evaluation sets for each product before starting, not during the first migration. The slowest part was agreeing what "good enough" meant for each customer-facing task. See <a href="https://asksumanta.com/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a> and the <a href="https://asksumanta.com/insights/tech-news-2026-11-23/">tech news for 23 November</a>.</p>
-<p>If you run AI products in Brazil or across Latin America, see my <a href="https://asksumanta.com/regions/">regional work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/brazil-ai-saas-accelerator-portable-inference/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 23 November 2026: Amazon and Decart, an open-weight Inkling 2 Mini, RTX Spark desktops and a ransomware claim against Nvidia</title><link>https://asksumanta.com/insights/tech-news-2026-11-23/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-23/</guid><pubDate>Mon, 23 Nov 2026 08:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>cloud</category><category>security</category><description>A CTO&#x27;s take: Amazon reportedly nears a deal for Decart to run AI on its own chips, Inkling 2 Mini ships open weights, RTX Spark desktops go on sale, Nvidia probes claim.</description><content:encoded><![CDATA[<p><em>Amazon is reported to be close to buying Decart, whose software helps AI models run on AWS&#x27;s own chips. Thinking Machines released Inkling 2 Mini with open weights sized for a laptop, and Nvidia&#x27;s RTX Spark compact desktops went on sale for local AI work. Nvidia also said it is investigating a possible incident at a third-party partner after a ransomware group listed it.</em></p><p>Today's brief covers stories from 20 to 22 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Silicon</small><div class="dgm-nodes"><span class="hl">Amazon and Decart<em>models on custom chips</em></span><span>RTX Spark desktops<em>local AI hardware</em></span></div></div>
-<div class="dgm-tier"><small>Models</small><div class="dgm-nodes"><span>Inkling 2 Mini<em>open weights, laptop-sized</em></span></div></div>
-<div class="dgm-tier"><small>Supply chain</small><div class="dgm-nodes"><span>Nvidia partner incident<em>unverified ransomware claim</em></span></div></div>
-</div>
-<figcaption>A weekend of portability stories: models moving between chips, clouds and desks.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Amazon reportedly nears a deal for Decart</h2>
-<p>Amazon is in advanced talks to buy Decart, a startup whose software helps AI models run across different chips including AWS's own Trainium, in a deal reported at about $7.5 billion that could be announced soon, according to reporting citing the Financial Times<sup class="cite"><a href="#ref-1">1</a></sup>. Nothing has been announced, and reports note Decart was valued at $4 billion earlier in the year<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> the strategic point is software that makes non-Nvidia chips easier to use. If it works, AWS customers get more realistic alternatives for inference, and more price competition. Do not plan around a rumour, but do keep your serving stack portable: standard model formats, a serving layer you control and evaluation sets that let you compare accelerators on your own workloads. See <a href="https://asksumanta.com/insights/llm-inference-serving-vllm/">LLM inference serving</a> and <a href="https://asksumanta.com/insights/ai-memory-squeeze-inference-architecture/">inference architecture under memory constraints</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Thinking Machines releases Inkling 2 Mini with open weights</h2>
-<p>Thinking Machines Lab released Inkling 2 Mini under Apache 2.0, a looped mixture-of-experts model whose middle layers run several times per token, with a reported memory footprint of about 20 GB<sup class="cite"><a href="#ref-3">3</a></sup>. Coverage says it accepts text and images and is pitched to run on well-equipped laptops; benchmark claims come from the lab and independent testers and should be checked against your own tasks<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> capable open-weight models that run on a developer's machine change two things: private experimentation without sending data out, and cheaper fallbacks for routine tasks. Add it to your evaluation set alongside your current models, and record its lineage in your model inventory, as in <a href="https://asksumanta.com/insights/model-provenance-open-weight-models/">model provenance</a>. Licence terms matter: check the acceptable use policy as well as the Apache licence.</p>
-</section>
-
-<section class="block">
-<h2>3. RTX Spark compact desktops go on sale</h2>
-<p>Nvidia said compact desktops built on its RTX Spark platform are now available from ASUS, Dell and MSI, with machines from Acer, GIGABYTE, HP and a Microsoft developer box to follow<sup class="cite"><a href="#ref-5">5</a></sup>. The Next Web reports prices starting at $4,399, with configurations up to 128 GB of unified memory<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> machines like this make local model work practical for small teams: prototyping, fine-tuning small models and running evaluations without cloud queues or data leaving the building. They are not production infrastructure. Treat them as developer workstations, with disk encryption, device management and clear rules on which data may sit on them. See my notes on <a href="https://asksumanta.com/insights/dgx-spark-ai-architect-bench/">an AI architect's desktop bench</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. Nvidia investigates a possible partner incident after a ransomware claim</h2>
-<p>Nvidia said it is investigating an incident that may have affected a third-party partner, after the Gentlemen ransomware group listed the company on its leak site, and that it has found no indication its own systems or networks were affected<sup class="cite"><a href="#ref-7">7</a></sup>. The group had not published evidence at the time of reporting.</p>
-<p><strong>CTO take:</strong> "a partner may be affected" is now the most common shape of a large company's incident. If you share data with partners, know exactly what each one holds, set expectations for notification in contracts and be ready to answer customers before the facts are complete. See <a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">vendor access as perimeter</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Check how portable your model serving is across accelerators and clouds.</li>
-<li>Add a capable small open-weight model to your evaluation set as a fallback candidate.</li>
-<li>Set rules for local AI workstations: encryption, management and permitted data.</li>
-<li>Review what data each partner holds and how quickly they must tell you about incidents.</li>
-</ul>
-<p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If any of these lands on your desk this week, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-23/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you run AI products in Brazil or across Latin America, see my <a href="https://asksumanta.com/regions/">regional work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/brazil-ai-saas-accelerator-portable-inference/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
