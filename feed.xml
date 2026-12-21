@@ -1,6 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 21 Dec 2026 08:52:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 21 December 2026: 1Password&#x27;s breach root cause, cheaper models and a new OT cyberweapon</title><link>https://asksumanta.com/insights/tech-news-2026-12-21/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-21/</guid><pubDate>Mon, 21 Dec 2026 08:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>platform</category><description>A CTO&#x27;s take: 1Password&#x27;s breach root cause, Gemini Helium and Mistral 5 pricing, Claude API TLS changes, the Turntag OT malware and Anthropic&#x27;s Claude Conjectures.</description><content:encoded><![CDATA[<p><em>A quieter pre-holiday stretch, but a useful one. 1Password published a root cause analysis that every engineering leader should read, because the gap was in the release process, not the cryptography. Google and Mistral pushed model prices down again, Anthropic gave API users notice of a TLS change, Dragos named the tenth known piece of industrial control malware, and Anthropic offered scientists money to test what Claude claims to have discovered.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 21 Dec 2026 15:52:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Who pays for the tokens? Letting enterprise customers fund their own AI usage at an Indian B2B SaaS</title><link>https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</guid><pubDate>Mon, 21 Dec 2026 15:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>architecture</category><category>platform</category><description>How an Indian B2B SaaS can let enterprise customers pay for their own Claude usage: per-request billing policy, a usage ledger, refusal rules and data-terms checks.</description><content:encoded><![CDATA[<p><em>A research software company in India sold an AI assistant to global enterprises on a per-seat price. Agentic features made usage, and cost, grow far faster than seats. Its largest customers already paid Anthropic directly and asked to use that relationship. The work was to make who pays for each model call an explicit, auditable decision, without breaking the product for everyone else.</em></p><h2>The situation</h2>
+<p>A software company headquartered in India sold an AI research assistant to market research and insights teams at large companies in Europe, North America and Asia. Analysts used it to plan studies, summarise interviews and draft reports. It was priced per seat, with generous usage, because that was what buyers understood.</p>
+<p>Then the product grew agentic features: multi-step research runs that read many sources and drafted long outputs. Usage per seat stopped being predictable. A few heavy teams generated a large share of model spend, gross margin on those accounts fell, and finance could not say which customers were profitable. At the same time, several of the largest customers already had their own Claude organisations, with negotiated rates and spend commitments, and asked why they were paying twice.</p>
+<p><strong>Why now.</strong> On 17 November 2026 Anthropic launched Linked billing in beta: a customer links their Claude organisation to your app, and your back end chooses on each request whether you or the customer pays<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. On 16 December it added signing in with Claude, also in beta<sup class="cite"><a href="#ref-1">1</a></sup>. For the first time there was a supported way to do what customers were asking for. In India, the DPDP Rules notified in November 2025 put most notice, consent and breach obligations in force from 13 May 2027<sup class="cite"><a href="#ref-5">5</a></sup>, so any new identity or billing flow had to be designed for them now.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>Measure before you price.</b> Every model call attributed to a tenant, a feature and a payer, before any commercial change.</li>
+<li><b>One decision point.</b> Who pays is decided in one place, per request, by policy, not scattered across services.</li>
+<li><b>Bill only what the customer directs.</b> Customer-paid usage is only usage the customer's users cause; evaluations, tests and shared background jobs stay on the company's bill.</li>
+<li><b>No surprises when billing fails.</b> Agreed behaviour, per plan, when a customer's cap or link stops a request.</li>
+<li><b>Data terms checked, not assumed.</b> A customer paying does not mean the customer's agreements cover the request.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Product</small><div class="dgm-nodes"><span>Research assistant<em>chat and agent runs</em></span><span>Background jobs<em>indexing, evaluations</em></span></div></div>
+<div class="dgm-tier"><small>Identity and tenancy</small><div class="dgm-nodes"><span>Account service<em>internal user and tenant IDs</em></span><span>Linked identities<em>SSO, email, Claude</em></span></div></div>
+<div class="dgm-tier"><small>Entitlements</small><div class="dgm-nodes"><span class="hl">Billing mode per tenant<em>company-paid or customer-paid</em></span><span>Plan rules<em>what happens on refusal</em></span></div></div>
+<div class="dgm-tier"><small>AI gateway</small><div class="dgm-nodes"><span class="hl">Billing policy<em>user profile and bill_to per request</em></span><span>Routing and limits<em>models, quotas, retries</em></span></div></div>
+<div class="dgm-tier"><small>Measurement</small><div class="dgm-nodes"><span class="hl">Usage ledger<em>tenant, feature, payer, tokens</em></span><span>Telemetry pipeline<em>collector gateway to stores</em></span></div></div>
+<div class="dgm-tier"><small>Providers</small><div class="dgm-nodes"><span>Claude API<em>Linked billing for eligible tenants</em></span><span>Other models<em>company credentials</em></span></div></div>
+</div>
+<figcaption>Who pays is an entitlement decided per tenant and applied per request in the gateway. The ledger records the outcome of every call.</figcaption>
+</figure>
+<p>Linked billing works through an OAuth app the company registers. An admin or billing user at the customer approves it once, which creates a connection; after that the company's operator service account sends requests naming the customer's user profile, and a <code>billing_policy</code> with <code>bill_to</code> set to the user profile makes the customer pay. Omitting it means the company pays<sup class="cite"><a href="#ref-2">2</a></sup>. That made the gateway the natural place for the rule: it already saw every call.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Request</b><span>A user starts a chat or agent run inside a tenant</span></li>
+<li><b>Resolve</b><span>Tenant, plan and billing mode looked up from internal IDs</span></li>
+<li class="hl"><b>Decide</b><span>Gateway sets or omits the customer billing policy for this call</span></li>
+<li><b>Call</b><span>Request sent; a refusal triggers the plan's agreed rule</span></li>
+<li class="hl"><b>Record</b><span>Ledger stores tenant, feature, payer and usage for the call</span></li>
+<li><b>Reconcile</b><span>Monthly match of ledger, provider usage and invoices</span></li>
+</ol>
+<figcaption>Billing as a per-call decision with a record. The highlighted steps are the ones that did not exist before.</figcaption>
+</figure>
+<p>Telemetry from the gateway went through an OpenTelemetry collector deployed in gateway mode, then into the ledger and the analytics store. Keeping the ledger separate from observability data mattered: traces are sampled, money is not.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/india-saas-ai-cost-pass-through-linked-billing/collector-gateway.webp" alt="Diagram of an OpenTelemetry Collector deployed in gateway mode: a telemetry source sends data through a load balancer to several collector instances, which export to a destination" width="1280" height="319" loading="lazy"></div><figcaption>A collector in gateway mode, the pattern used to carry per-call usage from the AI gateway to the ledger and analytics. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2024/otel-collector-anti-patterns/" target="_blank" rel="noopener">OpenTelemetry blog, Adriana Villela, OpenTelemetry Collector Antipatterns</a> · CC BY 4.0</span></figcaption></figure>
+
+<h2>The hard part: when the customer's bill says no</h2>
+<p>Anthropic's documentation is clear that if a customer cannot be billed, the request is refused and never billed to the app provider instead. Causes include the customer reaching the spend cap they set for the app, running out of eligible credit, or unlinking. The request can be resent as one the provider pays for<sup class="cite"><a href="#ref-2">2</a></sup>. That turns a billing detail into a product decision: what does an analyst see halfway through a research run?</p>
+<p>We agreed rules per plan with product and finance. Interactive chat could complete the current answer on the company's bill and then show a clear message to the customer's admin; long agent runs paused at the next step rather than silently switching payer; background work was always company-paid. Each fallback was recorded in the ledger as its own payer type, so finance could see how often it happened and price for it.</p>
+<p>Eligibility added a second layer. Only organisations that pay Anthropic directly can be billed; marketplace-billed organisations are refused, and a completed link does not prove a customer can be billed<sup class="cite"><a href="#ref-2">2</a></sup>. The pilot therefore checked billing on a small test request after linking, before switching a tenant's mode.</p>
+<div class="callout"><p>The customer paying and the customer's contract applying are different things. Requests billed to a customer still run under the app provider's retention and encryption settings, not the customer's zero data retention or other agreements<sup class="cite"><a href="#ref-2">2</a></sup>. Put that rule in the entitlement service, not in a sales playbook.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Product and finance</small><ol><li>Defined payer types and plan rules</li><li class="hl">Agreed refusal behaviour per plan</li><li>Priced customer-paid tiers</li></ol></div>
+<div class="dgm-lane"><small>Platform engineering</small><ol><li>Attributed every call in the gateway</li><li class="hl">Built the ledger and reconciliation</li><li>Ran the Linked billing pilot</li></ol></div>
+<div class="dgm-lane"><small>Legal and data protection</small><ol><li>Mapped customer agreements to tenants</li><li>Excluded tenants needing their own data terms</li><li>Reviewed notices for new sign-in data</li></ol></div>
+</div>
+<figcaption>Three groups, one question: who pays, and under whose terms.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Measure</b><ul><li>Calls attributed by tenant</li><li>Cost per feature visible</li><li>Heavy usage understood</li></ul></div>
+<div><small>Phase 2</small><b>Separate</b><ul><li>Billing mode per tenant</li><li>Gateway policy in place</li><li>Ledger live</li></ul></div>
+<div><small>Phase 3</small><b>Pilot</b><ul><li>Eligible tenants linked</li><li>Refusal rules tested</li><li>Monthly reconciliation run</li></ul></div>
+<div><small>Phase 4</small><b>Offer</b><ul><li>Customer-paid tier priced</li><li>Contract language updated</li><li>Beta status disclosed</li></ul></div>
+</div>
+<figcaption>Measurement came first and was useful before any customer was linked.</figcaption>
+</figure>
+<p>Signing in with Claude was added as an extra login, not a replacement. Accounts stayed keyed on internal IDs with linked identities, because the <code>sub</code> claim is pairwise per app and <code>email_verified</code> is either true or absent<sup class="cite"><a href="#ref-4">4</a></sup>, and because some Claude Enterprise users cannot sign in with Claude at all<sup class="cite"><a href="#ref-3">3</a></sup>. The broader reasoning is in <a href="https://asksumanta.com/insights/sign-in-with-claude-identity-billing-architecture/">Sign in with Claude: the AI vendor wants your login and your bill</a>.</p>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Where payer is decided</td><td>AI gateway, from tenant entitlements</td><td>Gateway becomes billing-critical and needs change control</td></tr>
+<tr><td>Usage record</td><td>Dedicated ledger, separate from telemetry</td><td>Two pipelines to run; no sampled money</td></tr>
+<tr><td>Refusals</td><td>Per-plan rules, fallbacks recorded as their own payer</td><td>Some cost absorbed; visible and priced</td></tr>
+<tr><td>Regulated tenants</td><td>Kept on the company's agreements</td><td>Fewer tenants eligible for customer-paid usage</td></tr>
+<tr><td>Background jobs and evaluations</td><td>Always company-paid</td><td>Margin on those stays the company's problem</td></tr>
+<tr><td>Beta services</td><td>Pilot with willing customers, disclosed in contracts</td><td>Slower roll-out; no surprise if terms change</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: measure first. Attributing every call to a tenant, feature and payer changed the pricing conversation before any new billing feature was used, and it is the same discipline described in <a href="https://asksumanta.com/insights/focus-finops-ai-cost-allocation/">FOCUS and FinOps for AI cost allocation</a>. Keeping regulated tenants on the company's own agreements by policy also avoided a hard conversation later.</p>
+<p>Differently: bring finance into the gateway design from the start. The refusal rules were really pricing decisions, and agreeing them earlier would have shortened the pilot.</p>
+<p>If your AI features are growing faster than your pricing model, see how I work as a <a href="https://asksumanta.com/fractional-cto-india/">fractional CTO in India</a> and as an <a href="https://asksumanta.com/ai-architect/">AI architect</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and AI architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 21 December 2026: 1Password&#x27;s breach root cause, cheaper models and a new OT cyberweapon</title><link>https://asksumanta.com/insights/tech-news-2026-12-21/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-21/</guid><pubDate>Mon, 21 Dec 2026 08:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>platform</category><description>A CTO&#x27;s take: 1Password&#x27;s breach root cause, Gemini Helium and Mistral 5 pricing, Claude API TLS changes, the Turntag OT malware and Anthropic&#x27;s Claude Conjectures.</description><content:encoded><![CDATA[<p><em>A quieter pre-holiday stretch, but a useful one. 1Password published a root cause analysis that every engineering leader should read, because the gap was in the release process, not the cryptography. Google and Mistral pushed model prices down again, Anthropic gave API users notice of a TLS change, Dragos named the tenth known piece of industrial control malware, and Anthropic offered scientists money to test what Claude claims to have discovered.</em></p><section class="block">
 <h2>Where this week's stories land</h2>
 <figure class="dgm">
 <div class="dgm-stack">
@@ -3273,60 +3358,4 @@
 <div class="callout"><p>Whatever you choose, store levels of separation or provenance with inferred links. "Is this a direct child or five steps away?" is a question users ask, and it is expensive to answer after the fact.</p></div>
 <p>The same thinking applies when graphs feed AI systems. A retrieval layer that expands "heart disease" to its descendants before searching documents needs fast, correct closure, which is why materialised hierarchies often sit underneath <a href="https://asksumanta.com/insights/graphrag-when-it-beats-vector-rag/">GraphRAG</a> and <a href="https://asksumanta.com/insights/text-to-sql-semantic-layer/">semantic layers</a>. For background, see <a href="https://asksumanta.com/insights/ontology-vs-knowledge-graph-vs-semantic-layer/">ontology versus knowledge graph versus semantic layer</a> and <a href="https://asksumanta.com/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies in OMOP</a>.</p>
 <p>If you are designing a knowledge graph that has to be both correct and fast, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Empirical calibration explained: why observational health studies need negative controls</title><link>https://asksumanta.com/insights/empirical-calibration-negative-controls/</link><guid isPermaLink="true">https://asksumanta.com/insights/empirical-calibration-negative-controls/</guid><pubDate>Mon, 23 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>Most observational health studies report confidence intervals that are too narrow. How negative controls and empirical calibration fix it, and how to build them in.</description><content:encoded><![CDATA[<p><em>Real-world evidence is moving from research papers into regulatory submissions, payer decisions and product claims. Yet most observational studies report confidence intervals as if their design had no systematic error. OHDSI&#x27;s work on method validity shows how badly that assumption fails, and offers a practical fix: test the design on questions with known answers, then calibrate. Here is how it works, and what it means for the teams building evidence platforms.</em></p><section class="block">
-<h2>The problem: honest-looking intervals that are not</h2>
-<p>A 95% confidence interval from an observational study accounts for random error: the chance variation from studying a sample. It does not account for systematic error from confounding, selection or measurement problems in the data and design. In observational healthcare data those systematic errors are rarely zero, so the stated 95% interval often contains the true effect far less than 95% of the time.</p>
-<p>The Book of OHDSI makes the point with evidence rather than argument. OHDSI ran the methods in its Methods Library, with various analysis choices, against a benchmark of control questions on four large databases. Several methods separated positive from negative controls well, but most showed high type 1 error and confidence interval coverage well below 95% in most settings<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/empirical-calibration-negative-controls/methods-coverage.webp" alt="Chart of 95 percent confidence interval coverage for case-control, case-crossover, cohort method, self-controlled case series and self-controlled cohort designs across eight outcome categories in four databases, with most points well below the dashed 95 percent line" width="1200" height="1108" loading="lazy"></div><figcaption>Coverage of nominal 95% intervals across designs, outcomes and databases: most fall well short of 95%. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/MethodValidity.html" target="_blank" rel="noopener">The Book of OHDSI, Method Validity</a> · CC0 1.0</span></figcaption></figure>
-<p>The book's conclusion is blunt: without empirical evaluation, which is true for almost all published observational studies, we should assume it is likely that the true effect is not inside the reported 95% interval<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-</section>
-
-<section class="block">
-<h2>The fix: ask questions you already know the answer to</h2>
-<p>The idea, set out by Schuemie and colleagues, is to run the same study design on control questions whose answer is known, and measure how wrong the design is<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<ul>
-<li><strong>Negative controls</strong> are exposure and outcome pairs believed to have no causal relationship. A perfect design would centre their estimates on a relative risk of one. The spread and shift of the actual estimates is the design's systematic error in this data.</li>
-<li><strong>Positive controls</strong> have a known effect. Because real ones are scarce, OHDSI synthesises them by injecting additional outcomes into negative controls, so the true effect size is known<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
-</ul>
-<p>Empirical calibration then fits a model of that systematic error and adjusts the p-values and confidence intervals of the real outcomes accordingly<sup class="cite"><a href="#ref-3">3</a></sup>. In OHDSI's evaluation, calibration restored type 1 error and coverage to close to their nominal values, at the cost of some extra type 2 error and less precision<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/empirical-calibration-negative-controls/p-value-calibration.webp" alt="Funnel plot of relative risk against standard error, with negative control estimates as dots clustered near one, a dashed line marking conventional significance, a shaded calibrated significance region, and two outcomes of interest as diamonds" width="1200" height="900" loading="lazy"></div><figcaption>P-value calibration: dots are negative controls, diamonds are outcomes of interest; the shaded area marks calibrated significance. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/MethodValidity.html" target="_blank" rel="noopener">The Book of OHDSI, Method Validity</a> · CC0 1.0</span></figcaption></figure>
-</section>
-
-<section class="block">
-<h2>How it fits into a study pipeline</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Design</b><span>Pre-specify the study and its analysis choices</span></li>
-<li><b>Controls</b><span>Select negative controls with clinical review; synthesise positive controls</span></li>
-<li class="hl"><b>Run blind</b><span>Execute on controls and outcomes, keeping outcome results hidden</span></li>
-<li class="hl"><b>Diagnose</b><span>Check balance, equipoise and the control distribution</span></li>
-<li><b>Calibrate</b><span>Fit systematic error and calibrate intervals and p-values</span></li>
-<li><b>Unblind</b><span>Report calibrated and uncalibrated results with diagnostics</span></li>
-</ol>
-<figcaption>Controls and calibration are steps in the pipeline, not a statistical afterthought.</figcaption>
-</figure>
-<p>OHDSI provides the pieces as open-source R packages: EmpiricalCalibration fits the systematic error distribution and calibrates estimates<sup class="cite"><a href="#ref-4">4</a></sup>, and MethodEvaluation synthesises positive controls and computes performance metrics<sup class="cite"><a href="#ref-5">5</a></sup>. Because they work on the OMOP Common Data Model, the same study package can run across data partners and calibrate separately in each database.</p>
-</section>
-
-<section class="block">
-<h2>What it means for the people building evidence platforms</h2>
-<p>For engineering and data leaders, the implications are practical rather than statistical.</p>
-<table class="tbl">
-<thead><tr><th>Platform decision</th><th>Why calibration changes it</th></tr></thead>
-<tbody>
-<tr><td>Control lists as versioned assets</td><td>Negative controls need clinical review and reuse; treat them like code, with owners and history</td></tr>
-<tr><td>Blinding built into the workflow</td><td>Results for outcomes of interest stay hidden until diagnostics pass</td></tr>
-<tr><td>Compute budgeted for controls</td><td>Running dozens of controls per outcome multiplies the work; plan capacity for it</td></tr>
-<tr><td>Report both calibrated and uncalibrated</td><td>Reviewers can see how much systematic error the design carried</td></tr>
-<tr><td>Calibrate per database</td><td>Systematic error differs by data source; one calibration does not fit all</td></tr>
-</tbody>
-</table>
-<div class="callout"><p>Wide calibrated intervals are a feature. They tell you, before anyone acts on a result, that this design and this data cannot answer the question well.</p></div>
-<p>Regulators have set out how they think about real-world evidence; the FDA's framework, for example, focuses on whether real-world data are fit for use and whether study designs can provide adequate evidence<sup class="cite"><a href="#ref-6">6</a></sup>. Measured systematic error is one of the strongest answers to the second question an evidence team can give.</p>
-</section>
-
-<section class="block">
-<h2>The CTO's take</h2>
-<p>If your organisation produces or buys real-world evidence, ask one question of every study: what happened on the negative controls? If there is no answer, the confidence intervals are optimistic by an unknown amount. Building controls, blinding and calibration into the platform costs compute and some process, and it is the cheapest credibility you can buy. Related reading: <a href="https://asksumanta.com/insights/real-world-evidence-study-designs-omop/">real-world evidence study designs</a>, <a href="https://asksumanta.com/insights/omop-data-quality-checks/">OMOP data quality checks</a>, <a href="https://asksumanta.com/insights/federated-health-analytics-ohdsi/">federated health analytics</a> and the <a href="https://asksumanta.com/case-studies/life-sciences-real-world-evidence-network/">real-world evidence network case study</a>.</p>
-<p>If you are building or buying an evidence platform, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and data architect based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/empirical-calibration-negative-controls/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
