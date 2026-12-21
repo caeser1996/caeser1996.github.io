@@ -1,6 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Mon, 21 Dec 2026 08:52:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 21 December 2026: 1Password&#x27;s breach root cause, cheaper models and a new OT cyberweapon</title><link>https://asksumanta.com/insights/tech-news-2026-12-21/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-21/</guid><pubDate>Mon, 21 Dec 2026 08:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>platform</category><description>A CTO&#x27;s take: 1Password&#x27;s breach root cause, Gemini Helium and Mistral 5 pricing, Claude API TLS changes, the Turntag OT malware and Anthropic&#x27;s Claude Conjectures.</description><content:encoded><![CDATA[<p><em>A quieter pre-holiday stretch, but a useful one. 1Password published a root cause analysis that every engineering leader should read, because the gap was in the release process, not the cryptography. Google and Mistral pushed model prices down again, Anthropic gave API users notice of a TLS change, Dragos named the tenth known piece of industrial control malware, and Anthropic offered scientists money to test what Claude claims to have discovered.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Mon, 21 Dec 2026 21:18:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>1Password&#x27;s breach: your release process is a security boundary</title><link>https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/</link><guid isPermaLink="true">https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/</guid><pubDate>Mon, 21 Dec 2026 21:18:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>platform</category><category>leadership</category><description>1Password required review to merge, but not to tag a release. What its root cause analysis teaches engineering leaders about every path to production and CI secrets.</description><content:encoded><![CDATA[<p><em>1Password&#x27;s root cause analysis, published on 17 December, is worth reading for what it is not about. Vaults were not cracked and no zero-day was involved. An attacker who had a developer&#x27;s GitHub token found a way to production that skipped the code review every merge required. Most engineering organisations have a path like that. The job is to find it before someone else does.</em></p><section class="block">
+<h2>What happened</h2>
+<p>1Password disclosed the intrusion in late November<sup class="cite"><a href="#ref-4">4</a></sup> and published its root cause analysis and a technical breakdown on 17 December<sup class="cite"><a href="#ref-2">2</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. I could not read those pages directly from here, so the account below follows The Register's report of them<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>A developer approached on LinkedIn by a bogus recruiter ran a malicious coding exercise on a personal computer on 14 November. The attacker used an existing SSH connection to reach the developer's corporate Linux machine, which lacked the full set of mandatory security tools, and took the developer's GitHub token. Private repositories were downloaded from 17 November, and two days later the attacker's code was running in production. Code review was required to merge, but the release process allowed code to be tagged for deployment without the same checks, and repository-level secrets were reachable through workflows on unreviewed branches. The code ran for 24 minutes before the service was rolled back, long enough to take customer names, email addresses, account metadata and some recovery and invitation tokens from the US environment. 1Password says it found no evidence that encrypted vaults were accessed<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<ol class="dgm-flow g3">
+<li><b>Lure</b><span>Fake recruiter, malicious take-home exercise on a personal machine</span></li>
+<li><b>Pivot</b><span>Existing SSH session into an under-protected corporate laptop</span></li>
+<li><b>Token</b><span>Developer's GitHub credential taken; private code downloaded</span></li>
+<li class="hl"><b>Secrets</b><span>Repository secrets read through workflows on unreviewed branches</span></li>
+<li class="hl"><b>Release</b><span>Code tagged for deployment without the review merges required</span></li>
+<li><b>Impact</b><span>24 minutes in production; customer data from one region taken</span></li>
+</ol>
+<p>Steps one to three are endpoint security, and 1Password has responded there: retiring corporate Linux machines, technically blocking inbound remote connections, and requiring full tooling until then<sup class="cite"><a href="#ref-1">1</a></sup>. Steps four and five are the ones I want engineering leaders to dwell on, because they turned a stolen developer credential into a production deployment.</p>
+</section>
+
+<section class="block">
+<h2>The argument: review protects a path, not production</h2>
+<p>Branch protection and required reviews are usually configured on the main branch, and teams reasonably think of that as "nothing reaches production unreviewed". But production does not deploy from a review. It deploys from whatever the pipeline is triggered by: a merge, a tag, a release branch, a manual workflow run, a hotfix procedure, an administrator's direct push. Each of those is a path, and each path needs its own control. If any one of them accepts code that never went through review, the review on the others is protecting a door in a building with an open window.</p>
+<p>The secrets problem is the same shape. GitHub's own guidance is blunt: anyone with write access to a repository has read access to all secrets configured in it<sup class="cite"><a href="#ref-5">5</a></sup>, because they can push a branch with a workflow that reads them. A developer token is write access. So repository-level deployment credentials are, in practice, available to anyone who can steal a developer's token.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Usually reviewed</small><div class="dgm-nodes"><span>Merge to main<em>required review, status checks</em></span></div></div>
+<div class="dgm-tier"><small>Often not</small><div class="dgm-nodes"><span class="hl">Release tags<em>who can create or move them?</em></span><span class="hl">Manual workflow runs<em>from which refs?</em></span><span>Release and hotfix branches<em>same rules as main?</em></span></div></div>
+<div class="dgm-tier"><small>Rarely considered</small><div class="dgm-nodes"><span>Admin bypass<em>direct pushes, rule exceptions</em></span><span>Workflows on any branch<em>reading repository secrets</em></span><span>Publishing credentials<em>package and image registries</em></span></div></div>
+</div>
+<figcaption>Every route by which code or credentials can reach production. Review on the top tier protects only that tier.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>What closes each gap</h2>
+<p>The controls already exist in mainstream tooling. The examples below use GitHub because that is where this incident happened; other platforms have equivalents.</p>
+<ul>
+<li><b>Protect tags, not just branches.</b> Rulesets can target tags as well as branches, controlling who can create, update or delete matching tags, and multiple rulesets aggregate so the most restrictive rule wins<sup class="cite"><a href="#ref-7">7</a></sup>. Restrict release tag creation to the release automation, and make the release job verify that the tagged commit is on a protected, reviewed branch.</li>
+<li><b>Move deployment secrets into protected environments.</b> Environment secrets are available only to jobs that use the environment, and only after its protection rules pass. Required reviewers can be set, with an option to prevent people approving runs they triggered themselves, and deployments can be limited to protected or selected branches and tags<sup class="cite"><a href="#ref-6">6</a></sup><sup class="cite"><a href="#ref-5">5</a></sup>. A workflow on an unreviewed branch then cannot reach production credentials at all.</li>
+<li><b>Prefer short-lived credentials.</b> Where the cloud provider supports it, use OpenID Connect federation from the pipeline instead of long-lived keys stored as secrets<sup class="cite"><a href="#ref-5">5</a></sup>, and scope the trust to specific environments and refs.</li>
+<li><b>Minimise the default token.</b> GitHub recommends setting the workflow token's default permission to read-only for repository contents and raising it per job only where needed<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
+<li><b>Treat bypass as a privileged action.</b> Rulesets let you grant bypass to roles, teams or apps<sup class="cite"><a href="#ref-7">7</a></sup>. Keep that list short, review it, and alert when it is used.</li>
+<li><b>Separate publishing credentials.</b> 1Password says it has tightened release controls and restricted access to publishing credentials<sup class="cite"><a href="#ref-1">1</a></sup>. The same applies to package registries and container registries: the people who write code should not hold the keys that publish it.</li>
+</ul>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/release-process-security-boundary-1password-lessons/new-tag-ruleset.webp" alt="GitHub repository Rulesets settings page with the New branch ruleset menu opened to show a New tag ruleset option, above an active organisation ruleset" width="1280" height="412" loading="lazy"></div><figcaption>Tag rulesets sit one menu below branch rulesets, which is roughly how often they get configured. <span class="credit">Source: <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository" target="_blank" rel="noopener">GitHub Docs, Creating rulesets for a repository</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>Two things 1Password got right</h2>
+<p>First, regional separation limited the damage. The stolen records came only from the US environment; European and Canadian environments run on separate infrastructure<sup class="cite"><a href="#ref-1">1</a></sup>. Data residency is usually justified by regulation, but here it also acted as a blast radius boundary.</p>
+<p>Second, defence in depth on the data that mattered. Vaults are end-to-end encrypted, and 1Password says the stolen recovery tokens are not enough on their own to access accounts, because recovery also requires a separate emailed confirmation code, which it has since lengthened<sup class="cite"><a href="#ref-1">1</a></sup>. The pipeline failed; the product's own design held.</p>
+<div class="callout"><p>Ask your team one question this week: "If someone stole one developer's GitHub token tonight, what is the shortest path from that token to production?" If nobody can answer quickly, that is the finding.</p></div>
+</section>
+
+<section class="block">
+<h2>A leadership checklist</h2>
+<table class="tbl">
+<thead><tr><th>Question</th><th>Good answer</th></tr></thead>
+<tbody>
+<tr><td>What triggers a production deploy?</td><td>A written list of every trigger, each with an owner</td></tr>
+<tr><td>Does every trigger require reviewed code?</td><td>Yes, enforced by the platform, verified in the release job</td></tr>
+<tr><td>Where do deployment credentials live?</td><td>Protected environments or federated identity, not repository secrets</td></tr>
+<tr><td>Who can bypass rules?</td><td>A short list, reviewed quarterly, with alerts on use</td></tr>
+<tr><td>Who can publish packages and images?</td><td>Automation only, not individual developers</td></tr>
+<tr><td>Are personal devices separated from corporate access?</td><td>No inbound remote access; corporate access only from managed devices</td></tr>
+<tr><td>Do engineers know the fake-recruiter lure?</td><td>Covered in security training, with an easy way to report it</td></tr>
+</tbody>
+</table>
+<p>None of this is expensive. It is mostly configuration and a few hours of honest mapping. The same discipline applies to AI coding agents, which now hold tokens too; see <a href="https://asksumanta.com/insights/coding-agent-secrets-dont-ask-again/">keeping secrets away from coding agents</a> and <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">AI model supply chain security</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I review delivery pipelines and platform governance for growing engineering teams, mapping the real paths to production and closing the gaps without slowing delivery. I am based in India, the United States and the UAE, working globally. See how I work as a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 21 December 2026: 1Password&#x27;s breach root cause, cheaper models and a new OT cyberweapon</title><link>https://asksumanta.com/insights/tech-news-2026-12-21/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-21/</guid><pubDate>Mon, 21 Dec 2026 08:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>platform</category><description>A CTO&#x27;s take: 1Password&#x27;s breach root cause, Gemini Helium and Mistral 5 pricing, Claude API TLS changes, the Turntag OT malware and Anthropic&#x27;s Claude Conjectures.</description><content:encoded><![CDATA[<p><em>A quieter pre-holiday stretch, but a useful one. 1Password published a root cause analysis that every engineering leader should read, because the gap was in the release process, not the cryptography. Google and Mistral pushed model prices down again, Anthropic gave API users notice of a TLS change, Dragos named the tenth known piece of industrial control malware, and Anthropic offered scientists money to test what Claude claims to have discovered.</em></p><section class="block">
 <h2>Where this week's stories land</h2>
 <figure class="dgm">
 <div class="dgm-stack">
@@ -2913,47 +2983,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help leadership teams decide what debt to pay down, fund it sensibly and modernise systems without stopping the business. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, <a href="https://asksumanta.com/how-i-work/">how I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/technical-debt-without-a-rewrite/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 17 November 2026: US licences for AI chips to five countries, a Nordic AI gigafactory consortium, AMD closes World Labs and a nervous week for AI stocks</title><link>https://asksumanta.com/insights/tech-news-2026-11-17/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-17/</guid><pubDate>Tue, 17 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>platform</category><category>governance</category><description>A CTO&#x27;s take: the US requires licences for AI chips to five countries, a Nordic AI gigafactory bid forms, AMD closes World Labs and AI stocks slide.</description><content:encoded><![CDATA[<p><em>The US moved to require licences for advanced AI chips going to Indonesia, Malaysia, Singapore, Thailand and Brazil, including to curb remote access through overseas data centres. In Europe, five companies formed a consortium to bid for an EU AI gigafactory. AMD completed its purchase of World Labs, and AI stocks fell ahead of Nvidia&#x27;s results and Anthropic&#x27;s expected listing.</em></p><p>Today's brief covers stories from 15 to 16 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Rules</small><div class="dgm-nodes"><span class="hl">US chip licences<em>Indonesia, Malaysia, Singapore, Thailand, Brazil</em></span></div></div>
-<div class="dgm-tier"><small>Capacity</small><div class="dgm-nodes"><span>AI Gigafactory Northern<em>distributed Nordic-Baltic bid</em></span></div></div>
-<div class="dgm-tier"><small>Industry</small><div class="dgm-nodes"><span>AMD and World Labs<em>deal closed</em></span><span>Markets<em>AI stocks slide</em></span></div></div>
-</div>
-<figcaption>Where AI compute can be built and used is becoming as much a policy question as an engineering one.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. The US requires licences for advanced AI chips to five countries</h2>
-<p>The Commerce Department's Bureau of Industry and Security issued a rule requiring licences for exports of advanced AI chips and the systems containing them to Indonesia, Malaysia, Singapore, Thailand and Brazil, citing diversion risk, DCD reports<sup class="cite"><a href="#ref-1">1</a></sup>. Nextgov reports the rule also aims to stop controls being circumvented through remote access to data centres in third countries; reporting says companies headquartered in the US are exempt if they meet reporting requirements<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> if you use or plan GPU capacity in South-East Asia or Brazil through non-US providers, expect new paperwork, delays and possibly higher prices. Ask providers how the rule affects their supply and existing contracts, and keep alternatives in other regions. If you operate data centres in these markets, know your customers and where their ownership sits. See <a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">AI capacity contracts</a> and the <a href="https://asksumanta.com/fractional-cto-singapore/">Singapore page</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Five European firms form a consortium to bid for an EU AI gigafactory</h2>
-<p>Nokia, Nscale, Skeleton, Telia and Verda formed AI Gigafactory Northern to bid in the EU's AI gigafactory programme, proposing one AI facility spread across sites in the Nordic and Baltic region<sup class="cite"><a href="#ref-3">3</a></sup>. The Next Web reports initial sites in Finland, Estonia and Latvia, with a Swedish site to be confirmed<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> European sovereign AI capacity is moving from policy to bids, but it will take years to arrive. If EU data residency or sovereignty matters to your customers, plan with today's providers and watch these projects as future options rather than near-term capacity. See the <a href="https://asksumanta.com/case-studies/eu-telecom-sovereign-llm-platform/">sovereign LLM platform case study</a> and the <a href="https://asksumanta.com/fractional-cto-europe/">Europe page</a>.</p>
-</section>
-
-<section class="block">
-<h2>3. AMD completes its acquisition of World Labs</h2>
-<p>AMD said it completed its acquisition of World Labs, which builds models that create and simulate interactive 3D environments, and that co-founder Fei-Fei Li joins AMD as executive vice president and chief scientist<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> chipmakers are buying model and research teams to make their hardware more attractive. For buyers, more credible alternatives to a single accelerator vendor are good news, but only if your software stack can use them. Keep serving layers portable across hardware where you can.</p>
-</section>
-
-<section class="block">
-<h2>4. AI stocks slide ahead of a big week</h2>
-<p>US tech stocks fell on 16 November, with AI-linked names hit hardest, ahead of Nvidia's quarterly results and Anthropic's expected market debut later in the week, CNN reports<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> market swings rarely change engineering plans, but they shape the financing behind AI capacity and pricing. Keep contracts flexible and avoid building on a single provider whose economics you cannot see.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Ask GPU and AI cloud providers in South-East Asia and Brazil how the new US rule affects them.</li>
-<li>Check where your AI capacity is planned and whether it relies on a single region or provider.</li>
-<li>Review how portable your model serving is across hardware vendors.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-17/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/technical-debt-without-a-rewrite/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

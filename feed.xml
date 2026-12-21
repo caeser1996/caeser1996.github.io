@@ -1,6 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 21 Dec 2026 15:52:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Who pays for the tokens? Letting enterprise customers fund their own AI usage at an Indian B2B SaaS</title><link>https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</guid><pubDate>Mon, 21 Dec 2026 15:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>architecture</category><category>platform</category><description>How an Indian B2B SaaS can let enterprise customers pay for their own Claude usage: per-request billing policy, a usage ledger, refusal rules and data-terms checks.</description><content:encoded><![CDATA[<p><em>A research software company in India sold an AI assistant to global enterprises on a per-seat price. Agentic features made usage, and cost, grow far faster than seats. Its largest customers already paid Anthropic directly and asked to use that relationship. The work was to make who pays for each model call an explicit, auditable decision, without breaking the product for everyone else.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 21 Dec 2026 21:18:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>1Password&#x27;s breach: your release process is a security boundary</title><link>https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/</link><guid isPermaLink="true">https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/</guid><pubDate>Mon, 21 Dec 2026 21:18:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>platform</category><category>leadership</category><description>1Password required review to merge, but not to tag a release. What its root cause analysis teaches engineering leaders about every path to production and CI secrets.</description><content:encoded><![CDATA[<p><em>1Password&#x27;s root cause analysis, published on 17 December, is worth reading for what it is not about. Vaults were not cracked and no zero-day was involved. An attacker who had a developer&#x27;s GitHub token found a way to production that skipped the code review every merge required. Most engineering organisations have a path like that. The job is to find it before someone else does.</em></p><section class="block">
+<h2>What happened</h2>
+<p>1Password disclosed the intrusion in late November<sup class="cite"><a href="#ref-4">4</a></sup> and published its root cause analysis and a technical breakdown on 17 December<sup class="cite"><a href="#ref-2">2</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. I could not read those pages directly from here, so the account below follows The Register's report of them<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>A developer approached on LinkedIn by a bogus recruiter ran a malicious coding exercise on a personal computer on 14 November. The attacker used an existing SSH connection to reach the developer's corporate Linux machine, which lacked the full set of mandatory security tools, and took the developer's GitHub token. Private repositories were downloaded from 17 November, and two days later the attacker's code was running in production. Code review was required to merge, but the release process allowed code to be tagged for deployment without the same checks, and repository-level secrets were reachable through workflows on unreviewed branches. The code ran for 24 minutes before the service was rolled back, long enough to take customer names, email addresses, account metadata and some recovery and invitation tokens from the US environment. 1Password says it found no evidence that encrypted vaults were accessed<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<ol class="dgm-flow g3">
+<li><b>Lure</b><span>Fake recruiter, malicious take-home exercise on a personal machine</span></li>
+<li><b>Pivot</b><span>Existing SSH session into an under-protected corporate laptop</span></li>
+<li><b>Token</b><span>Developer's GitHub credential taken; private code downloaded</span></li>
+<li class="hl"><b>Secrets</b><span>Repository secrets read through workflows on unreviewed branches</span></li>
+<li class="hl"><b>Release</b><span>Code tagged for deployment without the review merges required</span></li>
+<li><b>Impact</b><span>24 minutes in production; customer data from one region taken</span></li>
+</ol>
+<p>Steps one to three are endpoint security, and 1Password has responded there: retiring corporate Linux machines, technically blocking inbound remote connections, and requiring full tooling until then<sup class="cite"><a href="#ref-1">1</a></sup>. Steps four and five are the ones I want engineering leaders to dwell on, because they turned a stolen developer credential into a production deployment.</p>
+</section>
+
+<section class="block">
+<h2>The argument: review protects a path, not production</h2>
+<p>Branch protection and required reviews are usually configured on the main branch, and teams reasonably think of that as "nothing reaches production unreviewed". But production does not deploy from a review. It deploys from whatever the pipeline is triggered by: a merge, a tag, a release branch, a manual workflow run, a hotfix procedure, an administrator's direct push. Each of those is a path, and each path needs its own control. If any one of them accepts code that never went through review, the review on the others is protecting a door in a building with an open window.</p>
+<p>The secrets problem is the same shape. GitHub's own guidance is blunt: anyone with write access to a repository has read access to all secrets configured in it<sup class="cite"><a href="#ref-5">5</a></sup>, because they can push a branch with a workflow that reads them. A developer token is write access. So repository-level deployment credentials are, in practice, available to anyone who can steal a developer's token.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Usually reviewed</small><div class="dgm-nodes"><span>Merge to main<em>required review, status checks</em></span></div></div>
+<div class="dgm-tier"><small>Often not</small><div class="dgm-nodes"><span class="hl">Release tags<em>who can create or move them?</em></span><span class="hl">Manual workflow runs<em>from which refs?</em></span><span>Release and hotfix branches<em>same rules as main?</em></span></div></div>
+<div class="dgm-tier"><small>Rarely considered</small><div class="dgm-nodes"><span>Admin bypass<em>direct pushes, rule exceptions</em></span><span>Workflows on any branch<em>reading repository secrets</em></span><span>Publishing credentials<em>package and image registries</em></span></div></div>
+</div>
+<figcaption>Every route by which code or credentials can reach production. Review on the top tier protects only that tier.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>What closes each gap</h2>
+<p>The controls already exist in mainstream tooling. The examples below use GitHub because that is where this incident happened; other platforms have equivalents.</p>
+<ul>
+<li><b>Protect tags, not just branches.</b> Rulesets can target tags as well as branches, controlling who can create, update or delete matching tags, and multiple rulesets aggregate so the most restrictive rule wins<sup class="cite"><a href="#ref-7">7</a></sup>. Restrict release tag creation to the release automation, and make the release job verify that the tagged commit is on a protected, reviewed branch.</li>
+<li><b>Move deployment secrets into protected environments.</b> Environment secrets are available only to jobs that use the environment, and only after its protection rules pass. Required reviewers can be set, with an option to prevent people approving runs they triggered themselves, and deployments can be limited to protected or selected branches and tags<sup class="cite"><a href="#ref-6">6</a></sup><sup class="cite"><a href="#ref-5">5</a></sup>. A workflow on an unreviewed branch then cannot reach production credentials at all.</li>
+<li><b>Prefer short-lived credentials.</b> Where the cloud provider supports it, use OpenID Connect federation from the pipeline instead of long-lived keys stored as secrets<sup class="cite"><a href="#ref-5">5</a></sup>, and scope the trust to specific environments and refs.</li>
+<li><b>Minimise the default token.</b> GitHub recommends setting the workflow token's default permission to read-only for repository contents and raising it per job only where needed<sup class="cite"><a href="#ref-5">5</a></sup>.</li>
+<li><b>Treat bypass as a privileged action.</b> Rulesets let you grant bypass to roles, teams or apps<sup class="cite"><a href="#ref-7">7</a></sup>. Keep that list short, review it, and alert when it is used.</li>
+<li><b>Separate publishing credentials.</b> 1Password says it has tightened release controls and restricted access to publishing credentials<sup class="cite"><a href="#ref-1">1</a></sup>. The same applies to package registries and container registries: the people who write code should not hold the keys that publish it.</li>
+</ul>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/release-process-security-boundary-1password-lessons/new-tag-ruleset.webp" alt="GitHub repository Rulesets settings page with the New branch ruleset menu opened to show a New tag ruleset option, above an active organisation ruleset" width="1280" height="412" loading="lazy"></div><figcaption>Tag rulesets sit one menu below branch rulesets, which is roughly how often they get configured. <span class="credit">Source: <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository" target="_blank" rel="noopener">GitHub Docs, Creating rulesets for a repository</a> · CC BY 4.0</span></figcaption></figure>
+</section>
+
+<section class="block">
+<h2>Two things 1Password got right</h2>
+<p>First, regional separation limited the damage. The stolen records came only from the US environment; European and Canadian environments run on separate infrastructure<sup class="cite"><a href="#ref-1">1</a></sup>. Data residency is usually justified by regulation, but here it also acted as a blast radius boundary.</p>
+<p>Second, defence in depth on the data that mattered. Vaults are end-to-end encrypted, and 1Password says the stolen recovery tokens are not enough on their own to access accounts, because recovery also requires a separate emailed confirmation code, which it has since lengthened<sup class="cite"><a href="#ref-1">1</a></sup>. The pipeline failed; the product's own design held.</p>
+<div class="callout"><p>Ask your team one question this week: "If someone stole one developer's GitHub token tonight, what is the shortest path from that token to production?" If nobody can answer quickly, that is the finding.</p></div>
+</section>
+
+<section class="block">
+<h2>A leadership checklist</h2>
+<table class="tbl">
+<thead><tr><th>Question</th><th>Good answer</th></tr></thead>
+<tbody>
+<tr><td>What triggers a production deploy?</td><td>A written list of every trigger, each with an owner</td></tr>
+<tr><td>Does every trigger require reviewed code?</td><td>Yes, enforced by the platform, verified in the release job</td></tr>
+<tr><td>Where do deployment credentials live?</td><td>Protected environments or federated identity, not repository secrets</td></tr>
+<tr><td>Who can bypass rules?</td><td>A short list, reviewed quarterly, with alerts on use</td></tr>
+<tr><td>Who can publish packages and images?</td><td>Automation only, not individual developers</td></tr>
+<tr><td>Are personal devices separated from corporate access?</td><td>No inbound remote access; corporate access only from managed devices</td></tr>
+<tr><td>Do engineers know the fake-recruiter lure?</td><td>Covered in security training, with an easy way to report it</td></tr>
+</tbody>
+</table>
+<p>None of this is expensive. It is mostly configuration and a few hours of honest mapping. The same discipline applies to AI coding agents, which now hold tokens too; see <a href="https://asksumanta.com/insights/coding-agent-secrets-dont-ask-again/">keeping secrets away from coding agents</a> and <a href="https://asksumanta.com/insights/ai-model-supply-chain-security/">AI model supply chain security</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I review delivery pipelines and platform governance for growing engineering teams, mapping the real paths to production and closing the gaps without slowing delivery. I am based in India, the United States and the UAE, working globally. See how I work as a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Who pays for the tokens? Letting enterprise customers fund their own AI usage at an Indian B2B SaaS</title><link>https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</guid><pubDate>Mon, 21 Dec 2026 15:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>architecture</category><category>platform</category><description>How an Indian B2B SaaS can let enterprise customers pay for their own Claude usage: per-request billing policy, a usage ledger, refusal rules and data-terms checks.</description><content:encoded><![CDATA[<p><em>A research software company in India sold an AI assistant to global enterprises on a per-seat price. Agentic features made usage, and cost, grow far faster than seats. Its largest customers already paid Anthropic directly and asked to use that relationship. The work was to make who pays for each model call an explicit, auditable decision, without breaking the product for everyone else.</em></p><h2>The situation</h2>
 <p>A software company headquartered in India sold an AI research assistant to market research and insights teams at large companies in Europe, North America and Asia. Analysts used it to plan studies, summarise interviews and draft reports. It was priced per seat, with generous usage, because that was what buyers understood.</p>
 <p>Then the product grew agentic features: multi-step research runs that read many sources and drafted long outputs. Usage per seat stopped being predictable. A few heavy teams generated a large share of model spend, gross margin on those accounts fell, and finance could not say which customers were profitable. At the same time, several of the largest customers already had their own Claude organisations, with negotiated rates and spend commitments, and asked why they were paying twice.</p>
 <p><strong>Why now.</strong> On 17 November 2026 Anthropic launched Linked billing in beta: a customer links their Claude organisation to your app, and your back end chooses on each request whether you or the customer pays<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. On 16 December it added signing in with Claude, also in beta<sup class="cite"><a href="#ref-1">1</a></sup>. For the first time there was a supported way to do what customers were asking for. In India, the DPDP Rules notified in November 2025 put most notice, consent and breach obligations in force from 13 May 2027<sup class="cite"><a href="#ref-5">5</a></sup>, so any new identity or billing flow had to be designed for them now.</p>
@@ -3294,68 +3364,4 @@
 <li>Capacity planners: stress-test multi-year AI commitments against lower usage and newer hardware.</li>
 </ul>
 <p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If any of these lands on your desk this week, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-25/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Materialise or infer? Three ways to handle hierarchies in a knowledge graph</title><link>https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/</link><guid isPermaLink="true">https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/</guid><pubDate>Tue, 24 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>knowledge-graph</category><category>ontology</category><category>architecture</category><description>Should a knowledge graph store every ancestor link, compute them at query time or let a reasoner infer them? A comparison of the three, with a real example from OMOP.</description><content:encoded><![CDATA[<p><em>Almost every useful knowledge graph has hierarchies: product categories, organisational units, diagnoses, regulations. The moment someone asks for everything under a node, you face a design choice that shapes performance, correctness and cost for years: store every ancestor relationship, walk the hierarchy at query time, or let a reasoner infer it. Here is how the three compare, using one of the largest production examples in healthcare.</em></p><section class="block">
-<h2>The question every hierarchy eventually gets</h2>
-<p>"Show me everything under this." Every patient with any form of heart disease. Every product in any subcategory of outdoor equipment. Every control that inherits from a regulation's article. Direct parent links answer "what is immediately above this?". They do not answer "what is anywhere below this?" without walking the tree.</p>
-<p>There are three ways to provide that answer, and real systems usually combine them. The right mix depends on how often the hierarchy changes, how deep it is, how often deep questions are asked and how many kinds of relationship need to combine.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Materialise</small><div class="dgm-nodes"><span class="hl">Closure table<em>every ancestor pair stored</em></span><span>Fast reads<em>one lookup</em></span><span>Costly change<em>recompute on update</em></span></div></div>
-<div class="dgm-tier"><small>Compute at query time</small><div class="dgm-nodes"><span class="hl">Recursive queries<em>property paths, recursive CTEs</em></span><span>Always current<em>no rebuild</em></span><span>Slower deep reads<em>walk each time</em></span></div></div>
-<div class="dgm-tier"><small>Reason</small><div class="dgm-nodes"><span class="hl">Rule-based inference<em>RDFS, OWL 2 RL</em></span><span>Combines rules<em>not just one hierarchy</em></span><span>Needs discipline<em>profiles, testing</em></span></div></div>
-</div>
-<figcaption>Three ways to answer "everything under this", each trading freshness, speed and expressiveness differently.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>Option 1: materialise the closure</h2>
-<p>The OMOP Standardized Vocabularies are a good production example. Direct hierarchical links between clinical concepts are stored as "Is a" and "Subsumes" relationships, and every higher-degree ancestry is inferred and stored in a separate CONCEPT_ANCESTOR table, with the minimum and maximum number of steps between ancestor and descendant<sup class="cite"><a href="#ref-1">1</a></sup>. Every concept is also stored as its own descendant at zero steps, which makes "this concept or anything below it" a single join.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/materialise-or-infer-knowledge-graph-hierarchies/concept-ancestor.webp" alt="Diagram of the hierarchy above and below atrial fibrillation, from specific types such as persistent and paroxysmal atrial fibrillation up through fibrillation, supraventricular arrhythmia, cardiac arrhythmia and heart disease to disease of the cardiovascular system, with labels for concepts, direct relationships, ancestry relationships and levels of separation" width="1200" height="784" loading="lazy"></div><figcaption>Direct relationships plus a materialised ancestor table with levels of separation: how OMOP answers "everything under this" in one lookup. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/StandardizedVocabularies.html" target="_blank" rel="noopener">The Book of OHDSI, Standardized Vocabularies</a> · CC0 1.0</span></figcaption></figure>
-<p>This works because the vocabulary changes in releases, not continuously, and because cohort definitions query descendants constantly. Rebuilding the closure at release time is cheap compared with walking the hierarchy in every analytical query across many databases. The trade-off is that the closure is only as current as the last rebuild, and its size grows with depth and breadth.</p>
-</section>
-
-<section class="block">
-<h2>Option 2: compute at query time</h2>
-<p>Graph and relational query languages can walk hierarchies directly. SPARQL 1.1 property paths let a query follow a relationship one or more times, such as every subclass of a class at any depth<sup class="cite"><a href="#ref-2">2</a></sup>. In SQL, a recursive common table expression does the same over a parent-child table<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p>The advantage is that answers always reflect the current data, with nothing to rebuild. The cost is paid on every deep query, and it grows with depth, fan-out and concurrency. For a hierarchy of a few levels that changes daily, such as an organisation chart or a product catalogue under active editing, this is often the right default.</p>
-</section>
-
-<section class="block">
-<h2>Option 3: let a reasoner infer</h2>
-<p>Reasoning goes further than one hierarchy. RDF Schema semantics already define entailments such as subclass transitivity and inheriting types through subclass relationships<sup class="cite"><a href="#ref-4">4</a></sup>. OWL adds property characteristics, equivalences and more, and its profiles exist to keep reasoning tractable: OWL 2 RL, for example, is designed so that inference can be implemented with rule-based technology<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p>This earns its keep when several rules interact: a part-of relationship that is transitive, combined with a subclass hierarchy, combined with an equivalence between two vocabularies. Writing those combinations into queries by hand is where errors creep in. The discipline required is real: choose a profile, test inferences against expected results, and watch for unintended conclusions from loosely modelled axioms. See <a href="https://asksumanta.com/insights/skos-vs-owl-enterprise-taxonomies/">SKOS versus OWL</a> and <a href="https://asksumanta.com/insights/shacl-validation-knowledge-graphs/">SHACL validation</a>.</p>
-</section>
-
-<section class="block">
-<h2>Side by side</h2>
-<table class="tbl">
-<thead><tr><th>Question</th><th>Materialise</th><th>Compute at query time</th><th>Reason</th></tr></thead>
-<tbody>
-<tr><td>Read speed for deep queries</td><td>Fastest</td><td>Slows with depth</td><td>Fast if results are materialised</td></tr>
-<tr><td>Freshness</td><td>As of last rebuild</td><td>Always current</td><td>As of last inference run, or live if computed</td></tr>
-<tr><td>Change cost</td><td>Rebuild affected closure</td><td>None</td><td>Re-run inference</td></tr>
-<tr><td>Storage</td><td>Grows with depth and breadth</td><td>Minimal</td><td>Grows with inferred facts</td></tr>
-<tr><td>Expressiveness</td><td>One relationship type at a time</td><td>What you write in the query</td><td>Rules combine across relationships</td></tr>
-<tr><td>Best fit</td><td>Released vocabularies, analytics</td><td>Small or fast-changing hierarchies</td><td>Interacting rules, multiple ontologies</td></tr>
-</tbody>
-</table>
-</section>
-
-<section class="block">
-<h2>How I choose</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Change rate</b><span>Does the hierarchy change in releases or continuously?</span></li>
-<li><b>Query shape</b><span>How often are deep "everything under" questions asked?</span></li>
-<li class="hl"><b>Rule count</b><span>Is it one hierarchy, or several relationships that must combine?</span></li>
-<li><b>Scale</b><span>How large would the closure or inferred graph become?</span></li>
-<li class="hl"><b>Hybrid</b><span>Materialise the hot, stable paths; compute or reason over the rest</span></li>
-<li><b>Test</b><span>Keep expected answers as tests, whichever approach you choose</span></li>
-</ol>
-<figcaption>Most production graphs end up hybrid: materialise what is stable and hot, compute what changes.</figcaption>
-</figure>
-<div class="callout"><p>Whatever you choose, store levels of separation or provenance with inferred links. "Is this a direct child or five steps away?" is a question users ask, and it is expensive to answer after the fact.</p></div>
-<p>The same thinking applies when graphs feed AI systems. A retrieval layer that expands "heart disease" to its descendants before searching documents needs fast, correct closure, which is why materialised hierarchies often sit underneath <a href="https://asksumanta.com/insights/graphrag-when-it-beats-vector-rag/">GraphRAG</a> and <a href="https://asksumanta.com/insights/text-to-sql-semantic-layer/">semantic layers</a>. For background, see <a href="https://asksumanta.com/insights/ontology-vs-knowledge-graph-vs-semantic-layer/">ontology versus knowledge graph versus semantic layer</a> and <a href="https://asksumanta.com/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies in OMOP</a>.</p>
-<p>If you are designing a knowledge graph that has to be both correct and fast, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-25/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
