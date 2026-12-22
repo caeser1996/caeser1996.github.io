@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) with Consent Mode v2 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'], wait_for_update: 500});
+  try { var c = localStorage.getItem('consent'); if (c === 'granted' || c === 'denied') gtag('consent', 'update', {analytics_storage: c}); } catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8TKBV1S98Q"></script>
+<script>
+  gtag('js', new Date());
+
+  gtag('config', 'G-8TKBV1S98Q', {content_group: (function(p){return p==='/'?'Home':p.indexOf('/insights/')===0?'Insights':p.indexOf('/case-studies/')===0?'Case studies':'Services';})(location.pathname)});
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Right to erasure in a lakehouse: when DELETE does not delete</title>
+<meta name="description" content="In an Iceberg lakehouse a DELETE leaves the row on disk until files are rewritten, snapshots expire and tags let go. How to design erasure that actually removes data." />
+<meta name="keywords" content="right to erasure lakehouse, GDPR Article 17 data lake, Iceberg delete personal data, deletion vectors, expire_snapshots, remove_orphan_files, Iceberg tags retention max-ref-age, rewrite_data_files delete-ratio-threshold, privacy engineering data platform, data retention architecture" />
+<meta name="author" content="Sumanta Mukhopadhyay" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/" />
+<meta name="theme-color" content="#fafafa" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: insights and case studies" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: daily tech news" href="/insights/news.xml" />
+<meta property="og:site_name" content="Sumanta Mukhopadhyay" />
+<meta property="og:title" content="Right to erasure in a lakehouse: when DELETE does not delete" />
+<meta property="og:description" content="In an Iceberg lakehouse a DELETE leaves the row on disk until files are rewritten, snapshots expire and tags let go. How to design erasure that actually removes data." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/" />
+<meta property="og:image" content="https://asksumanta.com/assets/og/right-to-erasure-lakehouse-iceberg.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Right to erasure in a lakehouse: when DELETE does not delete" />
+<meta name="twitter:description" content="In an Iceberg lakehouse a DELETE leaves the row on disk until files are rewritten, snapshots expire and tags let go. How to design erasure that actually removes data." />
+<meta name="twitter:image" content="https://asksumanta.com/assets/og/right-to-erasure-lakehouse-iceberg.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "headline": "Right to erasure in a lakehouse: when DELETE does not delete", "description": "In an Iceberg lakehouse a DELETE leaves the row on disk until files are rewritten, snapshots expire and tags let go. How to design erasure that actually removes data.", "datePublished": "2026-12-22T21:24:00+04:00", "dateModified": "2026-12-22T21:24:00+04:00", "articleSection": "Data platforms · Explainer", "genre": "Explainer", "citation": [{"@type": "CreativeWork", "name": "Regulation (EU) 2016/679 (GDPR), Articles 12 and 17", "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"}, {"@type": "CreativeWork", "name": "Iceberg table spec: row-level deletes and deletion vectors", "url": "https://iceberg.apache.org/spec/"}, {"@type": "CreativeWork", "name": "Spark procedures: expire_snapshots, remove_orphan_files, rewrite_data_files", "url": "https://iceberg.apache.org/docs/latest/spark-procedures/"}, {"@type": "CreativeWork", "name": "Maintenance", "url": "https://iceberg.apache.org/docs/latest/maintenance/"}, {"@type": "CreativeWork", "name": "Branching and tagging", "url": "https://iceberg.apache.org/docs/latest/branching/"}], "author": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "publisher": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "mainEntityOfPage": "https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/", "image": "https://asksumanta.com/assets/og/right-to-erasure-lakehouse-iceberg.png", "keywords": "right to erasure lakehouse, GDPR Article 17 data lake, Iceberg delete personal data, deletion vectors, expire_snapshots, remove_orphan_files, Iceberg tags retention max-ref-age, rewrite_data_files delete-ratio-threshold, privacy engineering data platform, data retention architecture", "wordCount": 1190}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://asksumanta.com/"}, {"@type": "ListItem", "position": 2, "name": "Insights", "item": "https://asksumanta.com/insights/"}, {"@type": "ListItem", "position": 3, "name": "Right to erasure in a lakehouse: when DELETE does not delete", "item": "https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does a DELETE in Apache Iceberg remove the data from storage?", "acceptedAnswer": {"@type": "Answer", "text": "Not immediately. Row-level deletes are recorded as delete files or, in format version 3, deletion vectors that mark rows in an existing data file as deleted. The original data file still contains the row until it is rewritten, and older snapshots that reference the original file keep it alive until they are expired and the file is removed."}}, {"@type": "Question", "name": "What keeps old data files around after a delete?", "acceptedAnswer": {"@type": "Answer", "text": "Snapshots. Every write produces a new snapshot and old snapshots keep their files for time travel. expire_snapshots removes old snapshots and the files only they need, but it never removes files still required by a non-expired snapshot, and snapshots referenced by branches or tags are not removed. By default branches and tags never expire."}}, {"@type": "Question", "name": "How quickly does GDPR require erasure?", "acceptedAnswer": {"@type": "Answer", "text": "Article 17 requires erasure without undue delay where a ground applies, and Article 12 requires the controller to respond to a request without undue delay and in any event within one month, extendable by two further months where necessary. The architecture has to let physical removal fit inside that window."}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/site.css?v=cc95c21754" />
+<script>
+  document.documentElement.classList.add('js');
+  var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  try{if(!sessionStorage.getItem('booted')&&!/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('boot');sessionStorage.setItem('booted','1');}}catch(e){}
+</script>
+</head>
+<body class="sub is-post">
+<div class="progress" id="progress"></div>
+<nav class="topnav">
+  <div class="nav-in">
+    <a href="/" class="brand">Sumanta<span>.</span></a>
+    <div class="nav-links" id="navLinks">
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-services">Services<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-services"><div class="nd-grid"><a class="nd-i" href="/fractional-cto/"><b>Fractional CTO</b><span>Part-time technology leadership for startups and scale-ups</span></a><a class="nd-i" href="/ai-architect/"><b>AI &amp; LLM architecture</b><span>RAG, agents and private LLMs that make it to production</span></a><a class="nd-i" href="/ontology-knowledge-graph/"><b>Ontology &amp; knowledge graphs</b><span>Shared meaning for your data, analytics and AI</span></a><a class="nd-i" href="/healthcare-data-architecture/"><b>Healthcare data architecture</b><span>FHIR, OMOP and HIPAA-aligned data platforms</span></a><a class="nd-i" href="/technical-due-diligence/"><b>Technical due diligence</b><span>Independent technology assessment for investors</span></a><a class="nd-i" href="/regions/"><b>Fractional CTO worldwide</b><span>US, UK, Europe, Middle East, India, Singapore and Australia</span></a></div><div class="nd-side"><small>Not sure where to start?</small><p>Answer four questions and get a first diagnosis of your challenge.</p><a class="lnk" href="/#assess">Analyse your challenge →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-work">Work<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-work"><div class="nd-grid"><a class="nd-i" href="/case-studies/"><b>All case studies</b><span>89 anonymised engagements with architecture and flow diagrams</span></a><a class="nd-i" href="/case-studies/#use-cases"><b>Use cases</b><span>Problems I&#x27;m brought in to solve, by sector</span></a><a class="nd-i" href="/case-studies/#snapshots"><b>Engagement snapshots</b><span>Six common problems, the approach and the stack</span></a><a class="nd-i" href="/case-studies/india-saas-ai-cost-pass-through-linked-billing/"><b>AI cost pass-through, Indian B2B SaaS</b><span>Market research software · India</span></a><a class="nd-i" href="/case-studies/saudi-airline-operations-ontology-agents/"><b>Airline operations ontology, Saudi Arabia</b><span>Aviation · Saudi Arabia</span></a><a class="nd-i" href="/case-studies/japan-insurer-llm-model-retirement-programme/"><b>LLM model retirement, Japanese insurer</b><span>Non-life insurance · Japan</span></a></div><div class="nd-side"><small>Confidential by default</small><p>Every case study is an anonymised composite, cited to public sources.</p><a class="lnk" href="/case-studies/">Browse all →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-insights">Insights<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-insights"><div class="nd-grid"><a class="nd-i" href="/insights/"><b>All insights</b><span>205 articles on AI, data, cloud and leadership</span></a><a class="nd-i" href="/insights/#topic-news"><b>Daily tech news</b><span>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</span></a><a class="nd-i" href="/subscribe/"><b>Subscribe via RSS</b><span>Get every new post in Feedly, Inoreader or any reader</span></a><a class="nd-i" href="/insights/right-to-erasure-lakehouse-iceberg/"><b>Right to erasure in a lakehouse: when DELETE does not delete</b></a><a class="nd-i" href="/insights/release-process-security-boundary-1password-lessons/"><b>1Password&#x27;s breach: your release process is a security boundary</b></a><a class="nd-i" href="/insights/tech-news-2026-12-21/"><b>Tech news, 21 December 2026: 1Password&#x27;s breach root cause, cheaper models and a new OT cyberweapon</b></a><a class="nd-i" href="/insights/zero-downtime-kubernetes-deploys-checklist/"><b>Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</b></a><a class="nd-i" href="/insights/sign-in-with-claude-identity-billing-architecture/"><b>Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</b></a></div><div class="nd-side"><small>New every week</small><p>Explainers, playbooks and analysis of new standards and regulation.</p><a class="lnk" href="/insights/">Read the latest →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-about">About<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-about"><div class="nd-grid"><a class="nd-i" href="/about/"><b>About</b><span>Background, credentials and open-source work</span></a><a class="nd-i" href="/expertise/"><b>Expertise</b><span>Practice areas, reference architecture and industries</span></a><a class="nd-i" href="/how-i-work/"><b>How I work</b><span>Playbook, principles and engagement models</span></a><a class="nd-i" href="/how-i-work/#faq"><b>FAQ</b><span>Common questions about working together</span></a><a class="nd-i" href="/#contact"><b>Contact</b><span>Book a call or send a message</span></a></div><div class="nd-side"><small>Take a break</small><p>Defend production from incoming incidents in Orbital Ops, a free sci-fi browser game.</p><a class="lnk" href="/play/">Play now →</a></div></div></div>
+      <a class="nd-l" href="/play/">Play <em>new</em></a>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="kbtn" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+      <button type="button" class="snd" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+      <button class="theme" id="themeBtn" aria-label="Toggle colour theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+      <a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener" class="btn sm mag">Book a call</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="sub-hero">
+    <canvas class="sub-graph" aria-hidden="true"></canvas>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/insights/">Insights</a> <span>/</span> <em>Right to erasure in a lakehouse: when DELETE does not delete</em></div>
+    <div class="kicker">Data platforms · Explainer</div>
+    <h1>Right to erasure in a lakehouse: when DELETE does not delete</h1>
+    <p class="sub-lede">Open table formats made deletes cheap by not deleting. A row-level DELETE in Apache Iceberg writes a marker saying the row is gone; the row itself stays in the original data file, and older snapshots keep pointing at that file for time travel. That is excellent engineering for analytics and a trap for privacy. If you answer erasure requests from a lakehouse, you need to know exactly when the bytes leave storage.</p>
+    <div class="ameta"><span class="fmt">Explainer</span><span>Sumanta Mukhopadhyay</span><time datetime="2026-12-22T21:24:00+04:00">22 Dec 2026 · 21:24 GST</time><span>8 min read</span><span>5 sources</span></div><div class="atags"><span class="tagp">#data</span><span class="tagp">#regulation</span><span class="tagp">#architecture</span></div>
+    <div class="cta-row">
+      <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+      <a class="btn ghost mag" href="/#assess">Analyse your challenge</a>
+    </div>
+  </header>
+
+  <figure class="cover rise"><svg class="cover-svg" viewBox="0 0 1200 420" role="img" aria-label="Explainer cover art"><line x1="100" y1="0" x2="100" y2="420" class="cv-grid"/><line x1="200" y1="0" x2="200" y2="420" class="cv-grid"/><line x1="300" y1="0" x2="300" y2="420" class="cv-grid"/><line x1="400" y1="0" x2="400" y2="420" class="cv-grid"/><line x1="500" y1="0" x2="500" y2="420" class="cv-grid"/><line x1="600" y1="0" x2="600" y2="420" class="cv-grid"/><line x1="700" y1="0" x2="700" y2="420" class="cv-grid"/><line x1="800" y1="0" x2="800" y2="420" class="cv-grid"/><line x1="900" y1="0" x2="900" y2="420" class="cv-grid"/><line x1="1000" y1="0" x2="1000" y2="420" class="cv-grid"/><line x1="1100" y1="0" x2="1100" y2="420" class="cv-grid"/><line x1="0" y1="84" x2="1200" y2="84" class="cv-grid"/><line x1="0" y1="168" x2="1200" y2="168" class="cv-grid"/><line x1="0" y1="252" x2="1200" y2="252" class="cv-grid"/><line x1="0" y1="336" x2="1200" y2="336" class="cv-grid"/><line x1="697" y1="218" x2="710" y2="82" class="cv-edge hl" opacity="0.09"/><line x1="697" y1="218" x2="702" y2="232" class="cv-edge" opacity="0.90"/><line x1="697" y1="218" x2="691" y2="192" class="cv-edge hl" opacity="0.82"/><line x1="697" y1="218" x2="733" y2="350" class="cv-edge" opacity="0.09"/><line x1="697" y1="218" x2="609" y2="313" class="cv-edge" opacity="0.13"/><line x1="697" y1="218" x2="679" y2="76" class="cv-edge" opacity="0.05"/><line x1="697" y1="218" x2="569" y2="147" class="cv-edge" opacity="0.03"/><line x1="953" y1="265" x2="875" y2="178" class="cv-edge" opacity="0.22"/><line x1="953" y1="265" x2="1074" y2="342" class="cv-edge" opacity="0.04"/><line x1="953" y1="265" x2="934" y2="367" class="cv-edge hl" opacity="0.31"/><line x1="953" y1="265" x2="1033" y2="254" class="cv-edge hl" opacity="0.47"/><line x1="953" y1="265" x2="860" y2="193" class="cv-edge" opacity="0.21"/><line x1="953" y1="265" x2="1037" y2="169" class="cv-edge" opacity="0.15"/><line x1="953" y1="265" x2="883" y2="276" class="cv-edge hl" opacity="0.53"/><line x1="953" y1="265" x2="880" y2="378" class="cv-edge" opacity="0.10"/><line x1="953" y1="265" x2="907" y2="313" class="cv-edge hl" opacity="0.56"/><line x1="710" y1="82" x2="721" y2="40" class="cv-edge hl" opacity="0.71"/><line x1="710" y1="82" x2="691" y2="192" class="cv-edge hl" opacity="0.26"/><line x1="710" y1="82" x2="784" y2="36" class="cv-edge hl" opacity="0.42"/><line x1="710" y1="82" x2="679" y2="76" class="cv-edge hl" opacity="0.78"/><line x1="875" y1="178" x2="860" y2="193" class="cv-edge" opacity="0.85"/><line x1="875" y1="178" x2="883" y2="276" class="cv-edge hl" opacity="0.34"/><line x1="875" y1="178" x2="907" y2="313" class="cv-edge hl" opacity="0.07"/><line x1="1074" y1="342" x2="934" y2="367" class="cv-edge hl" opacity="0.05"/><line x1="1074" y1="342" x2="1143" y2="374" class="cv-edge" opacity="0.49"/><line x1="1074" y1="342" x2="1033" y2="254" class="cv-edge hl" opacity="0.35"/><line x1="1074" y1="342" x2="1137" y2="301" class="cv-edge" opacity="0.50"/><line x1="934" y1="367" x2="1033" y2="254" class="cv-edge hl" opacity="0.00"/><line x1="934" y1="367" x2="883" y2="276" class="cv-edge hl" opacity="0.31"/><line x1="934" y1="367" x2="880" y2="378" class="cv-edge hl" opacity="0.63"/><line x1="934" y1="367" x2="907" y2="313" class="cv-edge hl" opacity="0.60"/><line x1="721" y1="40" x2="784" y2="36" class="cv-edge" opacity="0.57"/><line x1="721" y1="40" x2="679" y2="76" class="cv-edge" opacity="0.63"/><line x1="702" y1="232" x2="691" y2="192" class="cv-edge hl" opacity="0.72"/><line x1="702" y1="232" x2="733" y2="350" class="cv-edge" opacity="0.19"/><line x1="702" y1="232" x2="609" y2="313" class="cv-edge" opacity="0.18"/><line x1="1143" y1="374" x2="1137" y2="301" class="cv-edge" opacity="0.52"/><line x1="1033" y1="254" x2="1037" y2="169" class="cv-edge hl" opacity="0.43"/><line x1="1033" y1="254" x2="1137" y2="301" class="cv-edge hl" opacity="0.24"/><line x1="1033" y1="254" x2="907" y2="313" class="cv-edge hl" opacity="0.08"/><line x1="636" y1="384" x2="733" y2="350" class="cv-edge hl" opacity="0.31"/><line x1="636" y1="384" x2="609" y2="313" class="cv-edge hl" opacity="0.49"/><line x1="636" y1="384" x2="547" y2="318" class="cv-edge hl" opacity="0.26"/><line x1="860" y1="193" x2="883" y2="276" class="cv-edge hl" opacity="0.43"/><line x1="860" y1="193" x2="907" y2="313" class="cv-edge hl" opacity="0.14"/><line x1="691" y1="192" x2="609" y2="313" class="cv-edge hl" opacity="0.02"/><line x1="691" y1="192" x2="679" y2="76" class="cv-edge hl" opacity="0.22"/><line x1="691" y1="192" x2="569" y2="147" class="cv-edge hl" opacity="0.13"/><line x1="1037" y1="169" x2="1113" y2="45" class="cv-edge" opacity="0.03"/><line x1="883" y1="276" x2="880" y2="378" class="cv-edge hl" opacity="0.32"/><line x1="883" y1="276" x2="907" y2="313" class="cv-edge hl" opacity="0.70"/><line x1="784" y1="36" x2="679" y2="76" class="cv-edge" opacity="0.25"/><line x1="733" y1="350" x2="609" y2="313" class="cv-edge" opacity="0.14"/><line x1="733" y1="350" x2="880" y2="378" class="cv-edge" opacity="0.00"/><line x1="609" y1="313" x2="547" y2="318" class="cv-edge" opacity="0.59"/><line x1="679" y1="76" x2="569" y2="147" class="cv-edge" opacity="0.13"/><line x1="679" y1="76" x2="552" y2="117" class="cv-edge hl" opacity="0.11"/><line x1="569" y1="147" x2="552" y2="117" class="cv-edge hl" opacity="0.77"/><line x1="880" y1="378" x2="907" y2="313" class="cv-edge hl" opacity="0.53"/><circle cx="697" cy="218" r="3" class="cv-dot"/><circle cx="953" cy="265" r="3" class="cv-dot"/><circle cx="710" cy="82" r="6" class="cv-dot hl"/><circle cx="875" cy="178" r="3" class="cv-dot"/><circle cx="1074" cy="342" r="3" class="cv-dot"/><circle cx="934" cy="367" r="6" class="cv-dot hl"/><circle cx="721" cy="40" r="3" class="cv-dot"/><circle cx="702" cy="232" r="3" class="cv-dot"/><circle cx="1143" cy="374" r="3" class="cv-dot"/><circle cx="1033" cy="254" r="6" class="cv-dot hl"/><circle cx="636" cy="384" r="6" class="cv-dot hl"/><circle cx="860" cy="193" r="3" class="cv-dot"/><circle cx="691" cy="192" r="6" class="cv-dot hl"/><circle cx="1037" cy="169" r="3" class="cv-dot"/><circle cx="883" cy="276" r="6" class="cv-dot hl"/><circle cx="1137" cy="301" r="3" class="cv-dot"/><circle cx="784" cy="36" r="3" class="cv-dot"/><circle cx="733" cy="350" r="3" class="cv-dot"/><circle cx="609" cy="313" r="3" class="cv-dot"/><circle cx="679" cy="76" r="3" class="cv-dot"/><circle cx="569" cy="147" r="3" class="cv-dot"/><circle cx="547" cy="318" r="3" class="cv-dot"/><circle cx="880" cy="378" r="3" class="cv-dot"/><circle cx="552" cy="117" r="6" class="cv-dot hl"/><circle cx="1113" cy="45" r="3" class="cv-dot"/><circle cx="907" cy="313" r="6" class="cv-dot hl"/><text x="60" y="90" class="cv-k">EXPLAINER · DATA PLATFORMS · EXPLAINER</text><text x="60" y="350" class="cv-n">22 Dec 2026 · 21:24 GST</text></svg></figure>
+  <div class="post-wrap">
+    <article class="prose article">
+      <section class="block">
+<h2 id="why-this-matters">Why this matters</h2>
+<p>Under the GDPR, a data subject can ask for their personal data to be erased, and where a ground applies the controller must erase it without undue delay<sup class="cite"><a href="#ref-1">1</a></sup>. The controller must respond to the request without undue delay and in any event within one month, extendable by two further months where necessary<sup class="cite"><a href="#ref-1">1</a></sup>. The UK and many other jurisdictions have comparable rights. Lawyers decide when erasure applies and what exemptions exist. Engineers have to make sure that when the answer is "erase", the data is actually gone, from the table, from history and from storage.</p>
+<p>That is where modern lakehouses surprise people. Formats such as Apache Iceberg are built around immutable files and snapshots, so "delete" means something different from what a privacy officer assumes.</p>
+</section>
+
+<section class="block">
+<h2 id="what-a-delete-actually-does">What a DELETE actually does</h2>
+<p>Iceberg data files are never edited in place. A row-level delete is recorded separately: as a position delete file or equality delete file in format version 2, or as a deletion vector in version 3, which encodes deleted row positions of a single data file in a bitmap<sup class="cite"><a href="#ref-2">2</a></sup>. Readers apply those markers and the row disappears from query results. The bytes are still in the original data file.</p>
+<p>Every write, update, delete or compaction also produces a new snapshot, while older snapshots and their files are kept for snapshot isolation and time travel<sup class="cite"><a href="#ref-3">3</a></sup>. So even when a data file is eventually rewritten without the deleted row, the old file survives as long as any snapshot still references it.</p>
+<ol class="dgm-flow g3">
+<li><b>DELETE</b><span>Deletion vector or delete file marks the row; query results no longer show it.</span></li>
+<li class="hl"><b>Still on disk</b><span>The original data file holds the row; old snapshots can time-travel to it.</span></li>
+<li><b>Rewrite</b><span>Compaction writes new files without the row, if the file is selected.</span></li>
+<li class="hl"><b>Still on disk</b><span>Old files remain referenced by earlier snapshots, branches or tags.</span></li>
+<li><b>Expire snapshots</b><span>Old snapshots removed; files no live snapshot needs are deleted.</span></li>
+<li><b>Gone</b><span>Then orphans cleaned, and backups and copies age out on their own clocks.</span></li>
+</ol>
+<p>Each highlighted step is a point where a privacy team would reasonably say the data was erased and an engineer would have to say "not yet".</p>
+</section>
+
+<section class="block">
+<h2 id="three-defaults-that-work-against-you">Three defaults that work against you</h2>
+<p><b>Compaction may not pick the file.</b> In Iceberg's Spark <code>rewrite_data_files</code> procedure, a data file is considered for rewriting because of deletes only when its deletion ratio passes <code>delete-ratio-threshold</code>, which defaults to 0.3, or its delete count passes a threshold that defaults to the largest integer<sup class="cite"><a href="#ref-3">3</a></sup>. One deleted customer in a large file will not trigger a rewrite. For erasure, you need targeted rewrites of the specific files that contained the subject's rows, not general compaction.</p>
+<p><b>Snapshots are kept by default for days.</b> <code>expire_snapshots</code> removes snapshots older than a timestamp that defaults to five days ago, keeps at least one ancestor, and never removes files still required by a non-expired snapshot<sup class="cite"><a href="#ref-3">3</a></sup>. Your time-travel window is therefore also your minimum erasure delay, before anything else is considered.</p>
+<p><b>Tags and branches never expire unless you say so.</b> Snapshots referenced by branches or tags are not removed by <code>expire_snapshots</code>, and by default branches and tags never expire; their retention is controlled by properties such as <code>history.expire.max-ref-age-ms</code><sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-5">5</a></sup>. A tag created for a year-end audit can pin a year of personal data indefinitely.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/right-to-erasure-lakehouse-iceberg/historical-snapshot-tag.webp" alt="Diagram of an Iceberg snapshot history from snapshot 1 to snapshot 365, with tags EOW-1, EOM-1 and EOY-2023 pointing at snapshots 7, 30 and 365 and a historical branch pointing at snapshot 365" width="626" height="191" loading="lazy"></div><figcaption>Tags retaining weekly, monthly and yearly snapshots for audit. Every tagged snapshot keeps its data files, including rows deleted later, until the tag's retention lets it go. <span class="credit">Source: <a href="https://iceberg.apache.org/docs/latest/branching/" target="_blank" rel="noopener">Apache Iceberg documentation, Branching and tagging</a> · Apache 2.0</span></figcaption></figure>
+<p>The Iceberg documentation itself lists GDPR handling as a use case for branch and tag retention policies<sup class="cite"><a href="#ref-5">5</a></sup>. The tools exist. The point is that you have to configure them deliberately, because the defaults favour history.</p>
+</section>
+
+<section class="block">
+<h2 id="an-erasure-design-that-holds-up">An erasure design that holds up</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Request</small><div class="dgm-nodes"><span>Erasure ticket<em>subject, scope, legal decision</em></span><span>Identity resolution<em>all keys for the subject</em></span></div></div>
+<div class="dgm-tier"><small>Locate</small><div class="dgm-nodes"><span class="hl">Personal data catalogue<em>which tables, which columns</em></span><span>File-level lookup<em>which data files hold the rows</em></span></div></div>
+<div class="dgm-tier"><small>Remove logically</small><div class="dgm-nodes"><span>DELETE per table<em>across every copy and derived table</em></span></div></div>
+<div class="dgm-tier"><small>Remove physically</small><div class="dgm-nodes"><span class="hl">Targeted rewrite<em>only the affected files</em></span><span>Expire and clean<em>snapshots, then orphan files</em></span></div></div>
+<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span>Verification query<em>no rows in any live snapshot</em></span><span>Erasure log<em>what, where, when, without the data</em></span></div></div>
+</div>
+<figcaption>Logical deletion is the easy middle tier. The highlighted tiers are where erasure is usually incomplete.</figcaption>
+</figure>
+<ul>
+<li><b>Know where personal data lives.</b> A catalogue of tables and columns holding personal data, including derived tables, feature stores and exports. Without it, erasure is a search, not a procedure.</li>
+<li><b>Batch requests, bound the delay.</b> Run erasure as a scheduled job, for example weekly, that deletes, rewrites the affected files and expires snapshots older than the batch. Choose the schedule so the whole chain finishes well inside the legal window.</li>
+<li><b>Set retention on every tag and branch.</b> Audit tags should carry an explicit maximum age. If a dataset must be retained longer for a legal reason, record that decision; otherwise, retention ends the exemption.</li>
+<li><b>Run orphan cleanup safely.</b> <code>remove_orphan_files</code> clears files no snapshot tracks, but removing orphans with a retention interval shorter than the longest write can corrupt the table; the documented default interval is three days<sup class="cite"><a href="#ref-4">4</a></sup>.</li>
+<li><b>Consider crypto-shredding for hard cases.</b> Encrypting a subject's sensitive fields with a per-subject key, and destroying the key on erasure, makes the remaining ciphertext unreadable in every snapshot and backup. It needs careful key management and a legal view on whether it counts as erasure in your jurisdiction.</li>
+<li><b>Do not forget the rest of the estate.</b> Object storage versioning, backups, replicas, extracts and ML training sets each need their own answer.</li>
+</ul>
+<div class="callout"><p>The question to ask your data team: "If a customer asks us to erase their data today, on what date will the last byte be gone from storage, and how would we prove it?" If the answer is a guess, the design is not finished.</p></div>
+</section>
+
+<section class="block">
+<h2 id="trade-offs-to-decide-explicitly">Trade-offs to decide explicitly</h2>
+<table class="tbl">
+<thead><tr><th>Choice</th><th>Benefit</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Short snapshot retention</td><td>Erasure completes quickly</td><td>Less time travel for debugging and recovery</td></tr>
+<tr><td>Targeted rewrites per request batch</td><td>Only affected files rewritten</td><td>Needs a file-level lookup and a scheduled job</td></tr>
+<tr><td>Expiring audit tags</td><td>No indefinite pinning of personal data</td><td>Audit snapshots must be justified and renewed</td></tr>
+<tr><td>Personal data in separate tables</td><td>Erasure touches fewer, smaller files</td><td>Joins and modelling discipline</td></tr>
+<tr><td>Crypto-shredding</td><td>Works across snapshots and backups</td><td>Key management complexity; legal view needed</td></tr>
+</tbody>
+</table>
+<p>The cheapest long-term option is usually separation: keep identifying data in a small number of narrow tables, keyed by a surrogate ID, and keep wide analytical tables free of direct identifiers. Erasure then rewrites small files, and most of the lakehouse never holds the data at all. For the format background, see <a href="/insights/apache-iceberg-v3-lakehouse/">Apache Iceberg v3 for the lakehouse</a>, and for governance across engines, <a href="/insights/lakehouse-catalog-strategy-iceberg/">lakehouse catalog strategy</a>.</p>
+</section>
+
+<section class="block">
+<h2 id="how-i-can-help">How I can help</h2>
+<p>I design data platforms where privacy obligations are part of the architecture, not an afterthought, for teams subject to the GDPR and similar laws in other <a href="/regions/">regions</a>. I am based in India, the United States and the UAE, working globally. See <a href="/fractional-cto/">fractional CTO</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
+      <section class="refs" id="references"><div class="kicker">References</div><ol><li id="ref-1"><span class="rn">1</span><div><a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj" target="_blank" rel="noopener">Regulation (EU) 2016/679 (GDPR), Articles 12 and 17</a><small>EUR-Lex</small></div></li><li id="ref-2"><span class="rn">2</span><div><a href="https://iceberg.apache.org/spec/" target="_blank" rel="noopener">Iceberg table spec: row-level deletes and deletion vectors</a><small>Apache Iceberg</small></div></li><li id="ref-3"><span class="rn">3</span><div><a href="https://iceberg.apache.org/docs/latest/spark-procedures/" target="_blank" rel="noopener">Spark procedures: expire_snapshots, remove_orphan_files, rewrite_data_files</a><small>Apache Iceberg</small></div></li><li id="ref-4"><span class="rn">4</span><div><a href="https://iceberg.apache.org/docs/latest/maintenance/" target="_blank" rel="noopener">Maintenance</a><small>Apache Iceberg</small></div></li><li id="ref-5"><span class="rn">5</span><div><a href="https://iceberg.apache.org/docs/latest/branching/" target="_blank" rel="noopener">Branching and tagging</a><small>Apache Iceberg</small></div></li></ol></section>
+      <div class="share"><span>Share</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fright-to-erasure-lakehouse-iceberg%2F" target="_blank" rel="noopener">LinkedIn</a><a href="https://x.com/intent/post?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fright-to-erasure-lakehouse-iceberg%2F&amp;text=Right%20to%20erasure%20in%20a%20lakehouse%3A%20when%20DELETE%20does%20not%20delete" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=Right%20to%20erasure%20in%20a%20lakehouse%3A%20when%20DELETE%20does%20not%20delete%20https%3A%2F%2Fasksumanta.com%2Finsights%2Fright-to-erasure-lakehouse-iceberg%2F" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="copy-link" data-url="https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/">Copy link</button></div>
+      <aside class="author-box" aria-label="About the author">
+        <div class="ab-av" aria-hidden="true">SM</div>
+        <div><small>About the author</small><b>Sumanta Mukhopadhyay</b>
+        <p>Fractional CTO, principal engineer and AI architect based in India, the United States and the UAE. Works across ontology and knowledge graphs, production AI, healthcare data platforms and cloud infrastructure.</p>
+        <div class="ab-l"><a href="/about/">More about me</a><a href="/how-i-work/">How I work</a><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a call</a></div></div>
+      </aside>
+      <div class="pnav"><a class="pn prev" href="/insights/release-process-security-boundary-1password-lessons/"><small>← Previous</small><b>1Password&#x27;s breach: your release process is a security boundary</b></a></div>
+    </article>
+    <aside class="toc" aria-label="On this page"><div class="kicker">On this page</div><ol><li><a href="#why-this-matters">Why this matters</a></li><li><a href="#what-a-delete-actually-does">What a DELETE actually does</a></li><li><a href="#three-defaults-that-work-against-you">Three defaults that work against you</a></li><li><a href="#an-erasure-design-that-holds-up">An erasure design that holds up</a></li><li><a href="#trade-offs-to-decide-explicitly">Trade-offs to decide explicitly</a></li><li><a href="#how-i-can-help">How I can help</a></li></ol>
+      <a class="toc-cta" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a></aside>
+  </div>
+
+  <section class="sub-sec" id="faq">
+      <div class="kicker">FAQ</div>
+      <h2>Common questions</h2>
+      <div class="faq"><details class="rise"><summary>Does a DELETE in Apache Iceberg remove the data from storage?</summary><p>Not immediately. Row-level deletes are recorded as delete files or, in format version 3, deletion vectors that mark rows in an existing data file as deleted. The original data file still contains the row until it is rewritten, and older snapshots that reference the original file keep it alive until they are expired and the file is removed.</p></details><details class="rise"><summary>What keeps old data files around after a delete?</summary><p>Snapshots. Every write produces a new snapshot and old snapshots keep their files for time travel. expire_snapshots removes old snapshots and the files only they need, but it never removes files still required by a non-expired snapshot, and snapshots referenced by branches or tags are not removed. By default branches and tags never expire.</p></details><details class="rise"><summary>How quickly does GDPR require erasure?</summary><p>Article 17 requires erasure without undue delay where a ground applies, and Article 12 requires the controller to respond to a request without undue delay and in any event within one month, extendable by two further months where necessary. The architecture has to let physical removal fit inside that window.</p></details></div>
+    </section>
+  <section class="sub-sec">
+      <div class="kicker">Keep reading</div>
+      <h2>Related</h2>
+      <div class="rgrid"><a class="rcard rise" href="/insights/fhir-subscriptions-event-driven-integration/"><small>Insight</small><b>FHIR Subscriptions: designing event-driven healthcare integration that does not lose data</b><span>Topic-based Subscriptions are the standard way to stop polling a FHIR server. The specification is clear that delivery can fail and that recovery is the subscriber&#x27;s job. Treat each notification as a hint to go and check, not as the record itself, and the rest of the design falls into place.</span><i>→</i></a><a class="rcard rise" href="/insights/sql-pgq-graph-queries-without-a-graph-database/"><small>Insight</small><b>SQL/PGQ: when graph queries over your existing tables beat a separate graph database</b><span>Many teams buy a graph database for one kind of question: who is connected to whom, through what, and how far. SQL:2023 added a standard way to ask those questions in SQL itself, over the tables you already have. That does not make graph databases or RDF stores obsolete, but it changes the default. The first question is no longer which graph database to buy; it is whether the graph needs to leave your warehouse at all.</span><i>→</i></a><a class="rcard rise" href="/insights/when-is-duckdb-enough-single-node-analytics/"><small>Insight</small><b>When is DuckDB enough? A playbook for single-node analytics</b><span>At re:Invent on 1 December, AWS said it is building DuckDB into Athena and plans to take it to EMR and Redshift, calling it a big bet. The bet is that one well-used machine now handles a large share of analytical work that used to need a cluster. I think that is right for many teams, and I also see the failure mode: an in-process engine pushed into a job that needs a server. Here is the playbook I use to decide.</span><i>→</i></a></div>
+    </section>
+  <section class="sub-cta rise">
+      <div class="tagline"><i></i>Open to advisory, fractional CTO &amp; select builds</div>
+      <h2>Let's talk about what you're building.</h2>
+      <p>The fastest route is a free 30-minute call. Prefer to write? Send a message and I'll reply personally within two business days.</p>
+      <div class="cta-row">
+        <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+        <a class="btn ghost mag" href="mailto:sumantamukhopadhyaywork@gmail.com" data-contact="Re: Right to erasure in a lakehouse: when DELETE does not delete">Send a message</a>
+        <a class="lnk" href="/#assess" style="align-self:center">or analyse your challenge first →</a>
+      </div>
+    </section>
+</main>
+
+<dialog id="contactModal" class="cm" aria-labelledby="cmTitle" data-lenis-prevent>
+  <form method="dialog" class="cm-x"><button aria-label="Close">×</button></form>
+  <div class="kicker">Start a conversation</div>
+  <h3 id="cmTitle">How would you like to reach me?</h3>
+  <div class="cm-opts">
+    <a class="cm-o pri" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener"><b>Book a 30-min call</b><span>Fastest. Pick any open slot on my calendar.</span><i>→</i></a>
+    <a class="cm-o" id="cmGmail" href="#" target="_blank" rel="noopener"><b>Write in Gmail</b><span>Opens a pre-filled draft in your browser.</span><i>→</i></a>
+    <a class="cm-o" id="cmMailto" href="mailto:sumantamukhopadhyaywork@gmail.com"><b>Use my email app</b><span>Outlook, Apple Mail or your default client.</span><i>→</i></a>
+    <button type="button" class="cm-o" id="cmCopy"><b>Copy email address</b><span>sumantamukhopadhyaywork@gmail.com</span><i>⧉</i></button>
+  </div>
+  <p class="cm-foot">I reply personally within two business days. Time zones from the Americas and Europe to the Middle East and Asia-Pacific.</p>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fc fbrand">
+        <a href="/" class="brand">Sumanta<span>.</span></a>
+        <p>Fractional CTO, principal engineer and AI architect. Ontology, AI, data platforms and cloud infrastructure across healthcare, fintech, SaaS, e-commerce and AI startups.</p>
+        <p class="floc">Global, remote-first · based in India, the US &amp; UAE · <a href="/regions/">where I work</a></p>
+      </div>
+      <div class="fc"><h4>Services</h4><ul><li><a href="/fractional-cto/">Fractional CTO</a></li><li><a href="/ai-architect/">AI &amp; LLM architecture</a></li><li><a href="/ontology-knowledge-graph/">Ontology &amp; knowledge graphs</a></li><li><a href="/healthcare-data-architecture/">Healthcare data architecture</a></li><li><a href="/technical-due-diligence/">Technical due diligence</a></li><li><a href="/regions/">Fractional CTO worldwide →</a></li></ul></div>
+      <div class="fc"><h4>Case studies</h4><ul><li><a href="/case-studies/india-saas-ai-cost-pass-through-linked-billing/">AI cost pass-through, Indian B2B SaaS</a></li><li><a href="/case-studies/saudi-airline-operations-ontology-agents/">Airline operations ontology, Saudi Arabia</a></li><li><a href="/case-studies/japan-insurer-llm-model-retirement-programme/">LLM model retirement, Japanese insurer</a></li><li><a href="/case-studies/australia-imaging-network-my-health-record-fhir/">My Health Record FHIR, Australian imaging</a></li><li><a href="/case-studies/#snapshots">Engagement snapshots</a></li><li><a href="/case-studies/">All case studies →</a></li></ul></div>
+      <div class="fc"><h4>Insights</h4><ul><li><a href="/insights/right-to-erasure-lakehouse-iceberg/">Right to erasure in a lakehouse: when DELETE does not delete</a></li><li><a href="/insights/release-process-security-boundary-1password-lessons/">1Password&#x27;s breach: your release process is a security boundary</a></li><li><a href="/insights/tech-news-2026-12-21/">Tech news, 21 December 2026: 1Password&#x27;s breach root cause, cheaper models and a new OT cyberweapon</a></li><li><a href="/insights/zero-downtime-kubernetes-deploys-checklist/">Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</a></li><li><a href="/insights/sign-in-with-claude-identity-billing-architecture/">Sign in with Claude: what to do when your AI vendor offers to be your login and your billing</a></li><li><a href="/insights/">All articles →</a></li></ul></div>
+      <div class="fc"><h4>Connect</h4><ul>
+        <li><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call</a></li>
+        <li><a href="mailto:sumantamukhopadhyaywork@gmail.com?subject=Engagement%20enquiry" data-contact="Engagement enquiry">Send a message</a></li>
+        <li><a href="/#assess">Analyse your challenge</a></li>
+        <li><a href="/how-i-work/">How I work</a></li>
+        <li><a href="/expertise/">Expertise</a></li>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/play/">Play Orbital Ops</a></li>
+        <li><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a></li>
+      </ul></div>
+    </div>
+    <div class="fbot"><span>© <span id="yr">2026</span> Sumanta Mukhopadhyay</span><span class="sp"></span><a href="/privacy/">Privacy &amp; cookies</a><button type="button" class="cookie-link" data-cookie-settings>Cookie settings</button><a href="/subscribe/">RSS</a><a href="/sitemap.xml">Sitemap</a></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=fddb4ea7bf"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</body>
+</html>

@@ -1,6 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Mon, 21 Dec 2026 21:18:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>1Password&#x27;s breach: your release process is a security boundary</title><link>https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/</link><guid isPermaLink="true">https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/</guid><pubDate>Mon, 21 Dec 2026 21:18:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>platform</category><category>leadership</category><description>1Password required review to merge, but not to tag a release. What its root cause analysis teaches engineering leaders about every path to production and CI secrets.</description><content:encoded><![CDATA[<p><em>1Password&#x27;s root cause analysis, published on 17 December, is worth reading for what it is not about. Vaults were not cracked and no zero-day was involved. An attacker who had a developer&#x27;s GitHub token found a way to production that skipped the code review every merge required. Most engineering organisations have a path like that. The job is to find it before someone else does.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Tue, 22 Dec 2026 21:24:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Right to erasure in a lakehouse: when DELETE does not delete</title><link>https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/</link><guid isPermaLink="true">https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/</guid><pubDate>Tue, 22 Dec 2026 21:24:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>regulation</category><category>architecture</category><description>In an Iceberg lakehouse a DELETE leaves the row on disk until files are rewritten, snapshots expire and tags let go. How to design erasure that actually removes data.</description><content:encoded><![CDATA[<p><em>Open table formats made deletes cheap by not deleting. A row-level DELETE in Apache Iceberg writes a marker saying the row is gone; the row itself stays in the original data file, and older snapshots keep pointing at that file for time travel. That is excellent engineering for analytics and a trap for privacy. If you answer erasure requests from a lakehouse, you need to know exactly when the bytes leave storage.</em></p><section class="block">
+<h2>Why this matters</h2>
+<p>Under the GDPR, a data subject can ask for their personal data to be erased, and where a ground applies the controller must erase it without undue delay<sup class="cite"><a href="#ref-1">1</a></sup>. The controller must respond to the request without undue delay and in any event within one month, extendable by two further months where necessary<sup class="cite"><a href="#ref-1">1</a></sup>. The UK and many other jurisdictions have comparable rights. Lawyers decide when erasure applies and what exemptions exist. Engineers have to make sure that when the answer is "erase", the data is actually gone, from the table, from history and from storage.</p>
+<p>That is where modern lakehouses surprise people. Formats such as Apache Iceberg are built around immutable files and snapshots, so "delete" means something different from what a privacy officer assumes.</p>
+</section>
+
+<section class="block">
+<h2>What a DELETE actually does</h2>
+<p>Iceberg data files are never edited in place. A row-level delete is recorded separately: as a position delete file or equality delete file in format version 2, or as a deletion vector in version 3, which encodes deleted row positions of a single data file in a bitmap<sup class="cite"><a href="#ref-2">2</a></sup>. Readers apply those markers and the row disappears from query results. The bytes are still in the original data file.</p>
+<p>Every write, update, delete or compaction also produces a new snapshot, while older snapshots and their files are kept for snapshot isolation and time travel<sup class="cite"><a href="#ref-3">3</a></sup>. So even when a data file is eventually rewritten without the deleted row, the old file survives as long as any snapshot still references it.</p>
+<ol class="dgm-flow g3">
+<li><b>DELETE</b><span>Deletion vector or delete file marks the row; query results no longer show it.</span></li>
+<li class="hl"><b>Still on disk</b><span>The original data file holds the row; old snapshots can time-travel to it.</span></li>
+<li><b>Rewrite</b><span>Compaction writes new files without the row, if the file is selected.</span></li>
+<li class="hl"><b>Still on disk</b><span>Old files remain referenced by earlier snapshots, branches or tags.</span></li>
+<li><b>Expire snapshots</b><span>Old snapshots removed; files no live snapshot needs are deleted.</span></li>
+<li><b>Gone</b><span>Then orphans cleaned, and backups and copies age out on their own clocks.</span></li>
+</ol>
+<p>Each highlighted step is a point where a privacy team would reasonably say the data was erased and an engineer would have to say "not yet".</p>
+</section>
+
+<section class="block">
+<h2>Three defaults that work against you</h2>
+<p><b>Compaction may not pick the file.</b> In Iceberg's Spark <code>rewrite_data_files</code> procedure, a data file is considered for rewriting because of deletes only when its deletion ratio passes <code>delete-ratio-threshold</code>, which defaults to 0.3, or its delete count passes a threshold that defaults to the largest integer<sup class="cite"><a href="#ref-3">3</a></sup>. One deleted customer in a large file will not trigger a rewrite. For erasure, you need targeted rewrites of the specific files that contained the subject's rows, not general compaction.</p>
+<p><b>Snapshots are kept by default for days.</b> <code>expire_snapshots</code> removes snapshots older than a timestamp that defaults to five days ago, keeps at least one ancestor, and never removes files still required by a non-expired snapshot<sup class="cite"><a href="#ref-3">3</a></sup>. Your time-travel window is therefore also your minimum erasure delay, before anything else is considered.</p>
+<p><b>Tags and branches never expire unless you say so.</b> Snapshots referenced by branches or tags are not removed by <code>expire_snapshots</code>, and by default branches and tags never expire; their retention is controlled by properties such as <code>history.expire.max-ref-age-ms</code><sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-5">5</a></sup>. A tag created for a year-end audit can pin a year of personal data indefinitely.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/right-to-erasure-lakehouse-iceberg/historical-snapshot-tag.webp" alt="Diagram of an Iceberg snapshot history from snapshot 1 to snapshot 365, with tags EOW-1, EOM-1 and EOY-2023 pointing at snapshots 7, 30 and 365 and a historical branch pointing at snapshot 365" width="626" height="191" loading="lazy"></div><figcaption>Tags retaining weekly, monthly and yearly snapshots for audit. Every tagged snapshot keeps its data files, including rows deleted later, until the tag's retention lets it go. <span class="credit">Source: <a href="https://iceberg.apache.org/docs/latest/branching/" target="_blank" rel="noopener">Apache Iceberg documentation, Branching and tagging</a> · Apache 2.0</span></figcaption></figure>
+<p>The Iceberg documentation itself lists GDPR handling as a use case for branch and tag retention policies<sup class="cite"><a href="#ref-5">5</a></sup>. The tools exist. The point is that you have to configure them deliberately, because the defaults favour history.</p>
+</section>
+
+<section class="block">
+<h2>An erasure design that holds up</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Request</small><div class="dgm-nodes"><span>Erasure ticket<em>subject, scope, legal decision</em></span><span>Identity resolution<em>all keys for the subject</em></span></div></div>
+<div class="dgm-tier"><small>Locate</small><div class="dgm-nodes"><span class="hl">Personal data catalogue<em>which tables, which columns</em></span><span>File-level lookup<em>which data files hold the rows</em></span></div></div>
+<div class="dgm-tier"><small>Remove logically</small><div class="dgm-nodes"><span>DELETE per table<em>across every copy and derived table</em></span></div></div>
+<div class="dgm-tier"><small>Remove physically</small><div class="dgm-nodes"><span class="hl">Targeted rewrite<em>only the affected files</em></span><span>Expire and clean<em>snapshots, then orphan files</em></span></div></div>
+<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span>Verification query<em>no rows in any live snapshot</em></span><span>Erasure log<em>what, where, when, without the data</em></span></div></div>
+</div>
+<figcaption>Logical deletion is the easy middle tier. The highlighted tiers are where erasure is usually incomplete.</figcaption>
+</figure>
+<ul>
+<li><b>Know where personal data lives.</b> A catalogue of tables and columns holding personal data, including derived tables, feature stores and exports. Without it, erasure is a search, not a procedure.</li>
+<li><b>Batch requests, bound the delay.</b> Run erasure as a scheduled job, for example weekly, that deletes, rewrites the affected files and expires snapshots older than the batch. Choose the schedule so the whole chain finishes well inside the legal window.</li>
+<li><b>Set retention on every tag and branch.</b> Audit tags should carry an explicit maximum age. If a dataset must be retained longer for a legal reason, record that decision; otherwise, retention ends the exemption.</li>
+<li><b>Run orphan cleanup safely.</b> <code>remove_orphan_files</code> clears files no snapshot tracks, but removing orphans with a retention interval shorter than the longest write can corrupt the table; the documented default interval is three days<sup class="cite"><a href="#ref-4">4</a></sup>.</li>
+<li><b>Consider crypto-shredding for hard cases.</b> Encrypting a subject's sensitive fields with a per-subject key, and destroying the key on erasure, makes the remaining ciphertext unreadable in every snapshot and backup. It needs careful key management and a legal view on whether it counts as erasure in your jurisdiction.</li>
+<li><b>Do not forget the rest of the estate.</b> Object storage versioning, backups, replicas, extracts and ML training sets each need their own answer.</li>
+</ul>
+<div class="callout"><p>The question to ask your data team: "If a customer asks us to erase their data today, on what date will the last byte be gone from storage, and how would we prove it?" If the answer is a guess, the design is not finished.</p></div>
+</section>
+
+<section class="block">
+<h2>Trade-offs to decide explicitly</h2>
+<table class="tbl">
+<thead><tr><th>Choice</th><th>Benefit</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Short snapshot retention</td><td>Erasure completes quickly</td><td>Less time travel for debugging and recovery</td></tr>
+<tr><td>Targeted rewrites per request batch</td><td>Only affected files rewritten</td><td>Needs a file-level lookup and a scheduled job</td></tr>
+<tr><td>Expiring audit tags</td><td>No indefinite pinning of personal data</td><td>Audit snapshots must be justified and renewed</td></tr>
+<tr><td>Personal data in separate tables</td><td>Erasure touches fewer, smaller files</td><td>Joins and modelling discipline</td></tr>
+<tr><td>Crypto-shredding</td><td>Works across snapshots and backups</td><td>Key management complexity; legal view needed</td></tr>
+</tbody>
+</table>
+<p>The cheapest long-term option is usually separation: keep identifying data in a small number of narrow tables, keyed by a surrogate ID, and keep wide analytical tables free of direct identifiers. Erasure then rewrites small files, and most of the lakehouse never holds the data at all. For the format background, see <a href="https://asksumanta.com/insights/apache-iceberg-v3-lakehouse/">Apache Iceberg v3 for the lakehouse</a>, and for governance across engines, <a href="https://asksumanta.com/insights/lakehouse-catalog-strategy-iceberg/">lakehouse catalog strategy</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I design data platforms where privacy obligations are part of the architecture, not an afterthought, for teams subject to the GDPR and similar laws in other <a href="https://asksumanta.com/regions/">regions</a>. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>1Password&#x27;s breach: your release process is a security boundary</title><link>https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/</link><guid isPermaLink="true">https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/</guid><pubDate>Mon, 21 Dec 2026 21:18:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>platform</category><category>leadership</category><description>1Password required review to merge, but not to tag a release. What its root cause analysis teaches engineering leaders about every path to production and CI secrets.</description><content:encoded><![CDATA[<p><em>1Password&#x27;s root cause analysis, published on 17 December, is worth reading for what it is not about. Vaults were not cracked and no zero-day was involved. An attacker who had a developer&#x27;s GitHub token found a way to production that skipped the code review every merge required. Most engineering organisations have a path like that. The job is to find it before someone else does.</em></p><section class="block">
 <h2>What happened</h2>
 <p>1Password disclosed the intrusion in late November<sup class="cite"><a href="#ref-4">4</a></sup> and published its root cause analysis and a technical breakdown on 17 December<sup class="cite"><a href="#ref-2">2</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. I could not read those pages directly from here, so the account below follows The Register's report of them<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
 <p>A developer approached on LinkedIn by a bogus recruiter ran a malicious coding exercise on a personal computer on 14 November. The attacker used an existing SSH connection to reach the developer's corporate Linux machine, which lacked the full set of mandatory security tools, and took the developer's GitHub token. Private repositories were downloaded from 17 November, and two days later the attacker's code was running in production. Code review was required to merge, but the release process allowed code to be tagged for deployment without the same checks, and repository-level secrets were reachable through workflows on unreviewed branches. The code ran for 24 minutes before the service was rolled back, long enough to take customer names, email addresses, account metadata and some recovery and invitation tokens from the US environment. 1Password says it found no evidence that encrypted vaults were accessed<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
@@ -2915,72 +2986,4 @@
 <li>Trial new coding models on real tasks before changing defaults.</li>
 </ul>
 <p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-18/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Paying down technical debt without a rewrite: what works when the business cannot stop</title><link>https://asksumanta.com/insights/technical-debt-without-a-rewrite/</link><guid isPermaLink="true">https://asksumanta.com/insights/technical-debt-without-a-rewrite/</guid><pubDate>Tue, 17 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>architecture</category><category>platform</category><description>How a fractional CTO paydown plan works in practice: name the debt by its business cost, fund it like a portfolio and replace systems piece by piece instead of rewriting.</description><content:encoded><![CDATA[<p><em>Almost every company I join has a system everyone wants to rewrite. Almost none of those rewrites should happen. Debt is real and expensive, but the cure is usually a steady, funded paydown that the business can see, not a big-bang replacement that freezes product work for a year. This is how I approach it, and how I explain it to founders and boards.</em></p><section class="block">
-<h2>The rewrite that never ships</h2>
-<p>The pattern is familiar. A core system has grown slow to change and fragile to run. Engineers propose a rewrite. Leadership agrees, because it sounds decisive. A year later the new system handles some of the work, the old one still handles the rest, and the team now maintains both. Product work slowed the whole time.</p>
-<p>Ward Cunningham, who coined the term, described debt as the cost of shipping with understanding that later needs to be repaid by refactoring; the danger is not borrowing but never repaying<sup class="cite"><a href="#ref-1">1</a></sup>. Repayment works best in small, regular instalments, not one enormous one.</p>
-</section>
-
-<section class="block">
-<h2>Step 1: name debt by what it costs the business</h2>
-<p>"The code is messy" is not a reason a board can fund. "Every change to pricing takes three teams and a weekend release" is. I start by listing debt items with their business effect: what they slow down, what they put at risk and what manual work they create. Martin Fowler's distinction between deliberate and inadvertent, prudent and reckless debt helps separate conscious trade-offs worth keeping from accidents worth fixing<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Risk</small><div class="dgm-nodes"><span class="hl">Could cause an incident or breach<em>fix first</em></span></div></div>
-<div class="dgm-tier"><small>Speed</small><div class="dgm-nodes"><span>Slows important changes<em>fund steadily</em></span></div></div>
-<div class="dgm-tier"><small>Toil</small><div class="dgm-nodes"><span>Creates repetitive manual work<em>automate</em></span></div></div>
-<div class="dgm-tier"><small>Annoyance</small><div class="dgm-nodes"><span>Ugly but harmless<em>leave it</em></span></div></div>
-</div>
-<figcaption>Rank debt by business effect. The bottom layer is where most rewrite enthusiasm lives, and where it should not.</figcaption>
-</figure>
-<p>Toil deserves special attention. Google's SRE guidance defines it as manual, repetitive work that scales with the service and has no lasting value<sup class="cite"><a href="#ref-5">5</a></sup>; it is often the cheapest debt to pay down and the easiest to show results for.</p>
-</section>
-
-<section class="block">
-<h2>Step 2: fund it like a portfolio</h2>
-<p>Instead of a one-off project, agree an explicit share of engineering capacity for debt and reliability work, and protect it. The exact share depends on the state of the system and the business's appetite; what matters is that it is visible, agreed and not raided every time a deadline looms.</p>
-<p>Then measure whether it is working. The four DORA measures, deployment frequency, lead time for changes, change failure rate and time to restore, are a good, widely understood signal of whether paydown is making delivery faster and safer<sup class="cite"><a href="#ref-4">4</a></sup>. If they do not move, change what you are paying down.</p>
-<div class="callout"><p>Debt paydown that cannot show its effect on delivery or risk will lose its budget. Measure it, report it and connect it to things the business already cares about.</p></div>
-</section>
-
-<section class="block">
-<h2>Step 3: replace piece by piece</h2>
-<p>When part of a system really does need replacing, the strangler fig approach works far better than a rewrite: put a stable interface in front of the old system, build new capability behind it one slice at a time, and gradually route traffic to the new parts until the old system can be retired<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Front</b><span>Put a routing layer or stable API in front of the old system</span></li>
-<li><b>Slice</b><span>Pick one capability with clear boundaries and real value</span></li>
-<li class="hl"><b>Build</b><span>Build it new behind the same interface</span></li>
-<li><b>Shift</b><span>Route a small share of traffic to it, compare, then increase</span></li>
-<li class="hl"><b>Retire</b><span>Remove the old code path once the new one carries everything</span></li>
-<li><b>Repeat</b><span>Choose the next slice based on business value and risk</span></li>
-</ol>
-<figcaption>Each slice delivers value on its own. If priorities change, you stop with something useful, not half a rewrite.</figcaption>
-</figure>
-<p>Modern routing makes the shift step routine. Weighted routing can send a small share of traffic to the new implementation, or route specific requests by header, and roll back instantly if something goes wrong<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/agent-ready-travel-marketplace-sea/httproute.webp" alt="Diagram of a load balancer sending requests through an HTTPRoute: normal traffic split 90 percent to service v1 and 10 percent to v2, and requests with a canary header sent entirely to v2" width="1200" height="319" loading="lazy"></div><figcaption>Weighted and header-based routing: the mechanism that lets a new slice take traffic gradually while the old system keeps running. <span class="credit">Source: <a href="https://kubernetes.io/blog/2021/04/22/evolving-kubernetes-networking-with-the-gateway-api/" target="_blank" rel="noopener">Kubernetes blog, Gateway API authors</a> · CC BY 4.0</span></figcaption></figure>
-</section>
-
-<section class="block">
-<h2>When a rewrite is actually right</h2>
-<table class="tbl">
-<thead><tr><th>Situation</th><th>Usually better</th></tr></thead>
-<tbody>
-<tr><td>System works but is slow to change</td><td>Refactor and replace slices</td></tr>
-<tr><td>Platform is unsupported or insecure with no upgrade path</td><td>Planned migration, still in slices where possible</td></tr>
-<tr><td>Small system with clear, stable requirements</td><td>A rewrite can be reasonable</td></tr>
-<tr><td>Business model has changed completely</td><td>Build new alongside, retire old</td></tr>
-</tbody>
-</table>
-<p>Even when replacement is justified, I push to run old and new in parallel and move traffic gradually. The goal is never a "big bang" day.</p>
-</section>
-
-<section class="block">
-<h2>Field note: what I tell founders</h2>
-<p>Three things. First, debt is a normal cost of moving fast; the question is whether you are paying the interest knowingly. Second, the team that wants a rewrite is usually right about the pain and wrong about the cure. Third, the best signal of progress is not new architecture diagrams but faster, safer releases and fewer late-night incidents. See <a href="https://asksumanta.com/insights/fractional-cto-first-90-days-playbook/">a fractional CTO's first 90 days</a>, <a href="https://asksumanta.com/insights/architecture-decision-records-fractional-cto/">architecture decision records</a>, the <a href="https://asksumanta.com/case-studies/legacy-php-estate-security-modernisation/">legacy estate modernisation case study</a> and the <a href="https://asksumanta.com/case-studies/brazil-payments-safe-change-rollouts/">safe change case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>How I can help</h2>
-<p>I help leadership teams decide what debt to pay down, fund it sensibly and modernise systems without stopping the business. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, <a href="https://asksumanta.com/how-i-work/">how I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/technical-debt-without-a-rewrite/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-18/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
