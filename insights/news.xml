@@ -1,6 +1,71 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link><description>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</description><language>en-gb</language><lastBuildDate>Wed, 23 Dec 2026 08:52:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/news.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link></image><item><title>Tech news, 23 December 2026: Claude Opus 5.6 and Sonnet 5.6</title><link>https://asksumanta.com/insights/tech-news-2026-12-23/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-23/</guid><pubDate>Wed, 23 Dec 2026 08:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>security</category><category>platform</category><description>Claude Opus 5.6 and Sonnet 5.6 ship with breaking changes, Ivanti&#x27;s ITSM cloud is breached via stolen integrations, GPT-6.2 Cyber, Italy probes AI usage limits.</description><content:encoded><![CDATA[<p><em>Since Monday&#x27;s brief: Anthropic released two new models with migration work attached, Ivanti took its whole cloud IT service management platform offline after attackers used AI tooling to steal customer credentials, OpenAI released an exploit-finding model to selected security teams, Italy&#x27;s consumer watchdog opened a probe into how Gemini subscriptions meter usage, and chip designers posted record revenue under tighter export rules.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link><description>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</description><language>en-gb</language><lastBuildDate>Wed, 23 Dec 2026 21:34:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/news.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Daily tech news</title><link>https://asksumanta.com/</link></image><item><title>Ivanti&#x27;s ITSM breach: the secrets you hand to SaaS vendors are your attack surface</title><link>https://asksumanta.com/insights/saas-integration-credentials-ivanti-lessons/</link><guid isPermaLink="true">https://asksumanta.com/insights/saas-integration-credentials-ivanti-lessons/</guid><pubDate>Wed, 23 Dec 2026 21:34:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>platform</category><description>Attackers stole the Entra ID secrets customers gave Ivanti&#x27;s cloud ITSM and signed in as apps. How to design SaaS integrations so a vendor breach stays small.</description><content:encoded><![CDATA[<p><em>Ivanti&#x27;s cloud IT service management platform went offline after attackers reached a database of credentials customers had stored for their integrations, then used them to sign in to customers&#x27; Microsoft tenants as applications. No zero-day, no phishing, no user sign-in. The lesson is not about one vendor. Every SaaS tool you connect to your identity provider, mail or directory holds a key, and most organisations have never counted them.</em></p><section class="block">
+<h2>What happened</h2>
+<p>Ivanti said it first saw suspicious activity in one of its cloud environments on 17 December and, by 20 December, suspicious logins across more environments, after which it suspended all of its cloud ITSM services<sup class="cite"><a href="#ref-1">1</a></sup>. It described an automated attack from AI tooling that abused legitimate functionality and said it did not believe a zero-day was involved<sup class="cite"><a href="#ref-1">1</a></sup>. The attackers reached a database of credentials customers had entrusted to the platform, and Ivanti has received reports of those credentials being used in a limited number of customer environments<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>Microsoft reported a campaign it calls Storm-3429 targeting Ivanti-related service principals and application integrations in customers' Entra ID tenants, using compromised application credentials to access Microsoft Graph, run reconnaissance, search mailboxes and establish persistence, and assessed that an agentic offensive framework automated the activity<sup class="cite"><a href="#ref-1">1</a></sup>. What the attackers could reach depended on the permissions each customer had granted its Ivanti integrations<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<p>That last sentence is the whole story for architects. The breach happened at the vendor. The damage was set by decisions each customer made, often years earlier, when they connected the tool.</p>
+</section>
+
+<section class="block">
+<h2>Why this class of attack is different</h2>
+<p>A user account has one person behind it, MFA, and a joiner-mover-leaver process. An integration has none of those. Microsoft's own documentation says workload identities cannot perform multifactor authentication, often have no formal lifecycle process and need to store their credentials or secrets somewhere<sup class="cite"><a href="#ref-3">3</a></sup>. A software workload may also hold several credentials for different resources, and it is hard to track when a workload identity was created or should be revoked<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/saas-integration-credentials-ivanti-lessons/pain-points.webp" alt="Diagram of workload identity characteristics: no formal lifecycle process, provided with multiple credentials and may have multiple identities, leading to pain points: difficult to manage lifecycle, higher risk of leaking secrets and no capabilities for securing access" width="1244" height="388" loading="lazy"></div><figcaption>Why workload identities are harder to secure than people. Every SaaS integration secret sits in the top row. <span class="credit">Source: <a href="https://learn.microsoft.com/en-us/entra/workload-id/workload-identities-overview" target="_blank" rel="noopener">Microsoft Learn, What are workload identities?</a> · CC BY 4.0</span></figcaption></figure>
+<p>Put those properties in a vendor's database and add automation that can try every stolen secret against every tenant within hours, and the time between a vendor breach and access to your mailboxes collapses. Your controls have to work without a human noticing first.</p>
+<ol class="dgm-flow g3">
+<li><b>Connect</b><span>Customer creates an app registration and gives the vendor its client secret.</span></li>
+<li class="hl"><b>Store</b><span>The secret sits in the vendor's platform, outside the customer's control.</span></li>
+<li><b>Breach</b><span>Attackers reach the vendor's credential store.</span></li>
+<li><b>Authenticate</b><span>They sign in as the application: no user, no MFA prompt.</span></li>
+<li class="hl"><b>Use</b><span>Whatever the app was granted: directory, devices, mailboxes.</span></li>
+<li><b>Persist</b><span>New credentials or integrations added for later access.</span></li>
+</ol>
+<p>The highlighted steps are where design choices change the outcome: whether the vendor holds a reusable secret at all, and how much that secret can do.</p>
+</section>
+
+<section class="block">
+<h2>Five design rules for SaaS integrations</h2>
+<p><b>1. Prefer credentials the vendor cannot replay.</b> Workload identity federation lets an app registration or user-assigned managed identity trust tokens from an external identity provider, such as GitHub, Kubernetes, Google Cloud or AWS, so no long-lived secret is shared<sup class="cite"><a href="#ref-5">5</a></sup>. Few SaaS vendors support this for customer integrations yet. Ask them, and make it a selection criterion; where it is not available, a certificate held in the vendor's key management is better than a static client secret in a database.</p>
+<p><b>2. Grant per integration, not per vendor.</b> One app registration that does user provisioning, mail ingestion and device lookups is three blast radii in one secret. Split them, so a stolen ticket-ingestion credential cannot read the directory, and scope mail access to the mailboxes the integration actually needs rather than the whole organisation.</p>
+<p><b>3. Put policy on the service principals you own.</b> Conditional Access can apply location and risk policies to service principals, but only to single-tenant service principals registered in your tenant; third-party multitenant SaaS apps and managed identities are not covered, and creating or changing these policies requires Workload Identities Premium licences<sup class="cite"><a href="#ref-4">4</a></sup>. Integrations where you created the app registration and handed over its secret are exactly the ones you can restrict to the vendor's published egress addresses.</p>
+<p><b>4. Watch applications like you watch people.</b> ID Protection detects risk on single-tenant, non-Microsoft SaaS and multitenant apps, including leaked credentials, suspicious sign-ins and suspicious Graph API traffic or directory enumeration<sup class="cite"><a href="#ref-3">3</a></sup>. Route those detections to the same on-call process as risky users, and alert on any new credential added to an application.</p>
+<p><b>5. Make rotation a drill, not a project.</b> Ivanti asked customers to change exposed credentials without waiting for the service to return, starting with email, collaboration and identity systems<sup class="cite"><a href="#ref-1">1</a></sup>. If rotating an integration's secret needs a change request, a vendor ticket and a weekend, you will be slow on the day it matters. Keep a runbook per integration: where the credential lives, who can rotate it, how to revoke the old one and how to confirm the integration still works.</p>
+<div class="callout"><p>Ask your team: "List every application in our identity tenant that can read mail or the directory, which vendor holds its credential, and when that credential was last rotated." If producing the list takes more than a day, that is the first fix.</p></div>
+</section>
+
+<section class="block">
+<h2>Where the controls sit</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Selection</small><div class="dgm-nodes"><span>Vendor review<em>how integration secrets are stored</em></span><span>Federation support<em>a selection criterion</em></span></div></div>
+<div class="dgm-tier"><small>Design</small><div class="dgm-nodes"><span class="hl">One app per integration<em>least privilege per job</em></span><span>Scoped mail access<em>only the mailboxes needed</em></span></div></div>
+<div class="dgm-tier"><small>Enforcement</small><div class="dgm-nodes"><span>Location policy<em>owned service principals only</em></span><span>Risk policy<em>leaked or suspicious credentials</em></span></div></div>
+<div class="dgm-tier"><small>Detection</small><div class="dgm-nodes"><span>Service principal sign-ins<em>new networks, new volumes</em></span><span class="hl">Credential changes<em>alert on every addition</em></span></div></div>
+<div class="dgm-tier"><small>Response</small><div class="dgm-nodes"><span>Rotation runbooks<em>per integration, rehearsed</em></span><span>Kill switch<em>disable the app, not the vendor</em></span></div></div>
+</div>
+<figcaption>Most organisations have the bottom two tiers partly in place. The design tier is where a vendor breach is made small or large.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Choice</th><th>Benefit</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Separate app per integration</td><td>Smaller blast radius per secret</td><td>More registrations to own and review</td></tr>
+<tr><td>Location policy on service principals</td><td>Stolen secrets fail from other networks</td><td>Licences; breaks when the vendor changes egress</td></tr>
+<tr><td>Federation instead of secrets</td><td>No replayable secret in the vendor's store</td><td>Limited vendor support today</td></tr>
+<tr><td>Scoped mailbox access</td><td>Mail search limited to what the job needs</td><td>Setup per integration; vendor must support it</td></tr>
+<tr><td>Rehearsed rotation</td><td>Hours, not days, after a vendor incident</td><td>Regular engineering time on something that rarely happens</td></tr>
+</tbody>
+</table>
+<p>The same principle appeared in <a href="https://asksumanta.com/insights/release-process-security-boundary-1password-lessons/">the 1Password release process lessons</a> earlier this week: the boundaries that matter are the ones between systems you trust, not the perimeter. For credentials held by developer tools and agents, see <a href="https://asksumanta.com/insights/coding-agent-secrets-dont-ask-again/">coding agent secrets</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I review SaaS and identity architectures for teams in every <a href="https://asksumanta.com/regions/">region</a>, with a focus on reducing what any one vendor breach can reach. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/saas-integration-credentials-ivanti-lessons/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 23 December 2026: Claude Opus 5.6 and Sonnet 5.6</title><link>https://asksumanta.com/insights/tech-news-2026-12-23/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-12-23/</guid><pubDate>Wed, 23 Dec 2026 08:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>ai</category><category>security</category><category>platform</category><description>Claude Opus 5.6 and Sonnet 5.6 ship with breaking changes, Ivanti&#x27;s ITSM cloud is breached via stolen integrations, GPT-6.2 Cyber, Italy probes AI usage limits.</description><content:encoded><![CDATA[<p><em>Since Monday&#x27;s brief: Anthropic released two new models with migration work attached, Ivanti took its whole cloud IT service management platform offline after attackers used AI tooling to steal customer credentials, OpenAI released an exploit-finding model to selected security teams, Italy&#x27;s consumer watchdog opened a probe into how Gemini subscriptions meter usage, and chip designers posted record revenue under tighter export rules.</em></p><section class="block">
 <h2>Where this week's stories land</h2>
 <figure class="dgm">
 <div class="dgm-stack">
@@ -2657,49 +2722,4 @@
 <section class="block">
 <h2>How I can help</h2>
 <p>I help teams harden platforms, from base images and access paths to Kubernetes and management planes. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/openssh-sshole-alpine-images/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 8 November 2026: the Chainalysis breach widens, Palo Alto eyes agent identity, Moonshot looks to Europe for GPUs and China blocks SoftBank&#x27;s robotics deal</title><link>https://asksumanta.com/insights/tech-news-2026-11-08/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-08/</guid><pubDate>Sun, 08 Nov 2026 08:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>governance</category><description>A CTO&#x27;s take: Chainalysis says an agentic attack exposed credentials for all users, Palo Alto eyes agent identity, Moonshot seeks GPUs in Europe and China blocks ABB.</description><content:encoded><![CDATA[<p><em>A blockchain analytics company said an attack it describes as using offensive agentic techniques exposed credentials and live tokens for all its users. Security vendors are buying their way into identity for AI agents, a Chinese AI lab reportedly sought GPU capacity in Europe that it cannot import, and China stopped a robotics takeover in a security review.</em></p><p>Today's brief covers stories from 5 to 7 November.</p>
-
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Attack</small><div class="dgm-nodes"><span class="hl">Chainalysis<em>agentic attack, credentials exposed</em></span></div></div>
-<div class="dgm-tier"><small>Defence</small><div class="dgm-nodes"><span class="hl">Palo Alto and Clutch<em>identity for agents</em></span></div></div>
-<div class="dgm-tier"><small>Compute</small><div class="dgm-nodes"><span>Moonshot in Europe<em>remote GPU access</em></span></div></div>
-<div class="dgm-tier"><small>Control of data and assets</small><div class="dgm-nodes"><span>China and ABB<em>security review blocks deal</em></span></div></div>
-</div>
-<figcaption>Machines attacking, machine identities defending, and governments deciding where compute and robots can go.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. Chainalysis says an agentic attack exposed credentials for all users</h2>
-<p>Chainalysis first disclosed in late October that an external actor using "offensive agentic techniques" had gained access to its systems and internal tools<sup class="cite"><a href="#ref-2">2</a></sup>. On 6 November it said the investigation had found names, usernames, password hashes and live tokens exposed for all users, and it took its Know Your Transaction interface and API, address screening products and login page offline<sup class="cite"><a href="#ref-1">1</a></sup>. The company said it still had no evidence that investigations data had been accessed<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-<p><strong>CTO take:</strong> the detail that matters is "live tokens". Attackers using automation move from first access to every reachable credential quickly, so long-lived tokens turn a breach of one system into access to many. Shorten token lifetimes, bind them to clients where you can, make revoking all sessions a tested one-step action, and assume your incident response has hours, not days. If you use Chainalysis, rotate any credentials and integrations tied to it. See <a href="https://asksumanta.com/insights/llmjacking-stolen-ai-keys-black-october/">LLMjacking and stolen AI keys</a> and <a href="https://asksumanta.com/insights/binance-hack-custody-architecture-lessons/">custody architecture lessons</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. Palo Alto Networks is reportedly in talks to buy Clutch Security</h2>
-<p>Palo Alto Networks is in talks to buy Clutch Security for around $500 million, The Information reported; no deal has been announced<sup class="cite"><a href="#ref-3">3</a></sup>. Clutch's software tracks the credentials that machines and AI agents use to reach systems, an area usually called non-human identity security<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> in most companies, machine credentials already outnumber people, and agents are multiplying them. Before buying a tool, build the inventory: which agents and services hold which credentials, who owns each, and when it expires. That list is also your blast-radius map for an incident like Chainalysis's. See <a href="https://asksumanta.com/insights/agentic-infrastructure-skills-tools-sandboxes/">agentic infrastructure</a> on giving every agent an identity.</p>
-</section>
-
-<section class="block">
-<h2>3. Moonshot AI reportedly sought Blackwell GPUs through European data centres</h2>
-<p>Chinese AI lab Moonshot AI discussed leasing Nvidia Blackwell computing capacity from GPU cloud operators in Europe, mainly for inference, CNBC reported on 5 November, citing people familiar with the talks<sup class="cite"><a href="#ref-5">5</a></sup>. CNBC notes that current US rules give regulators limited authority over access to controlled chips through cloud services hosted outside China<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p><strong>CTO take:</strong> remote access to advanced chips is the next obvious target for export rules. If you run or resell GPU capacity, especially in Europe, know your customers and where their ownership sits, and expect stricter checks. If you buy capacity, check whether your provider's customer mix could put the capacity at regulatory risk. See <a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">what to look for in AI capacity contracts</a> and the <a href="https://asksumanta.com/fractional-cto-europe/">Europe page</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. China blocks SoftBank's purchase of ABB's robotics business</h2>
-<p>ABB said a Chinese government agency blocked SoftBank's roughly $5.4 billion purchase of its robotics division; the deal had cleared competition review but faced a separate foreign investment security review, according to Bloomberg<sup class="cite"><a href="#ref-6">6</a></sup>. The Robot Report says the concern was robotics data being transferred overseas and used to train AI models, a reason other outlets have not confirmed<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
-<p><strong>CTO take:</strong> data from machines in factories is increasingly treated as strategic, alongside personal data. If your products collect operational data in China, or any market with strong data security rules, design for that data to stay and be processed locally, with clear rules for what may leave. See <a href="https://asksumanta.com/insights/per-market-ai-models-apple-qwen-china/">per-market AI models</a> and the <a href="https://asksumanta.com/case-studies/china-ai-shopping-assistant-foreign-brand/">China AI shopping assistant case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>List long-lived tokens and API keys in your estate and shorten the riskiest.</li>
-<li>Test revoking every user session and integration token in one step.</li>
-<li>Start an inventory of credentials held by agents and services, with owners and expiry dates.</li>
-<li>Check where machine and operational data from regulated markets is processed.</li>
-</ul>
-<p>I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/regions/">where I work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-08/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/openssh-sshole-alpine-images/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
