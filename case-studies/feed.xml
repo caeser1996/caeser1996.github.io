@@ -1,6 +1,86 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Mon, 21 Dec 2026 15:52:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Who pays for the tokens? Letting enterprise customers fund their own AI usage at an Indian B2B SaaS</title><link>https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</guid><pubDate>Mon, 21 Dec 2026 15:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>architecture</category><category>platform</category><description>How an Indian B2B SaaS can let enterprise customers pay for their own Claude usage: per-request billing policy, a usage ledger, refusal rules and data-terms checks.</description><content:encoded><![CDATA[<p><em>A research software company in India sold an AI assistant to global enterprises on a per-seat price. Agentic features made usage, and cost, grow far faster than seats. Its largest customers already paid Anthropic directly and asked to use that relationship. The work was to make who pays for each model call an explicit, auditable decision, without breaking the product for everyone else.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Wed, 23 Dec 2026 15:58:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Before the first alert: validating and running a sepsis prediction model in a US health system</title><link>https://asksumanta.com/case-studies/us-health-system-sepsis-prediction-validation/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/us-health-system-sepsis-prediction-validation/</guid><pubDate>Wed, 23 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>ai</category><category>fhir</category><category>data</category><description>How a US health system can choose, validate locally and run a sepsis prediction model with silent mode, real-time FHIR data and drift monitoring before any alert fires.</description><content:encoded><![CDATA[<p><em>A multi-hospital health system wanted earlier sepsis recognition and had two routes: switch on the prediction model bundled with its electronic health record, or buy an FDA-authorised device. Both came with published performance figures. Neither had been tested on its own patients, its own documentation habits or its own data latency. The engagement was about earning the right to alert: local validation, a silent period, a reliable real-time data path and monitoring that would notice when the model stopped working.</em></p><h2>The situation</h2>
+<p>A US health system with several hospitals wanted to recognise sepsis earlier on its wards and in its emergency departments. Two options were on the table. The electronic health record vendor offered a bundled prediction model that could be switched on with configuration. A separate supplier offered a software device with FDA authorisation. Clinical leaders were keen; the chief nursing officer was wary of another source of alerts.</p>
+<p><b>Why now.</b> On 9 December 2026 the FDA published an order classifying the software device to aid in the prediction or diagnosis of sepsis into class II with special controls, effective that day<sup class="cite"><a href="#ref-1">1</a></sup>. That followed the April 2024 De Novo authorisation of the Sepsis ImmunoScore<sup class="cite"><a href="#ref-4">4</a></sup>. A defined device type makes the regulatory status of each option a question to ask suppliers, not an afterthought. It does not replace local evidence. An independent validation of a widely implemented proprietary sepsis model, published in 2021, found its discrimination well below the developer's reported figures and alerts on nearly one in five hospitalised patients<sup class="cite"><a href="#ref-2">2</a></sup>; the accompanying editorial's title made the point directly: the importance of external validation<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>Local evidence before alerts.</b> Retrospective validation on the system's own patients, then a silent prospective run, before any clinician saw a score.</li>
+<li><b>An agreed sepsis definition.</b> Model performance depends on how onset is labelled. Clinical leads had to agree one definition for validation and use it consistently.</li>
+<li><b>Fresh inputs or no score.</b> A score computed on vitals from hours ago looks as confident as one computed on vitals from minutes ago. The data path had to know the difference.</li>
+<li><b>An alert budget.</b> Nursing and physician leads, not the vendor, decided how many alerts per unit per shift were acceptable, and thresholds were set against that.</li>
+<li><b>Change control that matches the product.</b> Updates to a device, a vendor-configured model and an in-house model are governed differently, and the process had to say which applied.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Clinical source</small><div class="dgm-nodes"><span>EHR<em>vitals, labs, orders, notes</em></span><span>Bedside devices<em>via existing integration</em></span></div></div>
+<div class="dgm-tier"><small>Events</small><div class="dgm-nodes"><span class="hl">FHIR Subscriptions<em>new observations and encounters</em></span></div></div>
+<div class="dgm-tier"><small>Features</small><div class="dgm-nodes"><span class="hl">Feature service<em>per-input freshness checks</em></span><span>Patient context<em>location, encounter, exclusions</em></span></div></div>
+<div class="dgm-tier"><small>Prediction</small><div class="dgm-nodes"><span>Model under evaluation<em>vendor model or authorised device</em></span><span>Score log<em>every score, input and version</em></span></div></div>
+<div class="dgm-tier"><small>Use and assurance</small><div class="dgm-nodes"><span>Alert routing<em>off in silent mode</em></span><span>Monitoring<em>performance, volume, drift</em></span><span>Validation store<em>OMOP-style research copy</em></span></div></div>
+</div>
+<figcaption>The same pipeline served validation, silent mode and live use. Only alert routing changed between them.</figcaption>
+</figure>
+<p>The central choice was to build one data path and run every candidate model through it. That made the comparison fair and meant the silent run tested the real production plumbing, including its gaps. Event delivery used FHIR Subscriptions, where a client discovers topics, requests a subscription and receives notifications, and the server sends them<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/us-health-system-sepsis-prediction-validation/subscriptions-workflow.webp" alt="Swimlane diagram of the FHIR Subscriptions workflow: the server implements topics, negotiates subscriptions and sends notifications, while the client discovers topics, requests a subscription and receives notifications" width="399" height="247" loading="lazy"></div><figcaption>The FHIR Subscriptions workflow used for clinical events. Notifications told the feature service that something changed; it then fetched what it needed and checked freshness. <span class="credit">Source: <a href="https://github.com/HL7/fhir-subscription-backport-ig" target="_blank" rel="noopener">HL7 FHIR Subscriptions R5 Backport IG</a> · CC0 1.0</span></figcaption></figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Event</b><span>A new observation or lab result triggers a subscription notification</span></li>
+<li><b>Fetch</b><span>The feature service retrieves the patient's current inputs from the EHR</span></li>
+<li class="hl"><b>Check freshness</b><span>Each input is tested against its age limit; stale inputs suppress the score</span></li>
+<li><b>Score</b><span>The model runs and every score is logged with inputs and version</span></li>
+<li class="hl"><b>Route</b><span>Silent mode: record only. Live: alert the agreed role on the unit</span></li>
+<li><b>Learn</b><span>Outcomes are joined back later for monitoring and revalidation</span></li>
+</ol>
+<figcaption>Step three is the one most implementations skip, and where most silent failures hide.</figcaption>
+</figure>
+
+<h2>The hard part: labels, timing and the alert budget</h2>
+<p>Validation looked simple until the team tried to define the answer. Sepsis onset can be labelled from billing codes, from clinical criteria or from treatment timing, and each gives a different picture of how early a model warns. The validation study above attributed much of the gap between reported and observed performance to how onset was defined<sup class="cite"><a href="#ref-2">2</a></sup>. The health system's clinical leads chose one definition, documented it and applied it to every candidate, so the comparison measured the models rather than the labels.</p>
+<p>Timing mattered as much. A retrospective dataset has every result in place; at the bedside, labs arrive late and vitals are charted in batches. The silent run exposed exactly this: scores that looked good in retrospect were sometimes computed on inputs that, in real time, had not arrived yet. The freshness checks turned those into "no score" rather than a misleading one.</p>
+<div class="callout"><p>Choose the alert threshold with the people who will receive the alerts. Start from how many alerts a unit can act on per shift, then see what sensitivity that buys. Starting from a target sensitivity and accepting whatever alert volume follows is how alert fatigue begins.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Clinical leads</small><ol><li>Agreed the sepsis definition</li><li class="hl">Set the alert budget per unit</li><li>Reviewed silent-mode cases</li></ol></div>
+<div class="dgm-lane"><small>Data and integration</small><ol><li>Built the subscription and feature path</li><li class="hl">Added freshness checks and score logging</li><li>Built the validation datasets</li></ol></div>
+<div class="dgm-lane"><small>Governance</small><ol><li>Recorded each model's regulatory status</li><li>Defined change control per option</li><li>Owned the go-live decision</li></ol></div>
+</div>
+<figcaption>Clinicians owned the definition and the threshold; engineers owned the evidence that the pipeline was trustworthy.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Define</b><ul><li>Sepsis label agreed</li><li>Options and status documented</li><li>Alert budget set</li></ul></div>
+<div><small>Phase 2</small><b>Validate</b><ul><li>Retrospective run per candidate</li><li>Subgroup and site checks</li><li>Shortlist chosen</li></ul></div>
+<div><small>Phase 3</small><b>Silent</b><ul><li>Live data, no alerts</li><li>Freshness gaps fixed</li><li>Cases reviewed with clinicians</li></ul></div>
+<div><small>Phase 4</small><b>Go live</b><ul><li>One unit first</li><li>Monitoring with owners</li><li>Expansion by evidence</li></ul></div>
+</div>
+<figcaption>Each phase produced a decision point. Stopping after phase 2 or 3 was a legitimate outcome.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Evidence standard</td><td>Local retrospective validation plus a silent prospective run</td><td>Months before any clinical benefit; accepted to avoid an untrusted alert</td></tr>
+<tr><td>Comparison method</td><td>Every candidate through the same data path and label</td><td>Integration work for options that might be rejected</td></tr>
+<tr><td>Stale inputs</td><td>Suppress the score and log why</td><td>Fewer scores; gaps become visible instead of hidden</td></tr>
+<tr><td>Threshold setting</td><td>From the clinical alert budget</td><td>Lower sensitivity than the most aggressive setting</td></tr>
+<tr><td>Rollout</td><td>One unit, then expand on monitored evidence</td><td>Slower system-wide impact</td></tr>
+<tr><td>Validation data</td><td>Research copy in an OMOP-style store</td><td>A second data model to maintain, reused for future models</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: one pipeline for every candidate and every phase. It made the evaluation honest and meant go-live was a configuration change to alert routing, not a new build. The validation store pays off for later models too, as covered in <a href="https://asksumanta.com/insights/clinical-prediction-models-omop/">clinical prediction models on OMOP</a>, and the event path follows the patterns in <a href="https://asksumanta.com/insights/fhir-subscriptions-event-driven-integration/">FHIR Subscriptions for event-driven integration</a>.</p>
+<p>Differently: ask suppliers about update plans on day one. How a model will change after go-live, and who approves the change, matters as much as its first version; for devices, see <a href="https://asksumanta.com/insights/fda-pccp-ai-medical-devices/">predetermined change control plans for AI devices</a>. I would also put a nurse informaticist on the core team from the start rather than as a reviewer.</p>
+<p>If you lead clinical AI or data in a health system in the <a href="https://asksumanta.com/fractional-cto-united-states/">United States</a> or elsewhere, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and clinical AI architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/us-health-system-sepsis-prediction-validation/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Who pays for the tokens? Letting enterprise customers fund their own AI usage at an Indian B2B SaaS</title><link>https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/</guid><pubDate>Mon, 21 Dec 2026 15:52:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>architecture</category><category>platform</category><description>How an Indian B2B SaaS can let enterprise customers pay for their own Claude usage: per-request billing policy, a usage ledger, refusal rules and data-terms checks.</description><content:encoded><![CDATA[<p><em>A research software company in India sold an AI assistant to global enterprises on a per-seat price. Agentic features made usage, and cost, grow far faster than seats. Its largest customers already paid Anthropic directly and asked to use that relationship. The work was to make who pays for each model call an explicit, auditable decision, without breaking the product for everyone else.</em></p><h2>The situation</h2>
 <p>A software company headquartered in India sold an AI research assistant to market research and insights teams at large companies in Europe, North America and Asia. Analysts used it to plan studies, summarise interviews and draft reports. It was priced per seat, with generous usage, because that was what buyers understood.</p>
 <p>Then the product grew agentic features: multi-step research runs that read many sources and drafted long outputs. Usage per seat stopped being predictable. A few heavy teams generated a large share of model spend, gross margin on those accounts fell, and finance could not say which customers were profitable. At the same time, several of the largest customers already had their own Claude organisations, with negotiated rates and spend commitments, and asked why they were paying twice.</p>
 <p><strong>Why now.</strong> On 17 November 2026 Anthropic launched Linked billing in beta: a customer links their Claude organisation to your app, and your back end chooses on each request whether you or the customer pays<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. On 16 December it added signing in with Claude, also in beta<sup class="cite"><a href="#ref-1">1</a></sup>. For the first time there was a supported way to do what customers were asking for. In India, the DPDP Rules notified in November 2025 put most notice, consent and breach obligations in force from 13 May 2027<sup class="cite"><a href="#ref-5">5</a></sup>, so any new identity or billing flow had to be designed for them now.</p>
@@ -3953,81 +4033,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: consolidate decisions into one service before adding explanations; scattered logic cannot be explained. Differently: track overturned decisions from day one. They were the clearest signal of where models or rules needed work. Related: <a href="https://asksumanta.com/insights/structured-outputs-reliable-llm-integration/">structured outputs</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If you make automated decisions about customers in Brazil or elsewhere in Latin America, my <a href="https://asksumanta.com/ai-architect/">AI architecture work</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/brazil-credit-ai-lgpd-explainability/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Raising the cost of a fake face: deepfake-resistant customer onboarding for a Saudi digital bank</title><link>https://asksumanta.com/case-studies/saudi-bank-deepfake-resistant-onboarding/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/saudi-bank-deepfake-resistant-onboarding/</guid><pubDate>Thu, 29 Oct 2026 23:05:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>security</category><category>ai</category><category>architecture</category><description>How a Saudi digital bank can harden remote onboarding against deepfakes: device attestation, liveness, layered risk signals, PDPL-aware data handling and human review.</description><content:encoded><![CDATA[<p><em>A Saudi digital bank onboarded customers entirely through its app, using a selfie video matched to an ID document. Deepfake tools were making that check cheaper to beat. The goal was to raise the cost of a fake identity well above the cost of the defences, without making genuine customers suffer.</em></p><h2>The situation</h2>
-<p>A digital bank in Saudi Arabia opened accounts entirely in its app: the customer photographed their ID, recorded a short selfie video, and a vendor's model compared the two. It worked well for genuine customers. Fraud teams were seeing more attempts that looked like synthetic faces and replayed or injected video, and the existing check had one weak point: if the video was convincing, the account opened.</p>
-<p><strong>Why now.</strong> On 15 October 2026, SDAIA and the Communications, Space and Technology Commission launched the "It's AI" campaign on the risks of deepfakes, including fraud and identity theft, as part of Saudi Arabia's Year of AI<sup class="cite"><a href="#ref-1">1</a></sup>. The CST's guidance lists countermeasures including labelling AI-generated content, detection tools and international provenance standards such as C2PA<sup class="cite"><a href="#ref-2">2</a></sup>. For a bank whose front door is a camera, the message was clear: assume faces and voices can be faked.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>No single check decides</strong>: several independent signals combine into a risk score.</li>
-<li><strong>Trust the capture, not just the content</strong>: prove video came from a genuine camera on a genuine device.</li>
-<li><strong>Genuine customers barely notice</strong>; friction rises only with risk.</li>
-<li><strong>Personal and biometric data handled under the PDPL</strong>, processed in the Kingdom and kept briefly<sup class="cite"><a href="#ref-3">3</a></sup><sup class="cite"><a href="#ref-4">4</a></sup>.</li>
-<li><strong>People in the loop</strong> for the hard cases, with good tools and guidance.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Capture</small><div class="dgm-nodes"><span class="hl">Device attestation<em>genuine device and app</em></span><span>Camera integrity<em>detect injected video</em></span><span>Guided capture<em>ID and selfie</em></span></div></div>
-<div class="dgm-tier"><small>Verify</small><div class="dgm-nodes"><span>Liveness<em>active and passive</em></span><span>Face match<em>selfie to document</em></span><span>Document checks<em>security features</em></span><span>Provenance<em>content credentials where present</em></span></div></div>
-<div class="dgm-tier"><small>Decide</small><div class="dgm-nodes"><span class="hl">Risk scoring<em>signals combined</em></span><span>Step-up<em>extra checks by risk</em></span><span>Reviewer queue<em>hard cases</em></span></div></div>
-<div class="dgm-tier"><small>Data</small><div class="dgm-nodes"><span class="hl">In-Kingdom processing<em>vendor and bank</em></span><span>Short retention<em>biometrics deleted promptly</em></span><span>Audit trail<em>decisions and reasons</em></span></div></div>
-<div class="dgm-tier"><small>Learn</small><div class="dgm-nodes"><span>Fraud feedback<em>confirmed cases</em></span><span>Telemetry<em>signal performance</em></span></div></div>
-</div>
-<figcaption>The capture layer protects everything above it: if the camera feed is fake, no model downstream can be trusted.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Attest</b><span>The app proves it runs unmodified on a genuine device</span></li>
-<li><b>Capture</b><span>ID and selfie video captured with camera integrity checks</span></li>
-<li><b>Verify</b><span>Liveness, face match and document checks run in parallel</span></li>
-<li class="hl"><b>Score</b><span>Signals combined with device, network and behavioural context</span></li>
-<li class="hl"><b>Route</b><span>Low risk opens; medium steps up; high goes to a reviewer</span></li>
-<li><b>Learn</b><span>Confirmed fraud updates rules and thresholds</span></li>
-</ol>
-<figcaption>Friction follows risk: most genuine customers never see the extra steps.</figcaption>
-</figure>
-
-<h2>The hard part: attacks that never touch the camera</h2>
-<p>The most dangerous attacks skip the camera altogether, feeding generated or replayed video into a tampered app or emulator. Better face models do not help if the input is fake. The answer was to raise the attacker's cost at the capture step: device and app attestation, plus camera integrity checks, so injected video fails before any face comparison runs. The same reasoning appears in security design elsewhere: in the Model Context Protocol's analysis of client impersonation, adding attestation moves an attack from cheap to costly<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/saudi-bank-deepfake-resistant-onboarding/attack-cost.webp" alt="Chart plotting attacker cost against mitigation cost: an attacker-controlled web callback is cheap to attack and cheap to mitigate, a local callback costs more, and a local callback with attestation sits highest for attacker cost" width="1000" height="609" loading="lazy"></div><figcaption>Attestation raises attacker cost more than any downstream check: the same principle applies to onboarding video. <span class="credit">Source: <a href="https://blog.modelcontextprotocol.io/posts/client_registration/" target="_blank" rel="noopener">Model Context Protocol blog, Paul Carleton</a> · CC BY 4.0</span></figcaption></figure>
-<div class="callout"><p>Do not try to out-detect every deepfake. Make faking the capture expensive, and combine enough independent signals that no single fake is enough.</p></div>
-<p>Where documents or media carried content credentials, the platform recorded them as one more signal; provenance standards such as C2PA are designed to show how content was created and edited<sup class="cite"><a href="#ref-5">5</a></sup>. Their absence was never treated as proof of fraud. Related reading: <a href="https://asksumanta.com/insights/defender-first-ai-models-vulnerability-management/">defender-first AI and patch cycles</a> and <a href="https://asksumanta.com/case-studies/fintech-fraud-ring-knowledge-graph/">detecting fraud rings with a knowledge graph</a>.</p>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Fraud and risk</small><ol><li>Attack scenarios</li><li class="hl">Risk thresholds</li><li>Reviewer guidance</li></ol></div>
-<div class="dgm-lane"><small>Engineering</small><ol><li>Attestation and capture</li><li class="hl">Risk scoring service</li><li>Telemetry and feedback</li></ol></div>
-<div class="dgm-lane"><small>Compliance and vendors</small><ol><li>PDPL and retention</li><li>In-Kingdom processing</li><li>Vendor testing evidence</li></ol></div>
-</div>
-<figcaption>Fraud set thresholds from real attempts; engineering made every signal measurable.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Threats</b><ul><li>Red-team the flow</li><li>Injected and replayed video</li><li>Document fraud</li></ul></div>
-<div><small>Phase 2</small><b>Capture</b><ul><li>Device attestation</li><li>Camera integrity</li><li>Guided capture</li></ul></div>
-<div><small>Phase 3</small><b>Decide</b><ul><li>Risk scoring</li><li>Step-up flows</li><li>Reviewer tools</li></ul></div>
-<div><small>Phase 4</small><b>Improve</b><ul><li>Fraud feedback loop</li><li>Retention tuning</li><li>Quarterly red-teaming</li></ul></div>
-</div>
-<figcaption>Red-team first: the tests showed where the real weakness was, at capture.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Secure the capture step first</td><td>Buy a better deepfake detector</td><td>Injected video bypasses any detector downstream</td></tr>
-<tr><td>Combine independent signals</td><td>One strong biometric check</td><td>An attacker must defeat several things at once</td></tr>
-<tr><td>Risk-based step-up</td><td>Extra checks for everyone</td><td>Genuine customers keep a fast journey</td></tr>
-<tr><td>Human review for high risk</td><td>Automatic rejection</td><td>Fewer false rejections, better fraud learning</td></tr>
-<tr><td>In-Kingdom processing, short retention</td><td>Vendor processing abroad</td><td>Simpler under PDPL transfer rules and less to lose</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: red-team the onboarding flow before buying anything; it showed the weak point was capture, not matching. Differently: build reviewer tooling earlier. The quality of human decisions on hard cases depended more on the tools than on the guidance. See also <a href="https://asksumanta.com/insights/saudi-pdpl-cross-border-ai/">Saudi PDPL and cross-border AI</a>.</p>
-<p>If you run digital onboarding in Saudi Arabia or the Gulf, my <a href="https://asksumanta.com/fractional-cto-saudi-arabia/">work with Saudi companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/saudi-bank-deepfake-resistant-onboarding/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you make automated decisions about customers in Brazil or elsewhere in Latin America, my <a href="https://asksumanta.com/ai-architect/">AI architecture work</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/brazil-credit-ai-lgpd-explainability/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

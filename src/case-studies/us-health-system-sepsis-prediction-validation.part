@@ -1,0 +1,82 @@
+<!--{"title": "Case study: Validating a sepsis prediction model before it alerts", "description": "How a US health system can choose, validate locally and run a sepsis prediction model with silent mode, real-time FHIR data and drift monitoring before any alert fires.", "short": "Sepsis model validation, US health system", "h1": "Before the first alert: validating and running a sepsis prediction model in a US health system", "kicker": "Case study · Clinical AI and healthcare data", "lede": "A multi-hospital health system wanted earlier sepsis recognition and had two routes: switch on the prediction model bundled with its electronic health record, or buy an FDA-authorised device. Both came with published performance figures. Neither had been tested on its own patients, its own documentation habits or its own data latency. The engagement was about earning the right to alert: local validation, a silent period, a reliable real-time data path and monitoring that would notice when the model stopped working.", "date": "2026-12-23", "datetime": "2026-12-23T15:58:00+04:00", "readtime": "9 min read", "sector": "Hospitals and health systems · United States", "role": "Fractional CTO and clinical AI architect", "engagement": "Model selection review, validation design, target architecture and delivery oversight", "scope": "Vendor and device options review, local retrospective validation, silent-mode prospective run, real-time data path from the EHR, alert routing design with clinical leads, performance and drift monitoring, model governance and change control", "stack": ["EHR FHIR R4 APIs", "FHIR Subscriptions", "Feature service, freshness checks", "Vendor model or device", "OMOP-style validation store", "Monitoring and governance log"], "outcomes": ["A model decision based on local retrospective and silent-mode evidence, not on published figures alone", "Alert thresholds chosen with nursing and physician leads against an agreed alert budget per unit", "A real-time data path with freshness checks, so stale vitals or late labs suppress a score rather than mislead", "Monitoring of performance, alert volume and input drift with named clinical and technical owners", "A governance process for model updates that fits the device's regulatory status"], "tags": ["healthcare", "ai", "fhir", "data"], "keywords": ["sepsis prediction model validation", "FDA sepsis software device class II", "21 CFR 880 sepsis software", "Epic Sepsis Model external validation", "Sepsis ImmunoScore De Novo", "silent mode clinical AI", "clinical AI monitoring drift", "FHIR Subscriptions real-time clinical data", "alert fatigue sepsis", "clinical AI governance health system"], "faq": [["How has the FDA classified sepsis prediction software?", "On 9 December 2026 the FDA published an order classifying the software device to aid in the prediction or diagnosis of sepsis into class II with special controls, effective the same day. Earlier, in April 2024, the FDA had granted De Novo authorisation to the Sepsis ImmunoScore."], ["Why validate a sepsis model locally if the vendor has published results?", "Performance can differ by site. An independent external validation of a widely implemented proprietary sepsis model, published in JAMA Internal Medicine in 2021, reported much weaker discrimination than the developer's figures and alerts on a large share of patients. Local data, documentation practice and timing all affect results."], ["What is silent mode?", "Running a model prospectively on live data and recording its scores without showing alerts to clinicians. It shows how the model behaves on real, current data, including missing and late inputs, before anyone acts on it."]], "related": ["/insights/fda-pccp-ai-medical-devices/", "/insights/clinical-prediction-models-omop/", "/fractional-cto-united-states/"], "citations": [{"title": "Medical Devices; General Hospital and Personal Use Devices; Classification of the Software Device To Aid in the Prediction or Diagnosis of Sepsis (2026-24980)", "url": "https://www.federalregister.gov/documents/2026/12/09/2026-24980/medical-devices-general-hospital-and-personal-use-devices-classification-of-the-software-device-to", "publisher": "Federal Register"}, {"title": "External validation of a widely implemented proprietary sepsis prediction model in hospitalized patients", "url": "https://pubmed.ncbi.nlm.nih.gov/34152373/", "publisher": "JAMA Internal Medicine (PubMed)"}, {"title": "The Epic Sepsis Model falls short: the importance of external validation", "url": "https://pubmed.ncbi.nlm.nih.gov/34152360/", "publisher": "JAMA Internal Medicine (PubMed)"}, {"title": "De Novo classification request DEN230036 (Sepsis ImmunoScore)", "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/DEN230036.pdf", "publisher": "US Food and Drug Administration"}, {"title": "FHIR Subscriptions R5 Backport implementation guide (source)", "url": "https://github.com/HL7/fhir-subscription-backport-ig", "publisher": "HL7 International"}]}-->
+<h2>The situation</h2>
+<p>A US health system with several hospitals wanted to recognise sepsis earlier on its wards and in its emergency departments. Two options were on the table. The electronic health record vendor offered a bundled prediction model that could be switched on with configuration. A separate supplier offered a software device with FDA authorisation. Clinical leaders were keen; the chief nursing officer was wary of another source of alerts.</p>
+<p><b>Why now.</b> On 9 December 2026 the FDA published an order classifying the software device to aid in the prediction or diagnosis of sepsis into class II with special controls, effective that day<sup class="cite"><a href="#ref-1">1</a></sup>. That followed the April 2024 De Novo authorisation of the Sepsis ImmunoScore<sup class="cite"><a href="#ref-4">4</a></sup>. A defined device type makes the regulatory status of each option a question to ask suppliers, not an afterthought. It does not replace local evidence. An independent validation of a widely implemented proprietary sepsis model, published in 2021, found its discrimination well below the developer's reported figures and alerts on nearly one in five hospitalised patients<sup class="cite"><a href="#ref-2">2</a></sup>; the accompanying editorial's title made the point directly: the importance of external validation<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>Local evidence before alerts.</b> Retrospective validation on the system's own patients, then a silent prospective run, before any clinician saw a score.</li>
+<li><b>An agreed sepsis definition.</b> Model performance depends on how onset is labelled. Clinical leads had to agree one definition for validation and use it consistently.</li>
+<li><b>Fresh inputs or no score.</b> A score computed on vitals from hours ago looks as confident as one computed on vitals from minutes ago. The data path had to know the difference.</li>
+<li><b>An alert budget.</b> Nursing and physician leads, not the vendor, decided how many alerts per unit per shift were acceptable, and thresholds were set against that.</li>
+<li><b>Change control that matches the product.</b> Updates to a device, a vendor-configured model and an in-house model are governed differently, and the process had to say which applied.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Clinical source</small><div class="dgm-nodes"><span>EHR<em>vitals, labs, orders, notes</em></span><span>Bedside devices<em>via existing integration</em></span></div></div>
+<div class="dgm-tier"><small>Events</small><div class="dgm-nodes"><span class="hl">FHIR Subscriptions<em>new observations and encounters</em></span></div></div>
+<div class="dgm-tier"><small>Features</small><div class="dgm-nodes"><span class="hl">Feature service<em>per-input freshness checks</em></span><span>Patient context<em>location, encounter, exclusions</em></span></div></div>
+<div class="dgm-tier"><small>Prediction</small><div class="dgm-nodes"><span>Model under evaluation<em>vendor model or authorised device</em></span><span>Score log<em>every score, input and version</em></span></div></div>
+<div class="dgm-tier"><small>Use and assurance</small><div class="dgm-nodes"><span>Alert routing<em>off in silent mode</em></span><span>Monitoring<em>performance, volume, drift</em></span><span>Validation store<em>OMOP-style research copy</em></span></div></div>
+</div>
+<figcaption>The same pipeline served validation, silent mode and live use. Only alert routing changed between them.</figcaption>
+</figure>
+<p>The central choice was to build one data path and run every candidate model through it. That made the comparison fair and meant the silent run tested the real production plumbing, including its gaps. Event delivery used FHIR Subscriptions, where a client discovers topics, requests a subscription and receives notifications, and the server sends them<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/us-health-system-sepsis-prediction-validation/subscriptions-workflow.webp" alt="Swimlane diagram of the FHIR Subscriptions workflow: the server implements topics, negotiates subscriptions and sends notifications, while the client discovers topics, requests a subscription and receives notifications" width="399" height="247" loading="lazy"></div><figcaption>The FHIR Subscriptions workflow used for clinical events. Notifications told the feature service that something changed; it then fetched what it needed and checked freshness. <span class="credit">Source: <a href="https://github.com/HL7/fhir-subscription-backport-ig" target="_blank" rel="noopener">HL7 FHIR Subscriptions R5 Backport IG</a> · CC0 1.0</span></figcaption></figure>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Event</b><span>A new observation or lab result triggers a subscription notification</span></li>
+<li><b>Fetch</b><span>The feature service retrieves the patient's current inputs from the EHR</span></li>
+<li class="hl"><b>Check freshness</b><span>Each input is tested against its age limit; stale inputs suppress the score</span></li>
+<li><b>Score</b><span>The model runs and every score is logged with inputs and version</span></li>
+<li class="hl"><b>Route</b><span>Silent mode: record only. Live: alert the agreed role on the unit</span></li>
+<li><b>Learn</b><span>Outcomes are joined back later for monitoring and revalidation</span></li>
+</ol>
+<figcaption>Step three is the one most implementations skip, and where most silent failures hide.</figcaption>
+</figure>
+
+<h2>The hard part: labels, timing and the alert budget</h2>
+<p>Validation looked simple until the team tried to define the answer. Sepsis onset can be labelled from billing codes, from clinical criteria or from treatment timing, and each gives a different picture of how early a model warns. The validation study above attributed much of the gap between reported and observed performance to how onset was defined<sup class="cite"><a href="#ref-2">2</a></sup>. The health system's clinical leads chose one definition, documented it and applied it to every candidate, so the comparison measured the models rather than the labels.</p>
+<p>Timing mattered as much. A retrospective dataset has every result in place; at the bedside, labs arrive late and vitals are charted in batches. The silent run exposed exactly this: scores that looked good in retrospect were sometimes computed on inputs that, in real time, had not arrived yet. The freshness checks turned those into "no score" rather than a misleading one.</p>
+<div class="callout"><p>Choose the alert threshold with the people who will receive the alerts. Start from how many alerts a unit can act on per shift, then see what sensitivity that buys. Starting from a target sensitivity and accepting whatever alert volume follows is how alert fatigue begins.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Clinical leads</small><ol><li>Agreed the sepsis definition</li><li class="hl">Set the alert budget per unit</li><li>Reviewed silent-mode cases</li></ol></div>
+<div class="dgm-lane"><small>Data and integration</small><ol><li>Built the subscription and feature path</li><li class="hl">Added freshness checks and score logging</li><li>Built the validation datasets</li></ol></div>
+<div class="dgm-lane"><small>Governance</small><ol><li>Recorded each model's regulatory status</li><li>Defined change control per option</li><li>Owned the go-live decision</li></ol></div>
+</div>
+<figcaption>Clinicians owned the definition and the threshold; engineers owned the evidence that the pipeline was trustworthy.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Define</b><ul><li>Sepsis label agreed</li><li>Options and status documented</li><li>Alert budget set</li></ul></div>
+<div><small>Phase 2</small><b>Validate</b><ul><li>Retrospective run per candidate</li><li>Subgroup and site checks</li><li>Shortlist chosen</li></ul></div>
+<div><small>Phase 3</small><b>Silent</b><ul><li>Live data, no alerts</li><li>Freshness gaps fixed</li><li>Cases reviewed with clinicians</li></ul></div>
+<div><small>Phase 4</small><b>Go live</b><ul><li>One unit first</li><li>Monitoring with owners</li><li>Expansion by evidence</li></ul></div>
+</div>
+<figcaption>Each phase produced a decision point. Stopping after phase 2 or 3 was a legitimate outcome.</figcaption>
+</figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Evidence standard</td><td>Local retrospective validation plus a silent prospective run</td><td>Months before any clinical benefit; accepted to avoid an untrusted alert</td></tr>
+<tr><td>Comparison method</td><td>Every candidate through the same data path and label</td><td>Integration work for options that might be rejected</td></tr>
+<tr><td>Stale inputs</td><td>Suppress the score and log why</td><td>Fewer scores; gaps become visible instead of hidden</td></tr>
+<tr><td>Threshold setting</td><td>From the clinical alert budget</td><td>Lower sensitivity than the most aggressive setting</td></tr>
+<tr><td>Rollout</td><td>One unit, then expand on monitored evidence</td><td>Slower system-wide impact</td></tr>
+<tr><td>Validation data</td><td>Research copy in an OMOP-style store</td><td>A second data model to maintain, reused for future models</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: one pipeline for every candidate and every phase. It made the evaluation honest and meant go-live was a configuration change to alert routing, not a new build. The validation store pays off for later models too, as covered in <a href="/insights/clinical-prediction-models-omop/">clinical prediction models on OMOP</a>, and the event path follows the patterns in <a href="/insights/fhir-subscriptions-event-driven-integration/">FHIR Subscriptions for event-driven integration</a>.</p>
+<p>Differently: ask suppliers about update plans on day one. How a model will change after go-live, and who approves the change, matters as much as its first version; for devices, see <a href="/insights/fda-pccp-ai-medical-devices/">predetermined change control plans for AI devices</a>. I would also put a nurse informaticist on the core team from the start rather than as a reviewer.</p>
+<p>If you lead clinical AI or data in a health system in the <a href="/fractional-cto-united-states/">United States</a> or elsewhere, <a href="/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and clinical AI architect based in India, the United States and the UAE, working globally.</p>
