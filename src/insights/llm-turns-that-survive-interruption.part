@@ -1,0 +1,74 @@
+<!--{"title": "LLM turns that survive interruption: stop reasons and resumption", "description": "Long agent turns stop at token limits, timeouts and tool loops. A playbook for handling every stop reason, resuming safely and keeping one turn traceable end to end.", "h1": "LLM turns that survive interruption: stop reasons, resumption and durable agent loops", "kicker": "AI architecture · Playbook", "lede": "Most LLM integrations are written as if a request either succeeds or fails. Long-running agent work does neither. It stops part-way: at a token limit, at a server timeout, at a tool loop's iteration cap, or because the output did not match a schema. Each of those comes back as a successful HTTP response with a different stop reason, and each needs a different next step. Getting this right is the difference between an agent that finishes its work and one that silently delivers half of it.", "date": "2026-12-24", "datetime": "2026-12-24T21:40:00+04:00", "readtime": "8 min read", "format": "playbook", "tags": ["ai", "llm", "agents", "architecture"], "keywords": ["LLM stop reasons", "Claude stop_reason handling", "Resumable Messages", "pause_turn", "server_timeout", "schema_enforcement_failed", "max_tokens truncation", "durable agent loop", "long-running LLM requests", "LLM tracing OpenTelemetry"], "faq": [["Is a refusal or truncated response an error?", "No. In the Claude API, stop reasons such as max_tokens, pause_turn and refusal arrive in successful HTTP 200 responses. Code that only checks for HTTP errors will treat a truncated or refused response as complete, so always check the stop reason."], ["What are Resumable Messages?", "A beta Claude API feature that lets one assistant turn span several requests. When a response stops at max_tokens, at the server timeout or with pause_turn, the API can return a resumption token; the client sends the complete blocks back with the token and Claude continues from where it stopped. The token expires after 24 hours."], ["Does resuming cost more?", "Each resuming request counts the earlier output as input, so a turn that pauses many times costs more than one that completes in a single request. Anthropic recommends setting your own limit on resumptions per turn."]], "related": ["/insights/structured-outputs-reliable-llm-integration/", "/insights/llm-observability-opentelemetry-genai/", "/insights/evaluating-ai-agents-reliability/"], "citations": [{"title": "Handling stop reasons", "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons", "publisher": "Anthropic"}, {"title": "Resumable Messages", "url": "https://platform.claude.com/docs/en/build-with-claude/resumption", "publisher": "Anthropic"}, {"title": "Claude Platform release notes (21 and 22 December 2026)", "url": "https://platform.claude.com/docs/en/release-notes/overview", "publisher": "Anthropic"}, {"title": "Instrumentation: libraries", "url": "https://opentelemetry.io/docs/concepts/instrumentation/libraries/", "publisher": "OpenTelemetry"}]}-->
+<section class="block">
+<h2>The problem with "it returned 200"</h2>
+<p>In the Claude API, the reason a response ended is reported in a <code>stop_reason</code> field, and most of the interesting values arrive in successful responses. A refusal, for example, is returned as a normal HTTP 200 response, not an error<sup class="cite"><a href="#ref-1">1</a></sup>. So is a response cut off at <code>max_tokens</code>. An integration that checks only for HTTP errors will store half an answer, or run a tool call from output that never matched its schema, and report success.</p>
+<p>Two recent changes make this more pressing. On 22 December Anthropic launched Resumable Messages in beta, which let one turn span several requests, and on newer models structured outputs and strict tool calls can now stop with a <code>schema_enforcement_failed</code> stop reason<sup class="cite"><a href="#ref-3">3</a></sup>. The principles below apply to any provider; the specifics are from Anthropic's documentation.</p>
+</section>
+
+<section class="block">
+<h2>Every stop reason needs a decision</h2>
+<table class="tbl">
+<thead><tr><th>Stop reason</th><th>What it means</th><th>What your code should do</th></tr></thead>
+<tbody>
+<tr><td><code>end_turn</code></td><td>The model finished</td><td>Validate and use the output</td></tr>
+<tr><td><code>tool_use</code></td><td>The model wants to call a tool you run</td><td>Run the tool, return the result, continue</td></tr>
+<tr><td><code>max_tokens</code></td><td>Output hit your token limit</td><td>Treat as truncated; resume or continue, never store as final</td></tr>
+<tr><td><code>pause_turn</code></td><td>Server-side tool loop hit its iteration limit, 10 per request by default<sup class="cite"><a href="#ref-1">1</a></sup></td><td>Send the content back unchanged as an assistant message and continue</td></tr>
+<tr><td><code>server_timeout</code></td><td>Request ended at the server timeout, only with Resumable Messages<sup class="cite"><a href="#ref-1">1</a></sup></td><td>Resume with the token if one is available</td></tr>
+<tr><td><code>model_context_window_exceeded</code></td><td>The context window is full</td><td>Summarise, trim or split the task</td></tr>
+<tr><td><code>schema_enforcement_failed</code></td><td>Output did not match your schema</td><td>Discard it and do not run its tool calls<sup class="cite"><a href="#ref-1">1</a></sup></td></tr>
+<tr><td><code>refusal</code></td><td>The model declined</td><td>Do not retry blindly; route to a fallback or a person</td></tr>
+</tbody>
+</table>
+<p>The table is the contract. Put it in code as an exhaustive switch, so a new stop reason added by the provider fails loudly in testing instead of falling into a default branch that treats it as success.</p>
+</section>
+
+<section class="block">
+<h2>A turn is not a request</h2>
+<p>The key design shift is to model the <b>turn</b>, the unit of work the user or calling system cares about, separately from the <b>requests</b> it takes to finish. With Resumable Messages, when a response stops at <code>max_tokens</code>, at the server timeout or with <code>pause_turn</code>, the API can return a resumption token; the client sends the complete blocks back with the token and Claude continues from where it stopped<sup class="cite"><a href="#ref-2">2</a></sup>. A resuming request can itself pause, so one turn can take several requests<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<ol class="dgm-flow g3">
+<li><b>Start turn</b><span>Create a turn record with an ID, budget and resumption limit.</span></li>
+<li><b>Request</b><span>Call the model; log the request ID against the turn.</span></li>
+<li class="hl"><b>Classify stop</b><span>Exhaustive switch on the stop reason.</span></li>
+<li><b>Persist state</b><span>Save complete blocks, token and container ID before anything else.</span></li>
+<li class="hl"><b>Resume or finish</b><span>Resume within limits, or validate and mark the turn complete.</span></li>
+<li><b>Close</b><span>Record outcome, cost and request count for the whole turn.</span></li>
+</ol>
+<p>Step four is where most implementations fail. Anthropic's guidance is to keep the request, the complete blocks, the latest container ID if there is one and the last token, which expires after 24 hours, and to keep incomplete text too in case you have to continue without a token<sup class="cite"><a href="#ref-2">2</a></sup>. If that state lives only in a worker's memory, a deploy or a crashed pod loses the turn. Write it to durable storage keyed by turn ID before deciding what to do next.</p>
+</section>
+
+<section class="block">
+<h2>Where the pieces sit</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Client</small><div class="dgm-nodes"><span>User interface<em>progress, partial output, replay-aware</em></span><span>Calling service<em>waits on turn status, not a socket</em></span></div></div>
+<div class="dgm-tier"><small>Orchestration</small><div class="dgm-nodes"><span class="hl">Turn orchestrator<em>stop-reason switch, limits</em></span><span>Tool runner<em>idempotent tool calls</em></span></div></div>
+<div class="dgm-tier"><small>State</small><div class="dgm-nodes"><span class="hl">Turn store<em>blocks, token, container ID</em></span><span>Budget ledger<em>tokens and cost per turn</em></span></div></div>
+<div class="dgm-tier"><small>Provider</small><div class="dgm-nodes"><span>Model API<em>requests, stop reasons, tokens</em></span></div></div>
+<div class="dgm-tier"><small>Observability</small><div class="dgm-nodes"><span>Trace per turn<em>one span per request</em></span><span>Metrics<em>stop reasons, resumptions, cost</em></span></div></div>
+</div>
+<figcaption>The orchestrator and turn store are the parts most teams lack. Without them, a long turn is only as durable as the process running it.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2>Five rules that prevent the expensive failures</h2>
+<p><b>1. Cap resumptions per turn.</b> A turn can pause many times, and each resuming request counts the earlier output as input, so cost grows with every pause<sup class="cite"><a href="#ref-2">2</a></sup>. Set a limit per turn and a cost budget, and fail the turn clearly when either is reached.</p>
+<p><b>2. Match the timeout to your infrastructure.</b> Load balancers, serverless platforms and API gateways often close connections long before a model finishes a large task. Anthropic suggests shortening the server timeout if a request cannot run for 60 minutes<sup class="cite"><a href="#ref-2">2</a></sup>; pausing on your terms is better than a connection reset with nothing saved.</p>
+<p><b>3. Make tool calls idempotent.</b> A resumed or retried turn can reach the same tool call twice. Give each tool call an idempotency key derived from the turn and call IDs, so creating a ticket or sending a payment happens once.</p>
+<p><b>4. Separate display from state.</b> When a turn resumes in a stream, the incomplete block is sent again from its start and marked <code>replayed: true</code>; skip already shown output in the display only, but build the block itself from every delta<sup class="cite"><a href="#ref-2">2</a></sup>. Mixing the two produces duplicated text or corrupted blocks.</p>
+<p><b>5. Know where resumption does not help.</b> Requests with a strict tool or an output format pause at fewer points<sup class="cite"><a href="#ref-2">2</a></sup>, and a schema failure means the output must be discarded, not continued<sup class="cite"><a href="#ref-1">1</a></sup>. For structured work, smaller requests with validated outputs, as in <a href="/insights/structured-outputs-reliable-llm-integration/">structured outputs for reliable LLM integration</a>, often beat one giant resumable turn.</p>
+<div class="callout"><p>A useful test: kill the worker in the middle of a long turn and restart it. If the turn completes from saved state, without repeating side effects or charging twice for the same output, the design is right.</p></div>
+</section>
+
+<section class="block">
+<h2>Trace the turn, not just the call</h2>
+<p>When one logical operation spans several requests, debugging needs a single trace with a span per request underneath it. This is the same nesting that tracing tools already show for retried network calls.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/llm-turns-that-survive-interruption/nested-spans.webp" alt="Jaeger trace view showing an orderIceCream operation with nested child spans, including two failed HTTP calls marked with error icons followed by a successful HTTP POST and an HTTP PUT" width="1280" height="270" loading="lazy"></div><figcaption>Nested spans for one operation, including failed attempts before a success. Model a long LLM turn the same way: one parent span, one child per request, with the stop reason on each. <span class="credit">Source: <a href="https://opentelemetry.io/docs/concepts/instrumentation/libraries/" target="_blank" rel="noopener">OpenTelemetry documentation, Instrumentation: libraries</a><sup class="cite"><a href="#ref-4">4</a></sup> · CC BY 4.0</span></figcaption></figure>
+<p>Record the stop reason, token counts and whether the request was a resumption on each child span, and the turn's total cost and outcome on the parent. Dashboards of stop reasons over time are an early warning: a rising share of <code>max_tokens</code> or <code>schema_enforcement_failed</code> after a model change tells you something regressed before users do. See <a href="/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a> for the conventions, and <a href="/insights/evaluating-ai-agents-reliability/">evaluating AI agents for reliability</a> for testing these paths.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I design and review LLM and agent architectures so they behave predictably in production, not only in demos. I am based in India, the United States and the UAE, working globally. See <a href="/fractional-cto/">fractional CTO</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>

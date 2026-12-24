@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) with Consent Mode v2 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'], wait_for_update: 500});
+  try { var c = localStorage.getItem('consent'); if (c === 'granted' || c === 'denied') gtag('consent', 'update', {analytics_storage: c}); } catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8TKBV1S98Q"></script>
+<script>
+  gtag('js', new Date());
+
+  gtag('config', 'G-8TKBV1S98Q', {content_group: (function(p){return p==='/'?'Home':p.indexOf('/insights/')===0?'Insights':p.indexOf('/case-studies/')===0?'Case studies':'Services';})(location.pathname)});
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LLM turns that survive interruption: stop reasons and resumption</title>
+<meta name="description" content="Long agent turns stop at token limits, timeouts and tool loops. A playbook for handling every stop reason, resuming safely and keeping one turn traceable end to end." />
+<meta name="keywords" content="LLM stop reasons, Claude stop_reason handling, Resumable Messages, pause_turn, server_timeout, schema_enforcement_failed, max_tokens truncation, durable agent loop, long-running LLM requests, LLM tracing OpenTelemetry" />
+<meta name="author" content="Sumanta Mukhopadhyay" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://asksumanta.com/insights/llm-turns-that-survive-interruption/" />
+<meta name="theme-color" content="#fafafa" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: insights and case studies" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: daily tech news" href="/insights/news.xml" />
+<meta property="og:site_name" content="Sumanta Mukhopadhyay" />
+<meta property="og:title" content="LLM turns that survive interruption: stop reasons and resumption" />
+<meta property="og:description" content="Long agent turns stop at token limits, timeouts and tool loops. A playbook for handling every stop reason, resuming safely and keeping one turn traceable end to end." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://asksumanta.com/insights/llm-turns-that-survive-interruption/" />
+<meta property="og:image" content="https://asksumanta.com/assets/og/llm-turns-that-survive-interruption.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="LLM turns that survive interruption: stop reasons and resumption" />
+<meta name="twitter:description" content="Long agent turns stop at token limits, timeouts and tool loops. A playbook for handling every stop reason, resuming safely and keeping one turn traceable end to end." />
+<meta name="twitter:image" content="https://asksumanta.com/assets/og/llm-turns-that-survive-interruption.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "headline": "LLM turns that survive interruption: stop reasons, resumption and durable agent loops", "description": "Long agent turns stop at token limits, timeouts and tool loops. A playbook for handling every stop reason, resuming safely and keeping one turn traceable end to end.", "datePublished": "2026-12-24T21:40:00+04:00", "dateModified": "2026-12-24T21:40:00+04:00", "articleSection": "AI architecture · Playbook", "genre": "Playbook", "citation": [{"@type": "CreativeWork", "name": "Handling stop reasons", "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"}, {"@type": "CreativeWork", "name": "Resumable Messages", "url": "https://platform.claude.com/docs/en/build-with-claude/resumption"}, {"@type": "CreativeWork", "name": "Claude Platform release notes (21 and 22 December 2026)", "url": "https://platform.claude.com/docs/en/release-notes/overview"}, {"@type": "CreativeWork", "name": "Instrumentation: libraries", "url": "https://opentelemetry.io/docs/concepts/instrumentation/libraries/"}], "author": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "publisher": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "mainEntityOfPage": "https://asksumanta.com/insights/llm-turns-that-survive-interruption/", "image": "https://asksumanta.com/assets/og/llm-turns-that-survive-interruption.png", "keywords": "LLM stop reasons, Claude stop_reason handling, Resumable Messages, pause_turn, server_timeout, schema_enforcement_failed, max_tokens truncation, durable agent loop, long-running LLM requests, LLM tracing OpenTelemetry", "wordCount": 1166}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://asksumanta.com/"}, {"@type": "ListItem", "position": 2, "name": "Insights", "item": "https://asksumanta.com/insights/"}, {"@type": "ListItem", "position": 3, "name": "LLM turns that survive interruption: stop reasons, resumption and durable agent loops", "item": "https://asksumanta.com/insights/llm-turns-that-survive-interruption/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is a refusal or truncated response an error?", "acceptedAnswer": {"@type": "Answer", "text": "No. In the Claude API, stop reasons such as max_tokens, pause_turn and refusal arrive in successful HTTP 200 responses. Code that only checks for HTTP errors will treat a truncated or refused response as complete, so always check the stop reason."}}, {"@type": "Question", "name": "What are Resumable Messages?", "acceptedAnswer": {"@type": "Answer", "text": "A beta Claude API feature that lets one assistant turn span several requests. When a response stops at max_tokens, at the server timeout or with pause_turn, the API can return a resumption token; the client sends the complete blocks back with the token and Claude continues from where it stopped. The token expires after 24 hours."}}, {"@type": "Question", "name": "Does resuming cost more?", "acceptedAnswer": {"@type": "Answer", "text": "Each resuming request counts the earlier output as input, so a turn that pauses many times costs more than one that completes in a single request. Anthropic recommends setting your own limit on resumptions per turn."}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/site.css?v=cc95c21754" />
+<script>
+  document.documentElement.classList.add('js');
+  var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  try{if(!sessionStorage.getItem('booted')&&!/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('boot');sessionStorage.setItem('booted','1');}}catch(e){}
+</script>
+</head>
+<body class="sub is-post">
+<div class="progress" id="progress"></div>
+<nav class="topnav">
+  <div class="nav-in">
+    <a href="/" class="brand">Sumanta<span>.</span></a>
+    <div class="nav-links" id="navLinks">
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-services">Services<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-services"><div class="nd-grid"><a class="nd-i" href="/fractional-cto/"><b>Fractional CTO</b><span>Part-time technology leadership for startups and scale-ups</span></a><a class="nd-i" href="/ai-architect/"><b>AI &amp; LLM architecture</b><span>RAG, agents and private LLMs that make it to production</span></a><a class="nd-i" href="/ontology-knowledge-graph/"><b>Ontology &amp; knowledge graphs</b><span>Shared meaning for your data, analytics and AI</span></a><a class="nd-i" href="/healthcare-data-architecture/"><b>Healthcare data architecture</b><span>FHIR, OMOP and HIPAA-aligned data platforms</span></a><a class="nd-i" href="/technical-due-diligence/"><b>Technical due diligence</b><span>Independent technology assessment for investors</span></a><a class="nd-i" href="/regions/"><b>Fractional CTO worldwide</b><span>US, UK, Europe, Middle East, India, Singapore and Australia</span></a></div><div class="nd-side"><small>Not sure where to start?</small><p>Answer four questions and get a first diagnosis of your challenge.</p><a class="lnk" href="/#assess">Analyse your challenge →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-work">Work<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-work"><div class="nd-grid"><a class="nd-i" href="/case-studies/"><b>All case studies</b><span>90 anonymised engagements with architecture and flow diagrams</span></a><a class="nd-i" href="/case-studies/#use-cases"><b>Use cases</b><span>Problems I&#x27;m brought in to solve, by sector</span></a><a class="nd-i" href="/case-studies/#snapshots"><b>Engagement snapshots</b><span>Six common problems, the approach and the stack</span></a><a class="nd-i" href="/case-studies/us-health-system-sepsis-prediction-validation/"><b>Sepsis model validation, US health system</b><span>Hospitals and health systems · United States</span></a><a class="nd-i" href="/case-studies/india-saas-ai-cost-pass-through-linked-billing/"><b>AI cost pass-through, Indian B2B SaaS</b><span>Market research software · India</span></a><a class="nd-i" href="/case-studies/saudi-airline-operations-ontology-agents/"><b>Airline operations ontology, Saudi Arabia</b><span>Aviation · Saudi Arabia</span></a></div><div class="nd-side"><small>Confidential by default</small><p>Every case study is an anonymised composite, cited to public sources.</p><a class="lnk" href="/case-studies/">Browse all →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-insights">Insights<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-insights"><div class="nd-grid"><a class="nd-i" href="/insights/"><b>All insights</b><span>208 articles on AI, data, cloud and leadership</span></a><a class="nd-i" href="/insights/#topic-news"><b>Daily tech news</b><span>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</span></a><a class="nd-i" href="/subscribe/"><b>Subscribe via RSS</b><span>Get every new post in Feedly, Inoreader or any reader</span></a><a class="nd-i" href="/insights/llm-turns-that-survive-interruption/"><b>LLM turns that survive interruption: stop reasons, resumption and durable agent loops</b></a><a class="nd-i" href="/insights/saas-integration-credentials-ivanti-lessons/"><b>Ivanti&#x27;s ITSM breach: the secrets you hand to SaaS vendors are your attack surface</b></a><a class="nd-i" href="/insights/tech-news-2026-12-23/"><b>Tech news, 23 December 2026: Claude Opus 5.6 and Sonnet 5.6</b></a><a class="nd-i" href="/insights/right-to-erasure-lakehouse-iceberg/"><b>Right to erasure in a lakehouse: when DELETE does not delete</b></a><a class="nd-i" href="/insights/release-process-security-boundary-1password-lessons/"><b>1Password&#x27;s breach: your release process is a security boundary</b></a></div><div class="nd-side"><small>New every week</small><p>Explainers, playbooks and analysis of new standards and regulation.</p><a class="lnk" href="/insights/">Read the latest →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-about">About<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-about"><div class="nd-grid"><a class="nd-i" href="/about/"><b>About</b><span>Background, credentials and open-source work</span></a><a class="nd-i" href="/expertise/"><b>Expertise</b><span>Practice areas, reference architecture and industries</span></a><a class="nd-i" href="/how-i-work/"><b>How I work</b><span>Playbook, principles and engagement models</span></a><a class="nd-i" href="/how-i-work/#faq"><b>FAQ</b><span>Common questions about working together</span></a><a class="nd-i" href="/#contact"><b>Contact</b><span>Book a call or send a message</span></a></div><div class="nd-side"><small>Take a break</small><p>Defend production from incoming incidents in Orbital Ops, a free sci-fi browser game.</p><a class="lnk" href="/play/">Play now →</a></div></div></div>
+      <a class="nd-l" href="/play/">Play <em>new</em></a>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="kbtn" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+      <button type="button" class="snd" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+      <button class="theme" id="themeBtn" aria-label="Toggle colour theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+      <a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener" class="btn sm mag">Book a call</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="sub-hero">
+    <canvas class="sub-graph" aria-hidden="true"></canvas>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/insights/">Insights</a> <span>/</span> <em>LLM turns that survive interruption: stop reasons, resumption and durable agent loops</em></div>
+    <div class="kicker">AI architecture · Playbook</div>
+    <h1>LLM turns that survive interruption: stop reasons, resumption and durable agent loops</h1>
+    <p class="sub-lede">Most LLM integrations are written as if a request either succeeds or fails. Long-running agent work does neither. It stops part-way: at a token limit, at a server timeout, at a tool loop&#x27;s iteration cap, or because the output did not match a schema. Each of those comes back as a successful HTTP response with a different stop reason, and each needs a different next step. Getting this right is the difference between an agent that finishes its work and one that silently delivers half of it.</p>
+    <div class="ameta"><span class="fmt">Playbook</span><span>Sumanta Mukhopadhyay</span><time datetime="2026-12-24T21:40:00+04:00">24 Dec 2026 · 21:40 GST</time><span>8 min read</span><span>4 sources</span></div><div class="atags"><span class="tagp">#ai</span><span class="tagp">#llm</span><span class="tagp">#agents</span><span class="tagp">#architecture</span></div>
+    <div class="cta-row">
+      <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+      <a class="btn ghost mag" href="/#assess">Analyse your challenge</a>
+    </div>
+  </header>
+
+  <figure class="cover rise"><svg class="cover-svg" viewBox="0 0 1200 420" role="img" aria-label="Playbook cover art"><line x1="100" y1="0" x2="100" y2="420" class="cv-grid"/><line x1="200" y1="0" x2="200" y2="420" class="cv-grid"/><line x1="300" y1="0" x2="300" y2="420" class="cv-grid"/><line x1="400" y1="0" x2="400" y2="420" class="cv-grid"/><line x1="500" y1="0" x2="500" y2="420" class="cv-grid"/><line x1="600" y1="0" x2="600" y2="420" class="cv-grid"/><line x1="700" y1="0" x2="700" y2="420" class="cv-grid"/><line x1="800" y1="0" x2="800" y2="420" class="cv-grid"/><line x1="900" y1="0" x2="900" y2="420" class="cv-grid"/><line x1="1000" y1="0" x2="1000" y2="420" class="cv-grid"/><line x1="1100" y1="0" x2="1100" y2="420" class="cv-grid"/><line x1="0" y1="84" x2="1200" y2="84" class="cv-grid"/><line x1="0" y1="168" x2="1200" y2="168" class="cv-grid"/><line x1="0" y1="252" x2="1200" y2="252" class="cv-grid"/><line x1="0" y1="336" x2="1200" y2="336" class="cv-grid"/><circle cx="560" cy="61" r="8" class="cv-dot hl"/><rect x="590" y="50" width="188" height="22" class="cv-bar hl"/><circle cx="560" cy="109" r="8" class="cv-dot"/><rect x="590" y="98" width="295" height="22" class="cv-bar"/><circle cx="560" cy="157" r="8" class="cv-dot"/><rect x="590" y="146" width="296" height="22" class="cv-bar"/><circle cx="560" cy="205" r="8" class="cv-dot hl"/><rect x="590" y="194" width="569" height="22" class="cv-bar hl"/><circle cx="560" cy="253" r="8" class="cv-dot"/><rect x="590" y="242" width="314" height="22" class="cv-bar"/><circle cx="560" cy="301" r="8" class="cv-dot"/><rect x="590" y="290" width="579" height="22" class="cv-bar"/><circle cx="560" cy="349" r="8" class="cv-dot hl"/><rect x="590" y="338" width="436" height="22" class="cv-bar hl"/><text x="60" y="90" class="cv-k">PLAYBOOK · AI ARCHITECTURE · PLAYBOOK</text><text x="60" y="350" class="cv-n">24 Dec 2026 · 21:40 GST</text></svg></figure>
+  <div class="post-wrap">
+    <article class="prose article">
+      <section class="block">
+<h2 id="the-problem-with-it-returned-200">The problem with "it returned 200"</h2>
+<p>In the Claude API, the reason a response ended is reported in a <code>stop_reason</code> field, and most of the interesting values arrive in successful responses. A refusal, for example, is returned as a normal HTTP 200 response, not an error<sup class="cite"><a href="#ref-1">1</a></sup>. So is a response cut off at <code>max_tokens</code>. An integration that checks only for HTTP errors will store half an answer, or run a tool call from output that never matched its schema, and report success.</p>
+<p>Two recent changes make this more pressing. On 22 December Anthropic launched Resumable Messages in beta, which let one turn span several requests, and on newer models structured outputs and strict tool calls can now stop with a <code>schema_enforcement_failed</code> stop reason<sup class="cite"><a href="#ref-3">3</a></sup>. The principles below apply to any provider; the specifics are from Anthropic's documentation.</p>
+</section>
+
+<section class="block">
+<h2 id="every-stop-reason-needs-a-decision">Every stop reason needs a decision</h2>
+<table class="tbl">
+<thead><tr><th>Stop reason</th><th>What it means</th><th>What your code should do</th></tr></thead>
+<tbody>
+<tr><td><code>end_turn</code></td><td>The model finished</td><td>Validate and use the output</td></tr>
+<tr><td><code>tool_use</code></td><td>The model wants to call a tool you run</td><td>Run the tool, return the result, continue</td></tr>
+<tr><td><code>max_tokens</code></td><td>Output hit your token limit</td><td>Treat as truncated; resume or continue, never store as final</td></tr>
+<tr><td><code>pause_turn</code></td><td>Server-side tool loop hit its iteration limit, 10 per request by default<sup class="cite"><a href="#ref-1">1</a></sup></td><td>Send the content back unchanged as an assistant message and continue</td></tr>
+<tr><td><code>server_timeout</code></td><td>Request ended at the server timeout, only with Resumable Messages<sup class="cite"><a href="#ref-1">1</a></sup></td><td>Resume with the token if one is available</td></tr>
+<tr><td><code>model_context_window_exceeded</code></td><td>The context window is full</td><td>Summarise, trim or split the task</td></tr>
+<tr><td><code>schema_enforcement_failed</code></td><td>Output did not match your schema</td><td>Discard it and do not run its tool calls<sup class="cite"><a href="#ref-1">1</a></sup></td></tr>
+<tr><td><code>refusal</code></td><td>The model declined</td><td>Do not retry blindly; route to a fallback or a person</td></tr>
+</tbody>
+</table>
+<p>The table is the contract. Put it in code as an exhaustive switch, so a new stop reason added by the provider fails loudly in testing instead of falling into a default branch that treats it as success.</p>
+</section>
+
+<section class="block">
+<h2 id="a-turn-is-not-a-request">A turn is not a request</h2>
+<p>The key design shift is to model the <b>turn</b>, the unit of work the user or calling system cares about, separately from the <b>requests</b> it takes to finish. With Resumable Messages, when a response stops at <code>max_tokens</code>, at the server timeout or with <code>pause_turn</code>, the API can return a resumption token; the client sends the complete blocks back with the token and Claude continues from where it stopped<sup class="cite"><a href="#ref-2">2</a></sup>. A resuming request can itself pause, so one turn can take several requests<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<ol class="dgm-flow g3">
+<li><b>Start turn</b><span>Create a turn record with an ID, budget and resumption limit.</span></li>
+<li><b>Request</b><span>Call the model; log the request ID against the turn.</span></li>
+<li class="hl"><b>Classify stop</b><span>Exhaustive switch on the stop reason.</span></li>
+<li><b>Persist state</b><span>Save complete blocks, token and container ID before anything else.</span></li>
+<li class="hl"><b>Resume or finish</b><span>Resume within limits, or validate and mark the turn complete.</span></li>
+<li><b>Close</b><span>Record outcome, cost and request count for the whole turn.</span></li>
+</ol>
+<p>Step four is where most implementations fail. Anthropic's guidance is to keep the request, the complete blocks, the latest container ID if there is one and the last token, which expires after 24 hours, and to keep incomplete text too in case you have to continue without a token<sup class="cite"><a href="#ref-2">2</a></sup>. If that state lives only in a worker's memory, a deploy or a crashed pod loses the turn. Write it to durable storage keyed by turn ID before deciding what to do next.</p>
+</section>
+
+<section class="block">
+<h2 id="where-the-pieces-sit">Where the pieces sit</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Client</small><div class="dgm-nodes"><span>User interface<em>progress, partial output, replay-aware</em></span><span>Calling service<em>waits on turn status, not a socket</em></span></div></div>
+<div class="dgm-tier"><small>Orchestration</small><div class="dgm-nodes"><span class="hl">Turn orchestrator<em>stop-reason switch, limits</em></span><span>Tool runner<em>idempotent tool calls</em></span></div></div>
+<div class="dgm-tier"><small>State</small><div class="dgm-nodes"><span class="hl">Turn store<em>blocks, token, container ID</em></span><span>Budget ledger<em>tokens and cost per turn</em></span></div></div>
+<div class="dgm-tier"><small>Provider</small><div class="dgm-nodes"><span>Model API<em>requests, stop reasons, tokens</em></span></div></div>
+<div class="dgm-tier"><small>Observability</small><div class="dgm-nodes"><span>Trace per turn<em>one span per request</em></span><span>Metrics<em>stop reasons, resumptions, cost</em></span></div></div>
+</div>
+<figcaption>The orchestrator and turn store are the parts most teams lack. Without them, a long turn is only as durable as the process running it.</figcaption>
+</figure>
+</section>
+
+<section class="block">
+<h2 id="five-rules-that-prevent-the-expensive-failures">Five rules that prevent the expensive failures</h2>
+<p><b>1. Cap resumptions per turn.</b> A turn can pause many times, and each resuming request counts the earlier output as input, so cost grows with every pause<sup class="cite"><a href="#ref-2">2</a></sup>. Set a limit per turn and a cost budget, and fail the turn clearly when either is reached.</p>
+<p><b>2. Match the timeout to your infrastructure.</b> Load balancers, serverless platforms and API gateways often close connections long before a model finishes a large task. Anthropic suggests shortening the server timeout if a request cannot run for 60 minutes<sup class="cite"><a href="#ref-2">2</a></sup>; pausing on your terms is better than a connection reset with nothing saved.</p>
+<p><b>3. Make tool calls idempotent.</b> A resumed or retried turn can reach the same tool call twice. Give each tool call an idempotency key derived from the turn and call IDs, so creating a ticket or sending a payment happens once.</p>
+<p><b>4. Separate display from state.</b> When a turn resumes in a stream, the incomplete block is sent again from its start and marked <code>replayed: true</code>; skip already shown output in the display only, but build the block itself from every delta<sup class="cite"><a href="#ref-2">2</a></sup>. Mixing the two produces duplicated text or corrupted blocks.</p>
+<p><b>5. Know where resumption does not help.</b> Requests with a strict tool or an output format pause at fewer points<sup class="cite"><a href="#ref-2">2</a></sup>, and a schema failure means the output must be discarded, not continued<sup class="cite"><a href="#ref-1">1</a></sup>. For structured work, smaller requests with validated outputs, as in <a href="/insights/structured-outputs-reliable-llm-integration/">structured outputs for reliable LLM integration</a>, often beat one giant resumable turn.</p>
+<div class="callout"><p>A useful test: kill the worker in the middle of a long turn and restart it. If the turn completes from saved state, without repeating side effects or charging twice for the same output, the design is right.</p></div>
+</section>
+
+<section class="block">
+<h2 id="trace-the-turn-not-just-the-call">Trace the turn, not just the call</h2>
+<p>When one logical operation spans several requests, debugging needs a single trace with a span per request underneath it. This is the same nesting that tracing tools already show for retried network calls.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/llm-turns-that-survive-interruption/nested-spans.webp" alt="Jaeger trace view showing an orderIceCream operation with nested child spans, including two failed HTTP calls marked with error icons followed by a successful HTTP POST and an HTTP PUT" width="1280" height="270" loading="lazy"></div><figcaption>Nested spans for one operation, including failed attempts before a success. Model a long LLM turn the same way: one parent span, one child per request, with the stop reason on each. <span class="credit">Source: <a href="https://opentelemetry.io/docs/concepts/instrumentation/libraries/" target="_blank" rel="noopener">OpenTelemetry documentation, Instrumentation: libraries</a><sup class="cite"><a href="#ref-4">4</a></sup> · CC BY 4.0</span></figcaption></figure>
+<p>Record the stop reason, token counts and whether the request was a resumption on each child span, and the turn's total cost and outcome on the parent. Dashboards of stop reasons over time are an early warning: a rising share of <code>max_tokens</code> or <code>schema_enforcement_failed</code> after a model change tells you something regressed before users do. See <a href="/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a> for the conventions, and <a href="/insights/evaluating-ai-agents-reliability/">evaluating AI agents for reliability</a> for testing these paths.</p>
+</section>
+
+<section class="block">
+<h2 id="how-i-can-help">How I can help</h2>
+<p>I design and review LLM and agent architectures so they behave predictably in production, not only in demos. I am based in India, the United States and the UAE, working globally. See <a href="/fractional-cto/">fractional CTO</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
+      <section class="refs" id="references"><div class="kicker">References</div><ol><li id="ref-1"><span class="rn">1</span><div><a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons" target="_blank" rel="noopener">Handling stop reasons</a><small>Anthropic</small></div></li><li id="ref-2"><span class="rn">2</span><div><a href="https://platform.claude.com/docs/en/build-with-claude/resumption" target="_blank" rel="noopener">Resumable Messages</a><small>Anthropic</small></div></li><li id="ref-3"><span class="rn">3</span><div><a href="https://platform.claude.com/docs/en/release-notes/overview" target="_blank" rel="noopener">Claude Platform release notes (21 and 22 December 2026)</a><small>Anthropic</small></div></li><li id="ref-4"><span class="rn">4</span><div><a href="https://opentelemetry.io/docs/concepts/instrumentation/libraries/" target="_blank" rel="noopener">Instrumentation: libraries</a><small>OpenTelemetry</small></div></li></ol></section>
+      <div class="share"><span>Share</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fllm-turns-that-survive-interruption%2F" target="_blank" rel="noopener">LinkedIn</a><a href="https://x.com/intent/post?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fllm-turns-that-survive-interruption%2F&amp;text=LLM%20turns%20that%20survive%20interruption%3A%20stop%20reasons%2C%20resumption%20and%20durable%20agent%20loops" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=LLM%20turns%20that%20survive%20interruption%3A%20stop%20reasons%2C%20resumption%20and%20durable%20agent%20loops%20https%3A%2F%2Fasksumanta.com%2Finsights%2Fllm-turns-that-survive-interruption%2F" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="copy-link" data-url="https://asksumanta.com/insights/llm-turns-that-survive-interruption/">Copy link</button></div>
+      <aside class="author-box" aria-label="About the author">
+        <div class="ab-av" aria-hidden="true">SM</div>
+        <div><small>About the author</small><b>Sumanta Mukhopadhyay</b>
+        <p>Fractional CTO, principal engineer and AI architect based in India, the United States and the UAE. Works across ontology and knowledge graphs, production AI, healthcare data platforms and cloud infrastructure.</p>
+        <div class="ab-l"><a href="/about/">More about me</a><a href="/how-i-work/">How I work</a><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a call</a></div></div>
+      </aside>
+      <div class="pnav"><a class="pn prev" href="/insights/saas-integration-credentials-ivanti-lessons/"><small>← Previous</small><b>Ivanti&#x27;s ITSM breach: the secrets you hand to SaaS vendors are your attack surface</b></a></div>
+    </article>
+    <aside class="toc" aria-label="On this page"><div class="kicker">On this page</div><ol><li><a href="#the-problem-with-it-returned-200">The problem with &quot;it returned 200&quot;</a></li><li><a href="#every-stop-reason-needs-a-decision">Every stop reason needs a decision</a></li><li><a href="#a-turn-is-not-a-request">A turn is not a request</a></li><li><a href="#where-the-pieces-sit">Where the pieces sit</a></li><li><a href="#five-rules-that-prevent-the-expensive-failures">Five rules that prevent the expensive failures</a></li><li><a href="#trace-the-turn-not-just-the-call">Trace the turn, not just the call</a></li><li><a href="#how-i-can-help">How I can help</a></li></ol>
+      <a class="toc-cta" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a></aside>
+  </div>
+
+  <section class="sub-sec" id="faq">
+      <div class="kicker">FAQ</div>
+      <h2>Common questions</h2>
+      <div class="faq"><details class="rise"><summary>Is a refusal or truncated response an error?</summary><p>No. In the Claude API, stop reasons such as max_tokens, pause_turn and refusal arrive in successful HTTP 200 responses. Code that only checks for HTTP errors will treat a truncated or refused response as complete, so always check the stop reason.</p></details><details class="rise"><summary>What are Resumable Messages?</summary><p>A beta Claude API feature that lets one assistant turn span several requests. When a response stops at max_tokens, at the server timeout or with pause_turn, the API can return a resumption token; the client sends the complete blocks back with the token and Claude continues from where it stopped. The token expires after 24 hours.</p></details><details class="rise"><summary>Does resuming cost more?</summary><p>Each resuming request counts the earlier output as input, so a turn that pauses many times costs more than one that completes in a single request. Anthropic recommends setting your own limit on resumptions per turn.</p></details></div>
+    </section>
+  <section class="sub-sec">
+      <div class="kicker">Keep reading</div>
+      <h2>Related</h2>
+      <div class="rgrid"><a class="rcard rise" href="/insights/human-approval-ai-agent-actions-checklist/"><small>Insight</small><b>Human approval for AI agent actions: a design checklist</b><span>Almost every agent design ends with the same safety answer: a human approves the risky steps. It is a good answer only if the approval is designed. Ask for it too often and people click through; ask in the wrong place and the agent routes around it; show the wrong information and the approver is rubber-stamping. Here is the checklist I use, with examples from how GitHub and the Model Context Protocol handle it.</span><i>→</i></a><a class="rcard rise" href="/insights/prompt-rag-or-fine-tune-playbook/"><small>Insight</small><b>Prompt, retrieve or fine-tune? A playbook for adapting a language model to your problem</b><span>Every team building with language models hits the same fork: the base model is not quite right. Do you write better prompts, give it your documents through retrieval, or train it further on your data? Each fixes a different problem, costs differently and fails differently. Choosing by fashion rather than by the problem is how projects burn months. Here is how I decide.</span><i>→</i></a><a class="rcard rise" href="/insights/ai-agents-can-pay-agentic-commerce/"><small>Insight</small><b>AI agents can now pay: what ChatGPT Wallet means for merchants, payment teams and anyone building agents</b><span>On 13 November, OpenAI launched ChatGPT Wallet, letting its agents complete purchases for users with approval each time and tokenised card credentials. Card networks have been building agent payment schemes for months. Agent-initiated checkout is no longer a demo: it is traffic that will reach your store, your fraud rules and your support team. Here is how to prepare, whether you sell online or build agents yourself.</span><i>→</i></a></div>
+    </section>
+  <section class="sub-cta rise">
+      <div class="tagline"><i></i>Open to advisory, fractional CTO &amp; select builds</div>
+      <h2>Let's talk about what you're building.</h2>
+      <p>The fastest route is a free 30-minute call. Prefer to write? Send a message and I'll reply personally within two business days.</p>
+      <div class="cta-row">
+        <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+        <a class="btn ghost mag" href="mailto:sumantamukhopadhyaywork@gmail.com" data-contact="Re: LLM turns that survive interruption: stop reasons, resumption and durable agent loops">Send a message</a>
+        <a class="lnk" href="/#assess" style="align-self:center">or analyse your challenge first →</a>
+      </div>
+    </section>
+</main>
+
+<dialog id="contactModal" class="cm" aria-labelledby="cmTitle" data-lenis-prevent>
+  <form method="dialog" class="cm-x"><button aria-label="Close">×</button></form>
+  <div class="kicker">Start a conversation</div>
+  <h3 id="cmTitle">How would you like to reach me?</h3>
+  <div class="cm-opts">
+    <a class="cm-o pri" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener"><b>Book a 30-min call</b><span>Fastest. Pick any open slot on my calendar.</span><i>→</i></a>
+    <a class="cm-o" id="cmGmail" href="#" target="_blank" rel="noopener"><b>Write in Gmail</b><span>Opens a pre-filled draft in your browser.</span><i>→</i></a>
+    <a class="cm-o" id="cmMailto" href="mailto:sumantamukhopadhyaywork@gmail.com"><b>Use my email app</b><span>Outlook, Apple Mail or your default client.</span><i>→</i></a>
+    <button type="button" class="cm-o" id="cmCopy"><b>Copy email address</b><span>sumantamukhopadhyaywork@gmail.com</span><i>⧉</i></button>
+  </div>
+  <p class="cm-foot">I reply personally within two business days. Time zones from the Americas and Europe to the Middle East and Asia-Pacific.</p>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fc fbrand">
+        <a href="/" class="brand">Sumanta<span>.</span></a>
+        <p>Fractional CTO, principal engineer and AI architect. Ontology, AI, data platforms and cloud infrastructure across healthcare, fintech, SaaS, e-commerce and AI startups.</p>
+        <p class="floc">Global, remote-first · based in India, the US &amp; UAE · <a href="/regions/">where I work</a></p>
+      </div>
+      <div class="fc"><h4>Services</h4><ul><li><a href="/fractional-cto/">Fractional CTO</a></li><li><a href="/ai-architect/">AI &amp; LLM architecture</a></li><li><a href="/ontology-knowledge-graph/">Ontology &amp; knowledge graphs</a></li><li><a href="/healthcare-data-architecture/">Healthcare data architecture</a></li><li><a href="/technical-due-diligence/">Technical due diligence</a></li><li><a href="/regions/">Fractional CTO worldwide →</a></li></ul></div>
+      <div class="fc"><h4>Case studies</h4><ul><li><a href="/case-studies/us-health-system-sepsis-prediction-validation/">Sepsis model validation, US health system</a></li><li><a href="/case-studies/india-saas-ai-cost-pass-through-linked-billing/">AI cost pass-through, Indian B2B SaaS</a></li><li><a href="/case-studies/saudi-airline-operations-ontology-agents/">Airline operations ontology, Saudi Arabia</a></li><li><a href="/case-studies/japan-insurer-llm-model-retirement-programme/">LLM model retirement, Japanese insurer</a></li><li><a href="/case-studies/#snapshots">Engagement snapshots</a></li><li><a href="/case-studies/">All case studies →</a></li></ul></div>
+      <div class="fc"><h4>Insights</h4><ul><li><a href="/insights/llm-turns-that-survive-interruption/">LLM turns that survive interruption: stop reasons, resumption and durable agent loops</a></li><li><a href="/insights/saas-integration-credentials-ivanti-lessons/">Ivanti&#x27;s ITSM breach: the secrets you hand to SaaS vendors are your attack surface</a></li><li><a href="/insights/tech-news-2026-12-23/">Tech news, 23 December 2026: Claude Opus 5.6 and Sonnet 5.6</a></li><li><a href="/insights/right-to-erasure-lakehouse-iceberg/">Right to erasure in a lakehouse: when DELETE does not delete</a></li><li><a href="/insights/release-process-security-boundary-1password-lessons/">1Password&#x27;s breach: your release process is a security boundary</a></li><li><a href="/insights/">All articles →</a></li></ul></div>
+      <div class="fc"><h4>Connect</h4><ul>
+        <li><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call</a></li>
+        <li><a href="mailto:sumantamukhopadhyaywork@gmail.com?subject=Engagement%20enquiry" data-contact="Engagement enquiry">Send a message</a></li>
+        <li><a href="/#assess">Analyse your challenge</a></li>
+        <li><a href="/how-i-work/">How I work</a></li>
+        <li><a href="/expertise/">Expertise</a></li>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/play/">Play Orbital Ops</a></li>
+        <li><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a></li>
+      </ul></div>
+    </div>
+    <div class="fbot"><span>© <span id="yr">2026</span> Sumanta Mukhopadhyay</span><span class="sp"></span><a href="/privacy/">Privacy &amp; cookies</a><button type="button" class="cookie-link" data-cookie-settings>Cookie settings</button><a href="/subscribe/">RSS</a><a href="/sitemap.xml">Sitemap</a></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=fddb4ea7bf"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</body>
+</html>
