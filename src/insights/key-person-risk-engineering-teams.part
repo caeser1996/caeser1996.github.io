@@ -1,0 +1,59 @@
+<!--{"title": "Key-person risk in engineering teams: measure it, then reduce it", "description": "Most engineering teams depend on one or two people for critical systems. How to measure key-person risk from code and operations data, then reduce it.", "h1": "Key-person risk in engineering teams: measure it, then reduce it", "kicker": "Leadership · Essay", "lede": "Every board asks about succession for the chief executive. Few ask who else can deploy the billing system, rotate the production credentials or explain why the data pipeline runs in that order. In most engineering organisations, a handful of people hold knowledge that nobody else has, and the risk only becomes visible when one of them is ill, on leave or gone. It can be measured, and it can be reduced, if you treat it as an engineering problem rather than a hiring one.", "date": "2026-12-25", "datetime": "2026-12-25T21:40:00+04:00", "readtime": "7 min read", "format": "essay", "tags": ["leadership", "governance", "platform"], "keywords": ["key person risk engineering", "bus factor", "truck factor software", "knowledge concentration", "CODEOWNERS", "engineering succession planning", "fractional CTO leadership", "on-call rotation coverage", "engineering resilience", "board reporting engineering risk"], "faq": [["What is a truck factor or bus factor?", "The minimum number of people who would have to leave a project before it stalls because nobody left understands enough of it. A 2016 study of 133 popular GitHub projects estimated that 65 per cent had a truck factor of two or less."], ["How can a CTO measure key-person risk?", "Combine authorship data from version control, ownership data such as CODEOWNERS, and operational data such as who approves production changes, who holds credentials and who is paged. Systems where one name dominates all three are the highest risk."], ["Does reducing key-person risk slow delivery?", "Done badly, yes. Done well, it targets only the few systems where concentration is high and the business impact is severe, and uses pairing on real work, second owners and rehearsed handovers rather than documentation drives."]], "related": ["/insights/platform-engineering-maturity/", "/insights/kubernetes-upgrades-routine-playbook/", "/fractional-cto/"], "citations": [{"title": "Nvidia appoints interim crisis team for the next time something goes Huang", "url": "https://www.theregister.com/systems/2026/12/23/nvidia-appoints-interim-crisis-team-for-the-next-time-something-goes-huang/5318310", "publisher": "The Register"}, {"title": "A novel approach for estimating truck factors (ICPC 2016)", "url": "https://arxiv.org/abs/1604.06766", "publisher": "arXiv"}, {"title": "About code owners", "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners", "publisher": "GitHub Docs"}, {"title": "Viewing a project's contributors", "url": "https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-a-projects-contributors", "publisher": "GitHub Docs"}]}-->
+<section class="block">
+<h2>The board asks about one person; the risk sits with many</h2>
+<p>This week Nvidia's chief executive said the board had created an "interim chief operating team" to keep the company executing if he could not carry out his duties, while saying it was not a replacement for a succession plan<sup class="cite"><a href="#ref-1">1</a></sup>. That is continuity planning at the top. In engineering, the same risk is spread across the organisation and almost never reported: the engineer who is the only one who understands payment reconciliation, the platform lead who holds the network design in their head, the contractor who wrote the data pipeline and is the only person who can safely change it.</p>
+<p>The research suggests this is the norm, not the exception. A 2016 study of 133 popular GitHub projects estimated that 65 per cent had a truck factor of two or less, meaning that losing two key contributors could leave the project without anyone who knows enough to continue<sup class="cite"><a href="#ref-2">2</a></sup>. Those were well-known open source projects with many contributors. Internal codebases, written by smaller teams under deadline pressure, are rarely better.</p>
+</section>
+
+<section class="block">
+<h2>Measure it from data you already have</h2>
+<p>Key-person risk feels like a soft, cultural issue, so teams tend to estimate it by asking around. That produces reassuring answers. A better approach combines three kinds of evidence that already exist in most organisations.</p>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Code</small><div class="dgm-nodes"><span>Authorship<em>who wrote and changed it recently</em></span><span>Ownership<em>CODEOWNERS and reviewers</em></span></div></div>
+<div class="dgm-tier"><small>Operations</small><div class="dgm-nodes"><span class="hl">Production access<em>who can deploy, roll back, rotate</em></span><span>On-call<em>who is paged, who resolves</em></span></div></div>
+<div class="dgm-tier"><small>Knowledge</small><div class="dgm-nodes"><span>Decisions<em>who is asked when it breaks</em></span><span>Vendors<em>who holds the relationship</em></span></div></div>
+<div class="dgm-tier"><small>Impact</small><div class="dgm-nodes"><span class="hl">Business criticality<em>revenue, safety, regulation</em></span></div></div>
+</div>
+<figcaption>Concentration in one layer is normal. The same one or two names across every layer, on a critical system, is the risk to act on.</figcaption>
+</figure>
+<p><b>Authorship.</b> Version control shows who has changed each part of the codebase and how recently. GitHub's contributors graph shows the top 100 contributors to a repository and can be filtered by period<sup class="cite"><a href="#ref-4">4</a></sup>; the raw history gives the same answer per directory. Recency matters more than totals: the person who wrote a module five years ago may remember less of it than the person who has changed it every month since.</p>
+<p><b>Ownership.</b> A CODEOWNERS file defines the individuals or teams responsible for code, and code owners are automatically asked to review pull requests that modify the code they own<sup class="cite"><a href="#ref-3">3</a></sup>. Where owners are individuals rather than teams, the file is a ready-made list of single points of review.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/key-person-risk-engineering-teams/code-owner-for-a-file.webp" alt="GitHub file header with a shield icon and a tooltip reading Owned by @github/codeql-vscode-reviewers (from CODEOWNERS line 18)" width="1280" height="242" loading="lazy"></div><figcaption>Ownership shown on a file in GitHub. A team as owner, as here, is a healthier pattern than a single named person on a critical path. <span class="credit">Source: <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners" target="_blank" rel="noopener">GitHub Docs, About code owners</a> · CC BY 4.0</span></figcaption></figure>
+<p><b>Operations.</b> This is where the real exposure usually hides. Who can deploy to production, approve emergency changes, rotate secrets, restore a backup or speak to the cloud provider's support team? Who actually resolves the incidents, as opposed to who is on the rota? A system with healthy code ownership can still depend on one person for every production action.</p>
+</section>
+
+<section class="block">
+<h2>Reduce it where it matters, not everywhere</h2>
+<p>The common response is a documentation drive. It rarely works on its own, because the hard part of a critical system is judgement, not facts, and judgement transfers through doing. The approaches that work target a short list of high-risk systems and change how work is assigned on them.</p>
+<ol class="dgm-flow g3">
+<li><b>Map</b><span>Score critical systems on authorship, ownership and operational concentration.</span></li>
+<li><b>Choose</b><span>Pick the few where concentration and business impact are both high.</span></li>
+<li class="hl"><b>Name a second</b><span>Assign a second owner for each, with time allocated, not goodwill.</span></li>
+<li><b>Pair on real work</b><span>The second owner leads the next changes, with the expert reviewing.</span></li>
+<li class="hl"><b>Rehearse</b><span>The expert takes a planned week away; the second owner runs the system.</span></li>
+<li><b>Report</b><span>Track the list quarterly and report it alongside other operational risks.</span></li>
+</ol>
+<p>Step five is the test that matters. Planned absence, a week where the expert is deliberately unavailable, exposes the missing runbook, the credential only they hold and the vendor contact nobody else has, while there is still time to fix it. It costs far less than the same discovery during an incident.</p>
+<div class="callout"><p>A practical question for your next leadership meeting: "For each of our five most critical systems, who could deploy, roll back and fix it at 2am if the usual person were unreachable for a month?" If any answer is a single name, or a pause, you have found the first item for the list.</p></div>
+</section>
+
+<section class="block">
+<h2>The trade-offs are real</h2>
+<table class="tbl">
+<thead><tr><th>Action</th><th>Benefit</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Second owner per critical system</td><td>No single point of failure</td><td>Time taken from other work</td></tr>
+<tr><td>Team ownership in CODEOWNERS</td><td>Reviews do not wait for one person</td><td>Needs real team knowledge behind it</td></tr>
+<tr><td>Planned absence rehearsals</td><td>Exposes gaps safely</td><td>Slower delivery that week</td></tr>
+<tr><td>Rotating production access</td><td>More people practised in operations</td><td>Training, and tighter access controls</td></tr>
+<tr><td>Reporting the risk to the board</td><td>Investment and attention</td><td>Uncomfortable conversations about dependence</td></tr>
+</tbody>
+</table>
+<p>There is also a human side. Experts sometimes resist sharing because their uniqueness feels like security. Make the second-owner programme a recognised responsibility of senior engineers, credited in reviews and promotions, so spreading knowledge becomes the route to seniority rather than a threat to it. Routine practices help too: teams that already treat upgrades as rehearsed routines, as in <a href="/insights/kubernetes-upgrades-routine-playbook/">making Kubernetes upgrades routine</a>, tend to have more people who can operate the platform, and the operating model in <a href="/insights/platform-engineering-maturity/">platform engineering maturity</a> spreads ownership by design.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>As a fractional CTO, I often start an engagement by mapping exactly this risk, because it shapes hiring, architecture and delivery plans, and it is the question boards ask once they see it. I am based in India, the United States and the UAE, working globally. See <a href="/fractional-cto/">fractional CTO</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
