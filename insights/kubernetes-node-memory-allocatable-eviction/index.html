@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) with Consent Mode v2 -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'], wait_for_update: 500});
+  try { var c = localStorage.getItem('consent'); if (c === 'granted' || c === 'denied') gtag('consent', 'update', {analytics_storage: c}); } catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8TKBV1S98Q"></script>
+<script>
+  gtag('js', new Date());
+
+  gtag('config', 'G-8TKBV1S98Q', {content_group: (function(p){return p==='/'?'Home':p.indexOf('/insights/')===0?'Insights':p.indexOf('/case-studies/')===0?'Case studies':'Services';})(location.pathname)});
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Why Kubernetes nodes run out of memory: allocatable and eviction</title>
+<meta name="description" content="Nodes that look half empty still evict pods and OOM-kill containers. How capacity, allocatable, reservations, eviction thresholds and requests really fit together." />
+<meta name="keywords" content="Kubernetes node allocatable, kube-reserved system-reserved, kubelet eviction thresholds, memory.available eviction, Kubernetes OOM killed, node pressure eviction, pod QoS Guaranteed Burstable BestEffort, memory requests and limits, Kubernetes memory sizing, enforceNodeAllocatable" />
+<meta name="author" content="Sumanta Mukhopadhyay" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/" />
+<meta name="theme-color" content="#fafafa" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: insights and case studies" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Sumanta Mukhopadhyay: daily tech news" href="/insights/news.xml" />
+<meta property="og:site_name" content="Sumanta Mukhopadhyay" />
+<meta property="og:title" content="Why Kubernetes nodes run out of memory: allocatable and eviction" />
+<meta property="og:description" content="Nodes that look half empty still evict pods and OOM-kill containers. How capacity, allocatable, reservations, eviction thresholds and requests really fit together." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/" />
+<meta property="og:image" content="https://asksumanta.com/assets/og/kubernetes-node-memory-allocatable-eviction.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Why Kubernetes nodes run out of memory: allocatable and eviction" />
+<meta name="twitter:description" content="Nodes that look half empty still evict pods and OOM-kill containers. How capacity, allocatable, reservations, eviction thresholds and requests really fit together." />
+<meta name="twitter:image" content="https://asksumanta.com/assets/og/kubernetes-node-memory-allocatable-eviction.png" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BlogPosting", "headline": "Why Kubernetes nodes run out of memory: capacity, allocatable and eviction", "description": "Nodes that look half empty still evict pods and OOM-kill containers. How capacity, allocatable, reservations, eviction thresholds and requests really fit together.", "datePublished": "2026-12-27T21:40:00+04:00", "dateModified": "2026-12-27T21:40:00+04:00", "articleSection": "Cloud and platform · Field note", "genre": "Field note", "citation": [{"@type": "CreativeWork", "name": "Reserve compute resources for system daemons", "url": "https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/"}, {"@type": "CreativeWork", "name": "Node-pressure eviction", "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/"}, {"@type": "CreativeWork", "name": "Resource management for pods and containers", "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"}, {"@type": "CreativeWork", "name": "South Korean memory giant SK hynix earmarks $10B for AI expansion", "url": "https://www.theregister.com/systems/2026/12/24/south-korean-memory-giant-sk-hynix-earmarks-10b-for-ai-expansion/5318424"}], "author": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "publisher": {"@type": "Person", "@id": "https://asksumanta.com/#person", "name": "Sumanta Mukhopadhyay", "url": "https://asksumanta.com/"}, "mainEntityOfPage": "https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/", "image": "https://asksumanta.com/assets/og/kubernetes-node-memory-allocatable-eviction.png", "keywords": "Kubernetes node allocatable, kube-reserved system-reserved, kubelet eviction thresholds, memory.available eviction, Kubernetes OOM killed, node pressure eviction, pod QoS Guaranteed Burstable BestEffort, memory requests and limits, Kubernetes memory sizing, enforceNodeAllocatable", "wordCount": 997}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://asksumanta.com/"}, {"@type": "ListItem", "position": 2, "name": "Insights", "item": "https://asksumanta.com/insights/"}, {"@type": "ListItem", "position": 3, "name": "Why Kubernetes nodes run out of memory: capacity, allocatable and eviction", "item": "https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Node Allocatable in Kubernetes?", "acceptedAnswer": {"@type": "Answer", "text": "The amount of compute resources available for pods on a node. The kubelet calculates it by subtracting kubeReserved, systemReserved and the eviction thresholds from the node's capacity, and for memory also subtracts pre-allocated hugepages. The scheduler does not over-subscribe allocatable."}}, {"@type": "Question", "name": "Why was my pod evicted when the node had free memory?", "acceptedAnswer": {"@type": "Answer", "text": "The kubelet evicts when an eviction signal such as memory.available crosses a threshold, and when it must reclaim memory it evicts first the BestEffort or Burstable pods whose usage exceeds their requests. Pods that use more than they requested are the first candidates, even if the node looked lightly used overall."}}, {"@type": "Question", "name": "What is the difference between eviction and an OOM kill?", "acceptedAnswer": {"@type": "Answer", "text": "Eviction is the kubelet proactively terminating pods to protect the node when a threshold is crossed. An OOM kill is the kernel terminating a container, for example when it uses more than its memory limit under memory pressure. Memory limits are enforced reactively by the kernel."}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/site.css?v=cc95c21754" />
+<script>
+  document.documentElement.classList.add('js');
+  var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  try{if(!sessionStorage.getItem('booted')&&!/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('boot');sessionStorage.setItem('booted','1');}}catch(e){}
+</script>
+</head>
+<body class="sub is-post">
+<div class="progress" id="progress"></div>
+<nav class="topnav">
+  <div class="nav-in">
+    <a href="/" class="brand">Sumanta<span>.</span></a>
+    <div class="nav-links" id="navLinks">
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-services">Services<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-services"><div class="nd-grid"><a class="nd-i" href="/fractional-cto/"><b>Fractional CTO</b><span>Part-time technology leadership for startups and scale-ups</span></a><a class="nd-i" href="/ai-architect/"><b>AI &amp; LLM architecture</b><span>RAG, agents and private LLMs that make it to production</span></a><a class="nd-i" href="/ontology-knowledge-graph/"><b>Ontology &amp; knowledge graphs</b><span>Shared meaning for your data, analytics and AI</span></a><a class="nd-i" href="/healthcare-data-architecture/"><b>Healthcare data architecture</b><span>FHIR, OMOP and HIPAA-aligned data platforms</span></a><a class="nd-i" href="/technical-due-diligence/"><b>Technical due diligence</b><span>Independent technology assessment for investors</span></a><a class="nd-i" href="/regions/"><b>Fractional CTO worldwide</b><span>US, UK, Europe, Middle East, India, Singapore and Australia</span></a></div><div class="nd-side"><small>Not sure where to start?</small><p>Answer four questions and get a first diagnosis of your challenge.</p><a class="lnk" href="/#assess">Analyse your challenge →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-work">Work<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-work"><div class="nd-grid"><a class="nd-i" href="/case-studies/"><b>All case studies</b><span>92 anonymised engagements with architecture and flow diagrams</span></a><a class="nd-i" href="/case-studies/#use-cases"><b>Use cases</b><span>Problems I&#x27;m brought in to solve, by sector</span></a><a class="nd-i" href="/case-studies/#snapshots"><b>Engagement snapshots</b><span>Six common problems, the approach and the stack</span></a><a class="nd-i" href="/case-studies/australia-engineering-firm-durable-report-agents/"><b>Durable report agents, Australian engineering</b><span>Engineering consultancy · Australia</span></a><a class="nd-i" href="/case-studies/netherlands-logistics-vmware-exit-platform/"><b>VMware exit, Netherlands logistics</b><span>Logistics and warehousing · Netherlands</span></a><a class="nd-i" href="/case-studies/us-health-system-sepsis-prediction-validation/"><b>Sepsis model validation, US health system</b><span>Hospitals and health systems · United States</span></a></div><div class="nd-side"><small>Confidential by default</small><p>Every case study is an anonymised composite, cited to public sources.</p><a class="lnk" href="/case-studies/">Browse all →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-insights">Insights<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-insights"><div class="nd-grid"><a class="nd-i" href="/insights/"><b>All insights</b><span>212 articles on AI, data, cloud and leadership</span></a><a class="nd-i" href="/insights/#topic-news"><b>Daily tech news</b><span>A CTO&#x27;s take on the day&#x27;s releases, deals and rules</span></a><a class="nd-i" href="/subscribe/"><b>Subscribe via RSS</b><span>Get every new post in Feedly, Inoreader or any reader</span></a><a class="nd-i" href="/insights/kubernetes-node-memory-allocatable-eviction/"><b>Why Kubernetes nodes run out of memory: capacity, allocatable and eviction</b></a><a class="nd-i" href="/insights/international-patient-summary-fhir-ips/"><b>The International Patient Summary: what to build, and where implementations go wrong</b></a><a class="nd-i" href="/insights/key-person-risk-engineering-teams/"><b>Key-person risk in engineering teams: measure it, then reduce it</b></a><a class="nd-i" href="/insights/tech-news-2026-12-25/"><b>Tech news, 25 December 2026: AI attack agents pass identity checks</b></a><a class="nd-i" href="/insights/llm-turns-that-survive-interruption/"><b>LLM turns that survive interruption: stop reasons, resumption and durable agent loops</b></a></div><div class="nd-side"><small>New every week</small><p>Explainers, playbooks and analysis of new standards and regulation.</p><a class="lnk" href="/insights/">Read the latest →</a></div></div></div>
+      <div class="nd"><button type="button" class="nd-b" aria-expanded="false" aria-controls="nd-about">About<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><div class="nd-p" id="nd-about"><div class="nd-grid"><a class="nd-i" href="/about/"><b>About</b><span>Background, credentials and open-source work</span></a><a class="nd-i" href="/expertise/"><b>Expertise</b><span>Practice areas, reference architecture and industries</span></a><a class="nd-i" href="/how-i-work/"><b>How I work</b><span>Playbook, principles and engagement models</span></a><a class="nd-i" href="/how-i-work/#faq"><b>FAQ</b><span>Common questions about working together</span></a><a class="nd-i" href="/#contact"><b>Contact</b><span>Book a call or send a message</span></a></div><div class="nd-side"><small>Take a break</small><p>Defend production from incoming incidents in Orbital Ops, a free sci-fi browser game.</p><a class="lnk" href="/play/">Play now →</a></div></div></div>
+      <a class="nd-l" href="/play/">Play <em>new</em></a>
+    </div>
+    <div class="nav-r">
+      <button type="button" class="kbtn" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><kbd>⌘K</kbd></button>
+      <button type="button" class="snd" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+      <button class="theme" id="themeBtn" aria-label="Toggle colour theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+      <a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener" class="btn sm mag">Book a call</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="sub-hero">
+    <canvas class="sub-graph" aria-hidden="true"></canvas>
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="/">Home</a> <span>/</span> <a href="/insights/">Insights</a> <span>/</span> <em>Why Kubernetes nodes run out of memory: capacity, allocatable and eviction</em></div>
+    <div class="kicker">Cloud and platform · Field note</div>
+    <h1>Why Kubernetes nodes run out of memory: capacity, allocatable and eviction</h1>
+    <p class="sub-lede">A familiar incident: dashboards show a node at sixty per cent memory, yet pods are evicted, a container is OOM-killed, and the kubelet reports memory pressure. Nothing is wrong with the dashboards. They are measuring a different number from the one Kubernetes acts on. With memory now one of the most expensive resources in any cluster, understanding how a node&#x27;s memory is actually divided is worth an hour of any platform team&#x27;s time.</p>
+    <div class="ameta"><span class="fmt">Field note</span><span>Sumanta Mukhopadhyay</span><time datetime="2026-12-27T21:40:00+04:00">27 Dec 2026 · 21:40 GST</time><span>7 min read</span><span>4 sources</span></div><div class="atags"><span class="tagp">#kubernetes</span><span class="tagp">#platform</span><span class="tagp">#cloud</span></div>
+    <div class="cta-row">
+      <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+      <a class="btn ghost mag" href="/#assess">Analyse your challenge</a>
+    </div>
+  </header>
+
+  <figure class="cover rise"><svg class="cover-svg" viewBox="0 0 1200 420" role="img" aria-label="Field note cover art"><line x1="100" y1="0" x2="100" y2="420" class="cv-grid"/><line x1="200" y1="0" x2="200" y2="420" class="cv-grid"/><line x1="300" y1="0" x2="300" y2="420" class="cv-grid"/><line x1="400" y1="0" x2="400" y2="420" class="cv-grid"/><line x1="500" y1="0" x2="500" y2="420" class="cv-grid"/><line x1="600" y1="0" x2="600" y2="420" class="cv-grid"/><line x1="700" y1="0" x2="700" y2="420" class="cv-grid"/><line x1="800" y1="0" x2="800" y2="420" class="cv-grid"/><line x1="900" y1="0" x2="900" y2="420" class="cv-grid"/><line x1="1000" y1="0" x2="1000" y2="420" class="cv-grid"/><line x1="1100" y1="0" x2="1100" y2="420" class="cv-grid"/><line x1="0" y1="84" x2="1200" y2="84" class="cv-grid"/><line x1="0" y1="168" x2="1200" y2="168" class="cv-grid"/><line x1="0" y1="252" x2="1200" y2="252" class="cv-grid"/><line x1="0" y1="336" x2="1200" y2="336" class="cv-grid"/><circle cx="880" cy="210" r="40" class="cv-ring"/><circle cx="880" cy="210" r="70" class="cv-ring"/><circle cx="880" cy="210" r="100" class="cv-ring hl"/><circle cx="880" cy="210" r="130" class="cv-ring"/><circle cx="880" cy="210" r="160" class="cv-ring"/><circle cx="880" cy="210" r="190" class="cv-ring"/><circle cx="858" cy="244" r="6" class="cv-dot hl"/><circle cx="980" cy="217" r="3" class="cv-dot"/><circle cx="932" cy="296" r="3" class="cv-dot"/><circle cx="944" cy="239" r="6" class="cv-dot hl"/><circle cx="1034" cy="168" r="3" class="cv-dot"/><circle cx="895" cy="173" r="3" class="cv-dot"/><circle cx="895" cy="142" r="6" class="cv-dot hl"/><circle cx="795" cy="345" r="3" class="cv-dot"/><circle cx="1070" cy="214" r="3" class="cv-dot"/><circle cx="927" cy="122" r="6" class="cv-dot hl"/><circle cx="750" cy="219" r="3" class="cv-dot"/><circle cx="942" cy="242" r="3" class="cv-dot"/><text x="60" y="90" class="cv-k">FIELD NOTE · CLOUD AND PLATFORM · FIELD NOTE</text><text x="60" y="350" class="cv-n">27 Dec 2026 · 21:40 GST</text></svg></figure>
+  <div class="post-wrap">
+    <article class="prose article">
+      <section class="block">
+<h2 id="four-numbers-not-one">Four numbers, not one</h2>
+<p>Every node has a <b>capacity</b>, but pods never get all of it. The kubelet calculates <b>allocatable</b>, the resources available for pods, by subtracting <code>kubeReserved</code>, <code>systemReserved</code> and the eviction thresholds from capacity, and for memory it also subtracts pre-allocated hugepages<sup class="cite"><a href="#ref-1">1</a></sup>. The scheduler never over-subscribes allocatable<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/kubernetes-node-memory-allocatable-eviction/node-capacity.webp" alt="Node capacity diagram: a large allocatable area available for pods above three smaller areas labelled kube-reserved, system-reserved and eviction-threshold" width="780" height="610" loading="lazy"></div><figcaption>How a node's capacity is divided. Only the blue area is offered to pods; the three blocks underneath are what keep the node itself alive. <span class="credit">Source: <a href="https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/" target="_blank" rel="noopener">Kubernetes documentation, Reserve compute resources for system daemons</a> · CC BY 4.0</span></figcaption></figure>
+<p>Even capacity is not what most people assume. For memory, it is the <code>MemTotal</code> value from <code>/proc/meminfo</code>, not the physical memory installed; the kernel excludes memory it reserves at boot, and a kernel update can change capacity, and therefore allocatable, without any change to your reservations<sup class="cite"><a href="#ref-1">1</a></sup>. If you size nodes from the instance type's advertised memory, you are already over-counting.</p>
+</section>
+
+<section class="block">
+<h2 id="where-the-free-memory-goes">Where the "free" memory goes</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Instance</small><div class="dgm-nodes"><span>Advertised memory<em>what the price list says</em></span></div></div>
+<div class="dgm-tier"><small>Kernel</small><div class="dgm-nodes"><span>Capacity<em>MemTotal after boot reservations</em></span></div></div>
+<div class="dgm-tier"><small>Reserved</small><div class="dgm-nodes"><span>kube-reserved<em>kubelet, runtime</em></span><span>system-reserved<em>OS daemons</em></span><span class="hl">Eviction threshold<em>buffer the kubelet defends</em></span></div></div>
+<div class="dgm-tier"><small>Pods</small><div class="dgm-nodes"><span class="hl">Allocatable<em>sum of requests must fit here</em></span></div></div>
+<div class="dgm-tier"><small>Reality</small><div class="dgm-nodes"><span>Actual usage<em>can exceed requests, up to limits</em></span></div></div>
+</div>
+<figcaption>Dashboards usually show actual usage against advertised or capacity memory. Kubernetes schedules against allocatable and evicts against the threshold.</figcaption>
+</figure>
+<p>The scheduler places pods by checking that the sum of their requests fits the node, and refuses a pod even if actual usage is low<sup class="cite"><a href="#ref-3">3</a></sup>. That protects the node at peak, but it also means a node can be "full" for scheduling while a dashboard shows plenty of free memory, and the reverse: a node can be under real pressure while requests look modest, because pods are using far more than they asked for.</p>
+</section>
+
+<section class="block">
+<h2 id="what-happens-under-pressure">What happens under pressure</h2>
+<p>When an eviction signal such as <code>memory.available</code> crosses a threshold, the kubelet acts. A hard threshold has no grace period: pods are killed immediately without graceful termination. The default hard threshold on Linux nodes is <code>memory.available&lt;100Mi</code><sup class="cite"><a href="#ref-2">2</a></sup>. Soft thresholds add an administrator-defined grace period before eviction<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<ol class="dgm-flow g3">
+<li><b>Pressure</b><span><code>memory.available</code> crosses the soft or hard threshold.</span></li>
+<li><b>Reclaim</b><span>The kubelet tries to reclaim node-level resources first.</span></li>
+<li class="hl"><b>Rank</b><span>Pods using more than they requested go to the front of the queue.</span></li>
+<li><b>Evict</b><span>By priority, then by how far usage exceeds requests.</span></li>
+<li><b>Last resort</b><span>Guaranteed pods and those under their requests go last.</span></li>
+<li class="hl"><b>OOM</b><span>If memory runs out faster than eviction, the kernel kills containers.</span></li>
+</ol>
+<p>The ranking is the part that surprises teams. The kubelet evicts BestEffort or Burstable pods whose usage exceeds their requests first, ordered by priority and then by how much usage exceeds the request; Guaranteed pods and Burstable pods using less than their requests go last<sup class="cite"><a href="#ref-2">2</a></sup>. In other words, the pod that gets evicted is usually not the one using the most memory. It is the one using the most memory <em>beyond what it declared</em>.</p>
+<p>Separately, the kernel enforces memory limits with OOM kills, but only when it detects memory pressure, so a container can run above its limit for a while and then be killed; limits are enforced reactively<sup class="cite"><a href="#ref-3">3</a></sup>. That is why an OOM-killed container can appear to have been fine moments earlier.</p>
+</section>
+
+<section class="block">
+<h2 id="what-i-check-on-a-cluster-that-keeps-evicting">What I check on a cluster that keeps evicting</h2>
+<ul>
+<li><b>Are reservations set at all?</b> By default pods can consume all available capacity, and system daemons then compete with them; the documentation recommends configuring allocatable based on workload density<sup class="cite"><a href="#ref-1">1</a></sup>. Managed node images often set values, but check what they are rather than assuming.</li>
+<li><b>Do requests reflect reality?</b> Compare each workload's actual peak memory with its request. Large gaps upward are your eviction candidates; large gaps downward are wasted money.</li>
+<li><b>Are critical services Guaranteed?</b> Setting requests equal to limits for every container makes a pod Guaranteed, and such pods are never evicted because of another pod's consumption<sup class="cite"><a href="#ref-2">2</a></sup>. Reserve this for the services that must stay up, since it removes headroom from everything else.</li>
+<li><b>Is priority set?</b> Priority is part of the eviction order<sup class="cite"><a href="#ref-2">2</a></sup>. Without it, a batch job and a payment API compete on equal terms.</li>
+<li><b>Is <code>systemReserved</code> enforced carelessly?</b> The documentation warns that enforcing it can starve or OOM-kill critical system services, and recommends doing so only after exhaustive profiling<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+</ul>
+<div class="callout"><p>A useful exercise: for one node pool, write down advertised memory, capacity, reservations, the eviction threshold, allocatable and the sum of requests. Teams are routinely surprised by how much of the price list never reaches their pods, and by how far actual usage has drifted from requests.</p></div>
+</section>
+
+<section class="block">
+<h2 id="why-this-matters-more-now">Why this matters more now</h2>
+<p>Memory has become the constraint in many clusters, especially those running AI inference or in-memory caches. SK hynix, the largest maker of high-bandwidth memory for AI accelerators, told analysts in October that it expects memory to remain in short supply through at least 2030<sup class="cite"><a href="#ref-4">4</a></sup>. When memory is expensive, the gap between requests and real usage is money, and evictions caused by under-declared requests are outages you paid extra for.</p>
+<table class="tbl">
+<thead><tr><th>Choice</th><th>Benefit</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Requests close to real peak</td><td>Predictable scheduling, fewer evictions</td><td>Lower density per node</td></tr>
+<tr><td>Guaranteed QoS for critical services</td><td>Protected from neighbours</td><td>No burst headroom; more nodes</td></tr>
+<tr><td>Larger reservations</td><td>Stable nodes under load</td><td>Less allocatable per node</td></tr>
+<tr><td>Soft eviction thresholds</td><td>Graceful termination window</td><td>Slower response to real pressure</td></tr>
+<tr><td>Fewer, larger nodes</td><td>Reservations are a smaller share</td><td>Bigger blast radius per node failure</td></tr>
+</tbody>
+</table>
+<p>For workloads whose memory needs change over time, <a href="/insights/kubernetes-in-place-pod-resize/">in-place pod resize</a> lets requests follow reality without restarts, and the cost side is covered in <a href="/insights/kubernetes-finops-scale-to-zero/">Kubernetes FinOps and scale to zero</a>. For inference specifically, see <a href="/insights/ai-memory-squeeze-inference-architecture/">the AI memory squeeze and inference architecture</a>.</p>
+</section>
+
+<section class="block">
+<h2 id="how-i-can-help">How I can help</h2>
+<p>I review Kubernetes platforms for reliability and cost, starting with exactly these numbers. I am based in India, the United States and the UAE, working globally. See <a href="/fractional-cto/">fractional CTO</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
+      <section class="refs" id="references"><div class="kicker">References</div><ol><li id="ref-1"><span class="rn">1</span><div><a href="https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/" target="_blank" rel="noopener">Reserve compute resources for system daemons</a><small>Kubernetes</small></div></li><li id="ref-2"><span class="rn">2</span><div><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/" target="_blank" rel="noopener">Node-pressure eviction</a><small>Kubernetes</small></div></li><li id="ref-3"><span class="rn">3</span><div><a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" target="_blank" rel="noopener">Resource management for pods and containers</a><small>Kubernetes</small></div></li><li id="ref-4"><span class="rn">4</span><div><a href="https://www.theregister.com/systems/2026/12/24/south-korean-memory-giant-sk-hynix-earmarks-10b-for-ai-expansion/5318424" target="_blank" rel="noopener">South Korean memory giant SK hynix earmarks $10B for AI expansion</a><small>The Register</small></div></li></ol></section>
+      <div class="share"><span>Share</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fkubernetes-node-memory-allocatable-eviction%2F" target="_blank" rel="noopener">LinkedIn</a><a href="https://x.com/intent/post?url=https%3A%2F%2Fasksumanta.com%2Finsights%2Fkubernetes-node-memory-allocatable-eviction%2F&amp;text=Why%20Kubernetes%20nodes%20run%20out%20of%20memory%3A%20capacity%2C%20allocatable%20and%20eviction" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=Why%20Kubernetes%20nodes%20run%20out%20of%20memory%3A%20capacity%2C%20allocatable%20and%20eviction%20https%3A%2F%2Fasksumanta.com%2Finsights%2Fkubernetes-node-memory-allocatable-eviction%2F" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="copy-link" data-url="https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/">Copy link</button></div>
+      <aside class="author-box" aria-label="About the author">
+        <div class="ab-av" aria-hidden="true">SM</div>
+        <div><small>About the author</small><b>Sumanta Mukhopadhyay</b>
+        <p>Fractional CTO, principal engineer and AI architect based in India, the United States and the UAE. Works across ontology and knowledge graphs, production AI, healthcare data platforms and cloud infrastructure.</p>
+        <div class="ab-l"><a href="/about/">More about me</a><a href="/how-i-work/">How I work</a><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a call</a></div></div>
+      </aside>
+      <div class="pnav"><a class="pn prev" href="/insights/international-patient-summary-fhir-ips/"><small>← Previous</small><b>The International Patient Summary: what to build, and where implementations go wrong</b></a></div>
+    </article>
+    <aside class="toc" aria-label="On this page"><div class="kicker">On this page</div><ol><li><a href="#four-numbers-not-one">Four numbers, not one</a></li><li><a href="#where-the-free-memory-goes">Where the &quot;free&quot; memory goes</a></li><li><a href="#what-happens-under-pressure">What happens under pressure</a></li><li><a href="#what-i-check-on-a-cluster-that-keeps-evicting">What I check on a cluster that keeps evicting</a></li><li><a href="#why-this-matters-more-now">Why this matters more now</a></li><li><a href="#how-i-can-help">How I can help</a></li></ol>
+      <a class="toc-cta" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a></aside>
+  </div>
+
+  <section class="sub-sec" id="faq">
+      <div class="kicker">FAQ</div>
+      <h2>Common questions</h2>
+      <div class="faq"><details class="rise"><summary>What is Node Allocatable in Kubernetes?</summary><p>The amount of compute resources available for pods on a node. The kubelet calculates it by subtracting kubeReserved, systemReserved and the eviction thresholds from the node&#x27;s capacity, and for memory also subtracts pre-allocated hugepages. The scheduler does not over-subscribe allocatable.</p></details><details class="rise"><summary>Why was my pod evicted when the node had free memory?</summary><p>The kubelet evicts when an eviction signal such as memory.available crosses a threshold, and when it must reclaim memory it evicts first the BestEffort or Burstable pods whose usage exceeds their requests. Pods that use more than they requested are the first candidates, even if the node looked lightly used overall.</p></details><details class="rise"><summary>What is the difference between eviction and an OOM kill?</summary><p>Eviction is the kubelet proactively terminating pods to protect the node when a threshold is crossed. An OOM kill is the kernel terminating a container, for example when it uses more than its memory limit under memory pressure. Memory limits are enforced reactively by the kernel.</p></details></div>
+    </section>
+  <section class="sub-sec">
+      <div class="kicker">Keep reading</div>
+      <h2>Related</h2>
+      <div class="rgrid"><a class="rcard rise" href="/insights/zero-downtime-kubernetes-deploys-checklist/"><small>Insight</small><b>Zero-downtime deploys on Kubernetes: a checklist that closes the gaps</b><span>Kubernetes gives you rolling updates, but not zero downtime. That comes from a contract between your application, the routing layer and the rollout controller, and each has a race in it. Most dropped requests during a deploy come from the same few gaps. This checklist closes them.</span><i>→</i></a><a class="rcard rise" href="/insights/databases-on-kubernetes-managed-operator-vm/"><small>Insight</small><b>Databases on Kubernetes: managed service, operator or virtual machine?</b><span>Once a team runs everything else on Kubernetes, the database is the next question. Kubernetes can run stateful workloads well, but the primitives it provides are building blocks, not a database service. The honest comparison is not Kubernetes against the cloud: it is who carries the operational work of backups, failover, upgrades and restores, and whether they can prove a restore works. This is how I frame the choice.</span><i>→</i></a><a class="rcard rise" href="/insights/kubernetes-upgrades-routine-playbook/"><small>Insight</small><b>Kubernetes upgrades as routine: a playbook for small platform teams</b><span>Most teams I meet treat a Kubernetes upgrade as a project: postponed until a support deadline or a vulnerability forces it, then run under pressure. The release cadence makes that a losing strategy. Upstream supports each minor version for roughly 14 months, and managed providers charge more to stay behind. The fix is to make upgrades a rhythm, with the work done before the upgrade window, not during it.</span><i>→</i></a></div>
+    </section>
+  <section class="sub-cta rise">
+      <div class="tagline"><i></i>Open to advisory, fractional CTO &amp; select builds</div>
+      <h2>Let's talk about what you're building.</h2>
+      <p>The fastest route is a free 30-minute call. Prefer to write? Send a message and I'll reply personally within two business days.</p>
+      <div class="cta-row">
+        <a class="btn mag" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call →</a>
+        <a class="btn ghost mag" href="mailto:sumantamukhopadhyaywork@gmail.com" data-contact="Re: Why Kubernetes nodes run out of memory: capacity, allocatable and eviction">Send a message</a>
+        <a class="lnk" href="/#assess" style="align-self:center">or analyse your challenge first →</a>
+      </div>
+    </section>
+</main>
+
+<dialog id="contactModal" class="cm" aria-labelledby="cmTitle" data-lenis-prevent>
+  <form method="dialog" class="cm-x"><button aria-label="Close">×</button></form>
+  <div class="kicker">Start a conversation</div>
+  <h3 id="cmTitle">How would you like to reach me?</h3>
+  <div class="cm-opts">
+    <a class="cm-o pri" href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener"><b>Book a 30-min call</b><span>Fastest. Pick any open slot on my calendar.</span><i>→</i></a>
+    <a class="cm-o" id="cmGmail" href="#" target="_blank" rel="noopener"><b>Write in Gmail</b><span>Opens a pre-filled draft in your browser.</span><i>→</i></a>
+    <a class="cm-o" id="cmMailto" href="mailto:sumantamukhopadhyaywork@gmail.com"><b>Use my email app</b><span>Outlook, Apple Mail or your default client.</span><i>→</i></a>
+    <button type="button" class="cm-o" id="cmCopy"><b>Copy email address</b><span>sumantamukhopadhyaywork@gmail.com</span><i>⧉</i></button>
+  </div>
+  <p class="cm-foot">I reply personally within two business days. Time zones from the Americas and Europe to the Middle East and Asia-Pacific.</p>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fc fbrand">
+        <a href="/" class="brand">Sumanta<span>.</span></a>
+        <p>Fractional CTO, principal engineer and AI architect. Ontology, AI, data platforms and cloud infrastructure across healthcare, fintech, SaaS, e-commerce and AI startups.</p>
+        <p class="floc">Global, remote-first · based in India, the US &amp; UAE · <a href="/regions/">where I work</a></p>
+      </div>
+      <div class="fc"><h4>Services</h4><ul><li><a href="/fractional-cto/">Fractional CTO</a></li><li><a href="/ai-architect/">AI &amp; LLM architecture</a></li><li><a href="/ontology-knowledge-graph/">Ontology &amp; knowledge graphs</a></li><li><a href="/healthcare-data-architecture/">Healthcare data architecture</a></li><li><a href="/technical-due-diligence/">Technical due diligence</a></li><li><a href="/regions/">Fractional CTO worldwide →</a></li></ul></div>
+      <div class="fc"><h4>Case studies</h4><ul><li><a href="/case-studies/australia-engineering-firm-durable-report-agents/">Durable report agents, Australian engineering</a></li><li><a href="/case-studies/netherlands-logistics-vmware-exit-platform/">VMware exit, Netherlands logistics</a></li><li><a href="/case-studies/us-health-system-sepsis-prediction-validation/">Sepsis model validation, US health system</a></li><li><a href="/case-studies/india-saas-ai-cost-pass-through-linked-billing/">AI cost pass-through, Indian B2B SaaS</a></li><li><a href="/case-studies/#snapshots">Engagement snapshots</a></li><li><a href="/case-studies/">All case studies →</a></li></ul></div>
+      <div class="fc"><h4>Insights</h4><ul><li><a href="/insights/kubernetes-node-memory-allocatable-eviction/">Why Kubernetes nodes run out of memory: capacity, allocatable and eviction</a></li><li><a href="/insights/international-patient-summary-fhir-ips/">The International Patient Summary: what to build, and where implementations go wrong</a></li><li><a href="/insights/key-person-risk-engineering-teams/">Key-person risk in engineering teams: measure it, then reduce it</a></li><li><a href="/insights/tech-news-2026-12-25/">Tech news, 25 December 2026: AI attack agents pass identity checks</a></li><li><a href="/insights/llm-turns-that-survive-interruption/">LLM turns that survive interruption: stop reasons, resumption and durable agent loops</a></li><li><a href="/insights/">All articles →</a></li></ul></div>
+      <div class="fc"><h4>Connect</h4><ul>
+        <li><a href="https://calendar.app.google/fpARv4QHsYCLMo3a8" target="_blank" rel="noopener">Book a 30-min call</a></li>
+        <li><a href="mailto:sumantamukhopadhyaywork@gmail.com?subject=Engagement%20enquiry" data-contact="Engagement enquiry">Send a message</a></li>
+        <li><a href="/#assess">Analyse your challenge</a></li>
+        <li><a href="/how-i-work/">How I work</a></li>
+        <li><a href="/expertise/">Expertise</a></li>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/play/">Play Orbital Ops</a></li>
+        <li><a href="https://github.com/caeser1996" target="_blank" rel="noopener">GitHub</a></li>
+      </ul></div>
+    </div>
+    <div class="fbot"><span>© <span id="yr">2026</span> Sumanta Mukhopadhyay</span><span class="sp"></span><a href="/privacy/">Privacy &amp; cookies</a><button type="button" class="cookie-link" data-cookie-settings>Cookie settings</button><a href="/subscribe/">RSS</a><a href="/sitemap.xml">Sitemap</a></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=fddb4ea7bf"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</body>
+</html>

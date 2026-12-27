@@ -1,6 +1,74 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 27 Dec 2026 15:58:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Long-running report agents that finish their work: durable AI drafting at an Australian engineering consultancy</title><link>https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</guid><pubDate>Sun, 27 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>agents</category><category>architecture</category><description>How an Australian engineering consultancy can run long report-drafting agents that survive timeouts, token limits and restarts, with resumable turns and traceable cost.</description><content:encoded><![CDATA[<p><em>An engineering consultancy had built an AI assistant that drafted asset condition reports from inspection data, photos and standards. In demos it was impressive. In production, the longest and most valuable reports were the ones that failed: drafts cut off mid-section, jobs lost when a worker restarted, and costs nobody could attribute. The fix was not a better prompt. It was treating each report as a durable unit of work that could pause, resume and be traced end to end.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 27 Dec 2026 21:40:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Why Kubernetes nodes run out of memory: capacity, allocatable and eviction</title><link>https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/</link><guid isPermaLink="true">https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/</guid><pubDate>Sun, 27 Dec 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>cloud</category><description>Nodes that look half empty still evict pods and OOM-kill containers. How capacity, allocatable, reservations, eviction thresholds and requests really fit together.</description><content:encoded><![CDATA[<p><em>A familiar incident: dashboards show a node at sixty per cent memory, yet pods are evicted, a container is OOM-killed, and the kubelet reports memory pressure. Nothing is wrong with the dashboards. They are measuring a different number from the one Kubernetes acts on. With memory now one of the most expensive resources in any cluster, understanding how a node&#x27;s memory is actually divided is worth an hour of any platform team&#x27;s time.</em></p><section class="block">
+<h2>Four numbers, not one</h2>
+<p>Every node has a <b>capacity</b>, but pods never get all of it. The kubelet calculates <b>allocatable</b>, the resources available for pods, by subtracting <code>kubeReserved</code>, <code>systemReserved</code> and the eviction thresholds from capacity, and for memory it also subtracts pre-allocated hugepages<sup class="cite"><a href="#ref-1">1</a></sup>. The scheduler never over-subscribes allocatable<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kubernetes-node-memory-allocatable-eviction/node-capacity.webp" alt="Node capacity diagram: a large allocatable area available for pods above three smaller areas labelled kube-reserved, system-reserved and eviction-threshold" width="780" height="610" loading="lazy"></div><figcaption>How a node's capacity is divided. Only the blue area is offered to pods; the three blocks underneath are what keep the node itself alive. <span class="credit">Source: <a href="https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/" target="_blank" rel="noopener">Kubernetes documentation, Reserve compute resources for system daemons</a> · CC BY 4.0</span></figcaption></figure>
+<p>Even capacity is not what most people assume. For memory, it is the <code>MemTotal</code> value from <code>/proc/meminfo</code>, not the physical memory installed; the kernel excludes memory it reserves at boot, and a kernel update can change capacity, and therefore allocatable, without any change to your reservations<sup class="cite"><a href="#ref-1">1</a></sup>. If you size nodes from the instance type's advertised memory, you are already over-counting.</p>
+</section>
+
+<section class="block">
+<h2>Where the "free" memory goes</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Instance</small><div class="dgm-nodes"><span>Advertised memory<em>what the price list says</em></span></div></div>
+<div class="dgm-tier"><small>Kernel</small><div class="dgm-nodes"><span>Capacity<em>MemTotal after boot reservations</em></span></div></div>
+<div class="dgm-tier"><small>Reserved</small><div class="dgm-nodes"><span>kube-reserved<em>kubelet, runtime</em></span><span>system-reserved<em>OS daemons</em></span><span class="hl">Eviction threshold<em>buffer the kubelet defends</em></span></div></div>
+<div class="dgm-tier"><small>Pods</small><div class="dgm-nodes"><span class="hl">Allocatable<em>sum of requests must fit here</em></span></div></div>
+<div class="dgm-tier"><small>Reality</small><div class="dgm-nodes"><span>Actual usage<em>can exceed requests, up to limits</em></span></div></div>
+</div>
+<figcaption>Dashboards usually show actual usage against advertised or capacity memory. Kubernetes schedules against allocatable and evicts against the threshold.</figcaption>
+</figure>
+<p>The scheduler places pods by checking that the sum of their requests fits the node, and refuses a pod even if actual usage is low<sup class="cite"><a href="#ref-3">3</a></sup>. That protects the node at peak, but it also means a node can be "full" for scheduling while a dashboard shows plenty of free memory, and the reverse: a node can be under real pressure while requests look modest, because pods are using far more than they asked for.</p>
+</section>
+
+<section class="block">
+<h2>What happens under pressure</h2>
+<p>When an eviction signal such as <code>memory.available</code> crosses a threshold, the kubelet acts. A hard threshold has no grace period: pods are killed immediately without graceful termination. The default hard threshold on Linux nodes is <code>memory.available&lt;100Mi</code><sup class="cite"><a href="#ref-2">2</a></sup>. Soft thresholds add an administrator-defined grace period before eviction<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<ol class="dgm-flow g3">
+<li><b>Pressure</b><span><code>memory.available</code> crosses the soft or hard threshold.</span></li>
+<li><b>Reclaim</b><span>The kubelet tries to reclaim node-level resources first.</span></li>
+<li class="hl"><b>Rank</b><span>Pods using more than they requested go to the front of the queue.</span></li>
+<li><b>Evict</b><span>By priority, then by how far usage exceeds requests.</span></li>
+<li><b>Last resort</b><span>Guaranteed pods and those under their requests go last.</span></li>
+<li class="hl"><b>OOM</b><span>If memory runs out faster than eviction, the kernel kills containers.</span></li>
+</ol>
+<p>The ranking is the part that surprises teams. The kubelet evicts BestEffort or Burstable pods whose usage exceeds their requests first, ordered by priority and then by how much usage exceeds the request; Guaranteed pods and Burstable pods using less than their requests go last<sup class="cite"><a href="#ref-2">2</a></sup>. In other words, the pod that gets evicted is usually not the one using the most memory. It is the one using the most memory <em>beyond what it declared</em>.</p>
+<p>Separately, the kernel enforces memory limits with OOM kills, but only when it detects memory pressure, so a container can run above its limit for a while and then be killed; limits are enforced reactively<sup class="cite"><a href="#ref-3">3</a></sup>. That is why an OOM-killed container can appear to have been fine moments earlier.</p>
+</section>
+
+<section class="block">
+<h2>What I check on a cluster that keeps evicting</h2>
+<ul>
+<li><b>Are reservations set at all?</b> By default pods can consume all available capacity, and system daemons then compete with them; the documentation recommends configuring allocatable based on workload density<sup class="cite"><a href="#ref-1">1</a></sup>. Managed node images often set values, but check what they are rather than assuming.</li>
+<li><b>Do requests reflect reality?</b> Compare each workload's actual peak memory with its request. Large gaps upward are your eviction candidates; large gaps downward are wasted money.</li>
+<li><b>Are critical services Guaranteed?</b> Setting requests equal to limits for every container makes a pod Guaranteed, and such pods are never evicted because of another pod's consumption<sup class="cite"><a href="#ref-2">2</a></sup>. Reserve this for the services that must stay up, since it removes headroom from everything else.</li>
+<li><b>Is priority set?</b> Priority is part of the eviction order<sup class="cite"><a href="#ref-2">2</a></sup>. Without it, a batch job and a payment API compete on equal terms.</li>
+<li><b>Is <code>systemReserved</code> enforced carelessly?</b> The documentation warns that enforcing it can starve or OOM-kill critical system services, and recommends doing so only after exhaustive profiling<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+</ul>
+<div class="callout"><p>A useful exercise: for one node pool, write down advertised memory, capacity, reservations, the eviction threshold, allocatable and the sum of requests. Teams are routinely surprised by how much of the price list never reaches their pods, and by how far actual usage has drifted from requests.</p></div>
+</section>
+
+<section class="block">
+<h2>Why this matters more now</h2>
+<p>Memory has become the constraint in many clusters, especially those running AI inference or in-memory caches. SK hynix, the largest maker of high-bandwidth memory for AI accelerators, told analysts in October that it expects memory to remain in short supply through at least 2030<sup class="cite"><a href="#ref-4">4</a></sup>. When memory is expensive, the gap between requests and real usage is money, and evictions caused by under-declared requests are outages you paid extra for.</p>
+<table class="tbl">
+<thead><tr><th>Choice</th><th>Benefit</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Requests close to real peak</td><td>Predictable scheduling, fewer evictions</td><td>Lower density per node</td></tr>
+<tr><td>Guaranteed QoS for critical services</td><td>Protected from neighbours</td><td>No burst headroom; more nodes</td></tr>
+<tr><td>Larger reservations</td><td>Stable nodes under load</td><td>Less allocatable per node</td></tr>
+<tr><td>Soft eviction thresholds</td><td>Graceful termination window</td><td>Slower response to real pressure</td></tr>
+<tr><td>Fewer, larger nodes</td><td>Reservations are a smaller share</td><td>Bigger blast radius per node failure</td></tr>
+</tbody>
+</table>
+<p>For workloads whose memory needs change over time, <a href="https://asksumanta.com/insights/kubernetes-in-place-pod-resize/">in-place pod resize</a> lets requests follow reality without restarts, and the cost side is covered in <a href="https://asksumanta.com/insights/kubernetes-finops-scale-to-zero/">Kubernetes FinOps and scale to zero</a>. For inference specifically, see <a href="https://asksumanta.com/insights/ai-memory-squeeze-inference-architecture/">the AI memory squeeze and inference architecture</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I review Kubernetes platforms for reliability and cost, starting with exactly these numbers. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Long-running report agents that finish their work: durable AI drafting at an Australian engineering consultancy</title><link>https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</guid><pubDate>Sun, 27 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>agents</category><category>architecture</category><description>How an Australian engineering consultancy can run long report-drafting agents that survive timeouts, token limits and restarts, with resumable turns and traceable cost.</description><content:encoded><![CDATA[<p><em>An engineering consultancy had built an AI assistant that drafted asset condition reports from inspection data, photos and standards. In demos it was impressive. In production, the longest and most valuable reports were the ones that failed: drafts cut off mid-section, jobs lost when a worker restarted, and costs nobody could attribute. The fix was not a better prompt. It was treating each report as a durable unit of work that could pause, resume and be traced end to end.</em></p><h2>The situation</h2>
 <p>The consultancy inspected bridges, culverts and other civil assets for public and private owners. Engineers captured observations, defect ratings and photographs in the field, then spent days turning them into formal condition reports: asset descriptions, defect schedules, risk ratings, recommended works and references to the relevant standards. An internal team had built an assistant that drafted these reports from the inspection data. Engineers liked it for small assets. For large structures, the reports that would save the most time, it failed often enough that people stopped trusting it.</p>
 <p>The failure analysis found three patterns. Some drafts stopped mid-section and were saved as if complete. Some jobs vanished when a worker was restarted during a deployment. And the finance team could not say what any single report had cost. None of these were model quality problems.</p>
 <p><b>Why now.</b> On 21 December 2026 Anthropic released Claude Opus 5.6 and Sonnet 5.6, warning that code written for earlier models can break, and that structured outputs can now stop with a <code>schema_enforcement_failed</code> stop reason; on 22 December it launched Resumable Messages in beta, which let a response that stops at a token limit, the server timeout or a pause continue from a resumption token<sup class="cite"><a href="#ref-1">1</a></sup>. The upgrade the team wanted, and the feature that addressed its longest failures, arrived in the same week, so the redesign had to happen before the switch.</p>
@@ -3324,82 +3392,4 @@
 <h2>The CTO's take</h2>
 <p>Identifiers look like plumbing, which is why they are delegated and then regretted. They are an architectural decision with a long tail: every system that integrates with the graph will copy them. Agree the rules early, write them down as part of the platform, and treat any request to "just use the code from the source system" as the design discussion it really is.</p>
 <p>If you are building a knowledge graph or semantic layer and want it to last, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/knowledge-graph-identifiers-that-survive-change/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Describe it honestly, serve it safely: preparing a German hospital group&#x27;s data for the European Health Data Space</title><link>https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/</guid><pubDate>Tue, 01 Dec 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>How a German hospital group can prepare for secondary use under the European Health Data Space: honest dataset descriptions, OMOP, quality evidence and secure access.</description><content:encoded><![CDATA[<p><em>A German hospital group held years of clinical data across several electronic health record systems and a research data warehouse. The European Health Data Space will make hospitals data holders for secondary use, with access decided by health data access bodies rather than one-off agreements. The goal was to know what data the group actually had, describe it accurately, standardise it and be ready to serve it through secure environments when permits arrive.</em></p><h2>The situation</h2>
-<p>A German hospital group ran several acute hospitals with different electronic health record systems, a laboratory system, an imaging archive and a research data warehouse built up over years of project funding. Researchers inside the group used it; external requests went through bespoke contracts, each one a small legal and technical project. Nobody could produce a complete list of the datasets the group held, let alone describe each one accurately.</p>
-<p>The European Health Data Space changes that model. Under the regulation, secondary use of health data for research, innovation and policy is governed through data permits issued by health data access bodies rather than direct agreements between data holders and users<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. Hospitals become data holders with obligations to describe their datasets and make them available through secure processing environments when permits are granted.</p>
-<p><strong>Why now.</strong> In September 2026, further EHDS implementing regulations were published in the Official Journal, including one specifying the information health data holders must provide to health data access bodies when describing their datasets<sup class="cite"><a href="#ref-2">2</a></sup>. The same update describes Germany's draft legislation placing a coordinating health data access body at BfArM<sup class="cite"><a href="#ref-2">2</a></sup>. With the obligations now taking concrete shape, the group's board asked what it would take to be ready rather than scrambling later.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>A complete inventory</strong>: every clinical dataset, its source systems, owner and legal basis.</li>
-<li><strong>Honest descriptions</strong>: coverage periods, populations and known gaps measured, not estimated.</li>
-<li><strong>A common model</strong> so the same questions mean the same thing across hospitals.</li>
-<li><strong>Repeatable quality evidence</strong> that can be refreshed with each data release.</li>
-<li><strong>Secure access by design</strong>: pseudonymised data, analysis inside a controlled environment, everything logged.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Sources</small><div class="dgm-nodes"><span>EHR systems<em>several vendors</em></span><span>Laboratory and pathology<em>results</em></span><span>Research warehouse<em>legacy projects</em></span></div></div>
-<div class="dgm-tier"><small>Standardise</small><div class="dgm-nodes"><span class="hl">OMOP conversion<em>repeatable ETL</em></span><span>Terminology mapping<em>local codes to standard vocabularies</em></span><span>Pseudonymisation<em>separate key service</em></span></div></div>
-<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span class="hl">Quality checks<em>Achilles and Data Quality Dashboard</em></span><span>Coverage statistics<em>periods, populations, gaps</em></span></div></div>
-<div class="dgm-tier"><small>Describe</small><div class="dgm-nodes"><span class="hl">Dataset catalogue<em>DCAT-based metadata</em></span><span>Legal basis and owner<em>per dataset</em></span></div></div>
-<div class="dgm-tier"><small>Serve</small><div class="dgm-nodes"><span>Secure processing environment<em>analysis in place</em></span><span>Access logging<em>per permit</em></span><span>Output checks<em>before results leave</em></span></div></div>
-</div>
-<figcaption>Standardise, measure, describe, then serve: descriptions are generated from evidence, not written from memory.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Extract</b><span>Source systems feed a staging area on a release schedule</span></li>
-<li><b>Convert</b><span>ETL maps records and codes into OMOP; identifiers are pseudonymised</span></li>
-<li class="hl"><b>Measure</b><span>Quality checks and coverage statistics run on every release</span></li>
-<li class="hl"><b>Describe</b><span>Catalogue entries are updated from the measured statistics</span></li>
-<li><b>Permit</b><span>When access is granted, data is provisioned into the secure environment</span></li>
-<li><b>Release</b><span>Only checked aggregate results leave; every action is logged</span></li>
-</ol>
-<figcaption>Every data release refreshes the evidence and the catalogue together.</figcaption>
-</figure>
-
-<h2>The hard part: describing data you have never fully looked at</h2>
-<p>The first catalogue drafts, written by department leads, described what each dataset was supposed to contain. Running the OHDSI characterisation tools on the converted data told a different story: coverage that started years later than assumed, a few implausible early records, gaps where a system migration had dropped history, and codes whose use changed when billing rules changed. The Book of OHDSI shows exactly this kind of finding, where a data density plot reveals most data starting in one year with stray records decades earlier that are likely errors<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/germany-hospital-ehds-dataset-readiness/data-density.webp" alt="Data density report showing total rows over time by OMOP table, with almost no records before 2005, a sharp rise in 2005, and a highlighted handful of records in 1961" width="960" height="385" loading="lazy"></div><figcaption>A data density plot: the evidence behind an honest description of coverage, including the records that should not be there. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/DataQuality.html" target="_blank" rel="noopener">The Book of OHDSI, Data Quality</a> · CC0 1.0</span></figcaption></figure>
-<div class="callout"><p>A dataset description written from memory is a promise you cannot keep. Generate it from measured statistics on every release, and the catalogue stays true as the data changes.</p></div>
-<p>The team made the catalogue a build output: coverage periods, record counts by domain and quality check results were written into each dataset's description automatically, with human-written context added on top. The approach follows <a href="https://asksumanta.com/insights/omop-data-quality-checks/">OMOP data quality checks</a>, <a href="https://asksumanta.com/insights/fhir-to-omop-architecture/">FHIR to OMOP architecture</a> and <a href="https://asksumanta.com/insights/federated-health-analytics-ohdsi/">federated health analytics</a>, and builds on the <a href="https://asksumanta.com/case-studies/health-network-fhir-omop-evidence-platform/">health network evidence platform</a>.</p>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Data protection and legal</small><ol><li>Legal basis per dataset</li><li class="hl">Pseudonymisation design</li><li>Output checking rules</li></ol></div>
-<div class="dgm-lane"><small>Data engineering</small><ol><li>Source inventory</li><li class="hl">OMOP ETL and mapping</li><li>Secure environment</li></ol></div>
-<div class="dgm-lane"><small>Clinical research</small><ol><li>Review quality findings</li><li>Write dataset context</li><li class="hl">Pilot a study inside the environment</li></ol></div>
-</div>
-<figcaption>Legal set the boundaries, engineering built the pipeline, clinicians made the descriptions meaningful.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Inventory</b><ul><li>Find every dataset</li><li>Owners and legal bases</li><li>Prioritise core data</li></ul></div>
-<div><small>Phase 2</small><b>Standardise</b><ul><li>OMOP ETL</li><li>Vocabulary mapping</li><li>Pseudonymisation</li></ul></div>
-<div><small>Phase 3</small><b>Evidence</b><ul><li>Quality checks per release</li><li>Coverage statistics</li><li>Generated descriptions</li></ul></div>
-<div><small>Phase 4</small><b>Serve</b><ul><li>Secure processing environment</li><li>Output checking</li><li>Internal pilot studies</li></ul></div>
-</div>
-<figcaption>Know what you have, make it consistent, prove its quality, then serve it safely.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Standardise to OMOP</td><td>Describe each source system as it is</td><td>Consistent quality checks and reusable study code</td></tr>
-<tr><td>Generate descriptions from statistics</td><td>Hand-written catalogue entries</td><td>Descriptions stay accurate as data changes</td></tr>
-<tr><td>Analysis inside a secure environment</td><td>Extracts sent to researchers</td><td>Patient-level data never leaves controlled infrastructure</td></tr>
-<tr><td>Separate pseudonymisation key service</td><td>Pseudonymise inside the ETL</td><td>Keys held apart from the data they protect</td></tr>
-<tr><td>Prepare now with internal studies</td><td>Wait for national access body processes</td><td>The data work takes longest and does not depend on them</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: run characterisation before writing a single catalogue entry; it reset expectations and surfaced problems while they were cheap to fix. Differently: bring the coding and billing teams in earlier. Many of the strangest patterns in the data were explained by reimbursement rule changes they knew about, and the descriptions were better once that context was written down. See <a href="https://asksumanta.com/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies in OMOP</a> and <a href="https://asksumanta.com/insights/empirical-calibration-negative-controls/">empirical calibration</a> for what researchers will do with the data.</p>
-<p>If you run healthcare data in Europe, my <a href="https://asksumanta.com/fractional-cto-europe/">work with European organisations</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/knowledge-graph-identifiers-that-survive-change/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

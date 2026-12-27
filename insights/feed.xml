@@ -1,6 +1,74 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sat, 26 Dec 2026 21:40:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>The International Patient Summary: what to build, and where implementations go wrong</title><link>https://asksumanta.com/insights/international-patient-summary-fhir-ips/</link><guid isPermaLink="true">https://asksumanta.com/insights/international-patient-summary-fhir-ips/</guid><pubDate>Sat, 26 Dec 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>data</category><description>The FHIR International Patient Summary is a compact, global patient record. What it holds, how to generate it, and the missing-data rules teams get wrong.</description><content:encoded><![CDATA[<p><em>The International Patient Summary is the closest thing healthcare has to a universal patient snapshot: a small, structured FHIR document that any clinician, anywhere, should be able to read when a patient turns up unexpectedly. It looks simple, a handful of sections and a document bundle. The hard parts are elsewhere: deciding what is relevant, saying clearly when something is unknown versus absent, and making sure the receiving system does not ignore the one field that matters for safety.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Sun, 27 Dec 2026 21:40:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Why Kubernetes nodes run out of memory: capacity, allocatable and eviction</title><link>https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/</link><guid isPermaLink="true">https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/</guid><pubDate>Sun, 27 Dec 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>cloud</category><description>Nodes that look half empty still evict pods and OOM-kill containers. How capacity, allocatable, reservations, eviction thresholds and requests really fit together.</description><content:encoded><![CDATA[<p><em>A familiar incident: dashboards show a node at sixty per cent memory, yet pods are evicted, a container is OOM-killed, and the kubelet reports memory pressure. Nothing is wrong with the dashboards. They are measuring a different number from the one Kubernetes acts on. With memory now one of the most expensive resources in any cluster, understanding how a node&#x27;s memory is actually divided is worth an hour of any platform team&#x27;s time.</em></p><section class="block">
+<h2>Four numbers, not one</h2>
+<p>Every node has a <b>capacity</b>, but pods never get all of it. The kubelet calculates <b>allocatable</b>, the resources available for pods, by subtracting <code>kubeReserved</code>, <code>systemReserved</code> and the eviction thresholds from capacity, and for memory it also subtracts pre-allocated hugepages<sup class="cite"><a href="#ref-1">1</a></sup>. The scheduler never over-subscribes allocatable<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kubernetes-node-memory-allocatable-eviction/node-capacity.webp" alt="Node capacity diagram: a large allocatable area available for pods above three smaller areas labelled kube-reserved, system-reserved and eviction-threshold" width="780" height="610" loading="lazy"></div><figcaption>How a node's capacity is divided. Only the blue area is offered to pods; the three blocks underneath are what keep the node itself alive. <span class="credit">Source: <a href="https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/" target="_blank" rel="noopener">Kubernetes documentation, Reserve compute resources for system daemons</a> · CC BY 4.0</span></figcaption></figure>
+<p>Even capacity is not what most people assume. For memory, it is the <code>MemTotal</code> value from <code>/proc/meminfo</code>, not the physical memory installed; the kernel excludes memory it reserves at boot, and a kernel update can change capacity, and therefore allocatable, without any change to your reservations<sup class="cite"><a href="#ref-1">1</a></sup>. If you size nodes from the instance type's advertised memory, you are already over-counting.</p>
+</section>
+
+<section class="block">
+<h2>Where the "free" memory goes</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Instance</small><div class="dgm-nodes"><span>Advertised memory<em>what the price list says</em></span></div></div>
+<div class="dgm-tier"><small>Kernel</small><div class="dgm-nodes"><span>Capacity<em>MemTotal after boot reservations</em></span></div></div>
+<div class="dgm-tier"><small>Reserved</small><div class="dgm-nodes"><span>kube-reserved<em>kubelet, runtime</em></span><span>system-reserved<em>OS daemons</em></span><span class="hl">Eviction threshold<em>buffer the kubelet defends</em></span></div></div>
+<div class="dgm-tier"><small>Pods</small><div class="dgm-nodes"><span class="hl">Allocatable<em>sum of requests must fit here</em></span></div></div>
+<div class="dgm-tier"><small>Reality</small><div class="dgm-nodes"><span>Actual usage<em>can exceed requests, up to limits</em></span></div></div>
+</div>
+<figcaption>Dashboards usually show actual usage against advertised or capacity memory. Kubernetes schedules against allocatable and evicts against the threshold.</figcaption>
+</figure>
+<p>The scheduler places pods by checking that the sum of their requests fits the node, and refuses a pod even if actual usage is low<sup class="cite"><a href="#ref-3">3</a></sup>. That protects the node at peak, but it also means a node can be "full" for scheduling while a dashboard shows plenty of free memory, and the reverse: a node can be under real pressure while requests look modest, because pods are using far more than they asked for.</p>
+</section>
+
+<section class="block">
+<h2>What happens under pressure</h2>
+<p>When an eviction signal such as <code>memory.available</code> crosses a threshold, the kubelet acts. A hard threshold has no grace period: pods are killed immediately without graceful termination. The default hard threshold on Linux nodes is <code>memory.available&lt;100Mi</code><sup class="cite"><a href="#ref-2">2</a></sup>. Soft thresholds add an administrator-defined grace period before eviction<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<ol class="dgm-flow g3">
+<li><b>Pressure</b><span><code>memory.available</code> crosses the soft or hard threshold.</span></li>
+<li><b>Reclaim</b><span>The kubelet tries to reclaim node-level resources first.</span></li>
+<li class="hl"><b>Rank</b><span>Pods using more than they requested go to the front of the queue.</span></li>
+<li><b>Evict</b><span>By priority, then by how far usage exceeds requests.</span></li>
+<li><b>Last resort</b><span>Guaranteed pods and those under their requests go last.</span></li>
+<li class="hl"><b>OOM</b><span>If memory runs out faster than eviction, the kernel kills containers.</span></li>
+</ol>
+<p>The ranking is the part that surprises teams. The kubelet evicts BestEffort or Burstable pods whose usage exceeds their requests first, ordered by priority and then by how much usage exceeds the request; Guaranteed pods and Burstable pods using less than their requests go last<sup class="cite"><a href="#ref-2">2</a></sup>. In other words, the pod that gets evicted is usually not the one using the most memory. It is the one using the most memory <em>beyond what it declared</em>.</p>
+<p>Separately, the kernel enforces memory limits with OOM kills, but only when it detects memory pressure, so a container can run above its limit for a while and then be killed; limits are enforced reactively<sup class="cite"><a href="#ref-3">3</a></sup>. That is why an OOM-killed container can appear to have been fine moments earlier.</p>
+</section>
+
+<section class="block">
+<h2>What I check on a cluster that keeps evicting</h2>
+<ul>
+<li><b>Are reservations set at all?</b> By default pods can consume all available capacity, and system daemons then compete with them; the documentation recommends configuring allocatable based on workload density<sup class="cite"><a href="#ref-1">1</a></sup>. Managed node images often set values, but check what they are rather than assuming.</li>
+<li><b>Do requests reflect reality?</b> Compare each workload's actual peak memory with its request. Large gaps upward are your eviction candidates; large gaps downward are wasted money.</li>
+<li><b>Are critical services Guaranteed?</b> Setting requests equal to limits for every container makes a pod Guaranteed, and such pods are never evicted because of another pod's consumption<sup class="cite"><a href="#ref-2">2</a></sup>. Reserve this for the services that must stay up, since it removes headroom from everything else.</li>
+<li><b>Is priority set?</b> Priority is part of the eviction order<sup class="cite"><a href="#ref-2">2</a></sup>. Without it, a batch job and a payment API compete on equal terms.</li>
+<li><b>Is <code>systemReserved</code> enforced carelessly?</b> The documentation warns that enforcing it can starve or OOM-kill critical system services, and recommends doing so only after exhaustive profiling<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+</ul>
+<div class="callout"><p>A useful exercise: for one node pool, write down advertised memory, capacity, reservations, the eviction threshold, allocatable and the sum of requests. Teams are routinely surprised by how much of the price list never reaches their pods, and by how far actual usage has drifted from requests.</p></div>
+</section>
+
+<section class="block">
+<h2>Why this matters more now</h2>
+<p>Memory has become the constraint in many clusters, especially those running AI inference or in-memory caches. SK hynix, the largest maker of high-bandwidth memory for AI accelerators, told analysts in October that it expects memory to remain in short supply through at least 2030<sup class="cite"><a href="#ref-4">4</a></sup>. When memory is expensive, the gap between requests and real usage is money, and evictions caused by under-declared requests are outages you paid extra for.</p>
+<table class="tbl">
+<thead><tr><th>Choice</th><th>Benefit</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Requests close to real peak</td><td>Predictable scheduling, fewer evictions</td><td>Lower density per node</td></tr>
+<tr><td>Guaranteed QoS for critical services</td><td>Protected from neighbours</td><td>No burst headroom; more nodes</td></tr>
+<tr><td>Larger reservations</td><td>Stable nodes under load</td><td>Less allocatable per node</td></tr>
+<tr><td>Soft eviction thresholds</td><td>Graceful termination window</td><td>Slower response to real pressure</td></tr>
+<tr><td>Fewer, larger nodes</td><td>Reservations are a smaller share</td><td>Bigger blast radius per node failure</td></tr>
+</tbody>
+</table>
+<p>For workloads whose memory needs change over time, <a href="https://asksumanta.com/insights/kubernetes-in-place-pod-resize/">in-place pod resize</a> lets requests follow reality without restarts, and the cost side is covered in <a href="https://asksumanta.com/insights/kubernetes-finops-scale-to-zero/">Kubernetes FinOps and scale to zero</a>. For inference specifically, see <a href="https://asksumanta.com/insights/ai-memory-squeeze-inference-architecture/">the AI memory squeeze and inference architecture</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I review Kubernetes platforms for reliability and cost, starting with exactly these numbers. I am based in India, the United States and the UAE, working globally. See <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section><p><a href="https://asksumanta.com/insights/kubernetes-node-memory-allocatable-eviction/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>The International Patient Summary: what to build, and where implementations go wrong</title><link>https://asksumanta.com/insights/international-patient-summary-fhir-ips/</link><guid isPermaLink="true">https://asksumanta.com/insights/international-patient-summary-fhir-ips/</guid><pubDate>Sat, 26 Dec 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>data</category><description>The FHIR International Patient Summary is a compact, global patient record. What it holds, how to generate it, and the missing-data rules teams get wrong.</description><content:encoded><![CDATA[<p><em>The International Patient Summary is the closest thing healthcare has to a universal patient snapshot: a small, structured FHIR document that any clinician, anywhere, should be able to read when a patient turns up unexpectedly. It looks simple, a handful of sections and a document bundle. The hard parts are elsewhere: deciding what is relevant, saying clearly when something is unknown versus absent, and making sure the receiving system does not ignore the one field that matters for safety.</em></p><section class="block">
 <h2>What the IPS is, and is not</h2>
 <p>An International Patient Summary document is an electronic health record extract containing essential healthcare information about a patient. ISO 27269 designs it for unplanned, cross-border care, but it is not limited to that, and it is meant to be global rather than tied to one country<sup class="cite"><a href="#ref-1">1</a></sup>. The data set is deliberately minimal and non-exhaustive, specialty-agnostic and condition-independent, but still clinically relevant<sup class="cite"><a href="#ref-1">1</a></sup>. The HL7 FHIR implementation guide, now at STU 2, specifies how to represent it in FHIR; a CDA representation also exists<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
 <p>Equally important is what it is not. The guide describes the IPS as an informative snapshot for downstream providers, not a directly actionable document: a medication request inside an IPS is not an order to dispense<sup class="cite"><a href="#ref-5">5</a></sup>. Teams that try to use the IPS as a general integration format, a full record or a workflow trigger end up fighting its design.</p>
@@ -2962,52 +3030,4 @@
 <h2>The CTO's take</h2>
 <p>AI-assisted attacks are less a new threat than a price cut on old ones. The organisations most affected will be the ones that relied on being too small or too obscure to bother with, and the ones whose response depends on business hours. The fixes are familiar and unglamorous: expose less, authenticate strongly, patch the edge quickly and let systems contain obvious compromise automatically. This month's incidents, from <a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">vendor admin tools</a> to the <a href="https://asksumanta.com/insights/tech-news-2026-11-21/">vCenter campaign</a>, show where to start. For regulated firms, the <a href="https://asksumanta.com/case-studies/uk-payments-firm-ai-cyber-risk-controls/">AI cyber risk controls case study</a> shows how this maps to supervisory expectations.</p>
 <p>If you want a quick, honest view of how your estate would hold up against an automated attacker, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/ai-assisted-intrusions-artex-defenders/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Tech news, 21 November 2026: the European Commission&#x27;s AI-assisted attack, how the vCenter campaign began, a TfL breach and Anthropic&#x27;s Texas data centre</title><link>https://asksumanta.com/insights/tech-news-2026-11-21/</link><guid isPermaLink="true">https://asksumanta.com/insights/tech-news-2026-11-21/</guid><pubDate>Sat, 21 Nov 2026 08:55:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>security</category><category>ai</category><category>cloud</category><description>A CTO&#x27;s take: the European Commission confirms an AI-assisted cyberattack, vCenter attacks are traced to a BeyondTrust zero-day, TfL is breached, Anthropic&#x27;s Texas lease.</description><content:encoded><![CDATA[<p><em>The European Commission confirmed that an AI-assisted cyberattack disrupted staff services for days. Google&#x27;s researchers traced the vCenter zero-day campaign to a China-linked group that first broke in through a BeyondTrust remote support flaw. Transport for London disclosed a breach of Oyster photocard accounts, and a filing named Anthropic as the tenant of a large Texas data centre lease.</em></p><p>Today's brief covers stories from 19 to 20 November.</p>
-
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Edge</b><span>A remote support appliance is compromised through a zero-day</span></li>
-<li><b>Foothold</b><span>Attackers move to an internal appliance and gain root</span></li>
-<li class="hl"><b>Control plane</b><span>The vCenter authentication bypass gives access to virtualisation</span></li>
-<li><b>Persist</b><span>Malware hijacks tokens and creates administrator accounts</span></li>
-<li class="hl"><b>Exfiltrate</b><span>Databases and virtual machine data are taken</span></li>
-<li><b>Fix</b><span>Patches arrive more than two months after exploitation began</span></li>
-</ol>
-<figcaption>The vCenter campaign as described by Google's researchers: edge tool first, control plane second.</figcaption>
-</figure>
-
-<section class="block">
-<h2>1. The European Commission confirms an AI-assisted cyberattack</h2>
-<p>The European Commission confirmed that an AI-assisted cyberattack, detected on 22 October, disrupted staff services including its HR platform Sysper, the MyPMO medical reimbursement system and translation services, with some outages lasting more than ten days<sup class="cite"><a href="#ref-1">1</a></sup>. The Commission says it has found no evidence of a data breach so far and that the investigation continues; press reports link the campaign to a publicly available AI penetration testing framework, which the Commission has not confirmed<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p><strong>CTO take:</strong> the practical change from AI-assisted attacks is speed and persistence, not new techniques. Attackers can try more paths, faster, against everything you expose. That makes the basics more urgent: phishing-resistant sign-in, quick patching of internet-facing systems, segmentation so one compromised service does not reach the rest, and detection tuned to spot rapid, automated reconnaissance. European public bodies and their suppliers should expect questions on exactly these controls. See the <a href="https://asksumanta.com/case-studies/uk-payments-firm-ai-cyber-risk-controls/">AI cyber risk controls case study</a> and my <a href="https://asksumanta.com/fractional-cto-europe/">Europe page</a>.</p>
-</section>
-
-<section class="block">
-<h2>2. The vCenter zero-day campaign began with a BeyondTrust flaw</h2>
-<p>Google's Mandiant and Threat Intelligence Group attribute exploitation of the vCenter authentication bypass to Armory Castle, a suspected China-nexus espionage group, which first compromised BeyondTrust Remote Support instances through a separate zero-day in late August, then moved to an internal appliance and on to vCenter from early September<sup class="cite"><a href="#ref-3">3</a></sup>. Google says a small number of organisations are confirmed compromised and others are likely affected<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<p><strong>CTO take:</strong> this is the pattern from this month's <a href="https://asksumanta.com/insights/vendor-admin-access-rmm-breaches/">vendor admin access analysis</a> playing out: a remote access tool at the edge, then the virtualisation control plane. If you run BeyondTrust Remote Support or vCenter, patch both, then hunt rather than assume: look for new administrator and single sign-on accounts, unusual vCenter logins and unexpected outbound traffic from management appliances since late August. Keep management interfaces on networks that remote support tools cannot reach directly.</p>
-</section>
-
-<section class="block">
-<h2>3. Transport for London discloses an Oyster photocard breach</h2>
-<p>Transport for London said about 265,000 Oyster photocard customers were affected after it detected suspicious activity on 16 November and took the photocard system offline; reported exposed data includes names, contact details, addresses and security questions and answers<sup class="cite"><a href="#ref-5">5</a></sup>. TfL says passwords and payment card details were not compromised, and customers will be asked to reset passwords and security answers when the portal returns<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p><strong>CTO take:</strong> security questions are the weak point here. Once their answers leak, they are useful to attackers on every other service that uses the same questions, and customers cannot change their mother's maiden name. If your product still uses knowledge-based questions for recovery, replace them with stronger recovery factors. UK organisations should also note how quickly the regulator was informed. See the <a href="https://asksumanta.com/case-studies/uk-saas-sso-staff-access-hardening/">access hardening case study</a> and my <a href="https://asksumanta.com/fractional-cto-united-kingdom/">UK page</a>.</p>
-</section>
-
-<section class="block">
-<h2>4. A filing names Anthropic as tenant of a $28 billion Texas lease</h2>
-<p>Riot Platforms had disclosed a 15-year lease of its Corsicana, Texas campus to a frontier AI lab, with total contract value of about $28 billion<sup class="cite"><a href="#ref-7">7</a></sup>. Its latest quarterly filing names Anthropic as the tenant<sup class="cite"><a href="#ref-8">8</a></sup>.</p>
-<p><strong>CTO take:</strong> long leases like this are how AI providers secure future capacity, and they are a useful signal for customers. A provider that has locked in power and space is better placed to honour capacity commitments, but also carries fixed costs that shape its pricing. When negotiating, ask providers about capacity guarantees and regions, not just per-token prices. See <a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">AI capacity contracts</a> and the <a href="https://asksumanta.com/case-studies/us-saas-multi-region-ai-capacity/">multi-region AI capacity case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>What I'd do this week</h2>
-<ul>
-<li>Patch BeyondTrust Remote Support and vCenter, then hunt for new admin and SSO accounts since late August.</li>
-<li>Check that management interfaces are unreachable from remote support and user networks.</li>
-<li>Replace security questions in account recovery with stronger factors.</li>
-<li>Review detection for fast, automated reconnaissance against internet-facing services.</li>
-<li>Ask AI providers about capacity guarantees in your regions at the next renewal.</li>
-</ul>
-<p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If any of these lands on your desk this week, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-21/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/ai-assisted-intrusions-artex-defenders/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

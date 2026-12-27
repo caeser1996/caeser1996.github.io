@@ -1,0 +1,70 @@
+<!--{"title": "Why Kubernetes nodes run out of memory: allocatable and eviction", "description": "Nodes that look half empty still evict pods and OOM-kill containers. How capacity, allocatable, reservations, eviction thresholds and requests really fit together.", "h1": "Why Kubernetes nodes run out of memory: capacity, allocatable and eviction", "kicker": "Cloud and platform · Field note", "lede": "A familiar incident: dashboards show a node at sixty per cent memory, yet pods are evicted, a container is OOM-killed, and the kubelet reports memory pressure. Nothing is wrong with the dashboards. They are measuring a different number from the one Kubernetes acts on. With memory now one of the most expensive resources in any cluster, understanding how a node's memory is actually divided is worth an hour of any platform team's time.", "date": "2026-12-27", "datetime": "2026-12-27T21:40:00+04:00", "readtime": "7 min read", "format": "field-note", "tags": ["kubernetes", "platform", "cloud"], "keywords": ["Kubernetes node allocatable", "kube-reserved system-reserved", "kubelet eviction thresholds", "memory.available eviction", "Kubernetes OOM killed", "node pressure eviction", "pod QoS Guaranteed Burstable BestEffort", "memory requests and limits", "Kubernetes memory sizing", "enforceNodeAllocatable"], "faq": [["What is Node Allocatable in Kubernetes?", "The amount of compute resources available for pods on a node. The kubelet calculates it by subtracting kubeReserved, systemReserved and the eviction thresholds from the node's capacity, and for memory also subtracts pre-allocated hugepages. The scheduler does not over-subscribe allocatable."], ["Why was my pod evicted when the node had free memory?", "The kubelet evicts when an eviction signal such as memory.available crosses a threshold, and when it must reclaim memory it evicts first the BestEffort or Burstable pods whose usage exceeds their requests. Pods that use more than they requested are the first candidates, even if the node looked lightly used overall."], ["What is the difference between eviction and an OOM kill?", "Eviction is the kubelet proactively terminating pods to protect the node when a threshold is crossed. An OOM kill is the kernel terminating a container, for example when it uses more than its memory limit under memory pressure. Memory limits are enforced reactively by the kernel."]], "related": ["/insights/ai-memory-squeeze-inference-architecture/", "/insights/kubernetes-in-place-pod-resize/", "/insights/kubernetes-finops-scale-to-zero/"], "citations": [{"title": "Reserve compute resources for system daemons", "url": "https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/", "publisher": "Kubernetes"}, {"title": "Node-pressure eviction", "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/", "publisher": "Kubernetes"}, {"title": "Resource management for pods and containers", "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/", "publisher": "Kubernetes"}, {"title": "South Korean memory giant SK hynix earmarks $10B for AI expansion", "url": "https://www.theregister.com/systems/2026/12/24/south-korean-memory-giant-sk-hynix-earmarks-10b-for-ai-expansion/5318424", "publisher": "The Register"}]}-->
+<section class="block">
+<h2>Four numbers, not one</h2>
+<p>Every node has a <b>capacity</b>, but pods never get all of it. The kubelet calculates <b>allocatable</b>, the resources available for pods, by subtracting <code>kubeReserved</code>, <code>systemReserved</code> and the eviction thresholds from capacity, and for memory it also subtracts pre-allocated hugepages<sup class="cite"><a href="#ref-1">1</a></sup>. The scheduler never over-subscribes allocatable<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/kubernetes-node-memory-allocatable-eviction/node-capacity.webp" alt="Node capacity diagram: a large allocatable area available for pods above three smaller areas labelled kube-reserved, system-reserved and eviction-threshold" width="780" height="610" loading="lazy"></div><figcaption>How a node's capacity is divided. Only the blue area is offered to pods; the three blocks underneath are what keep the node itself alive. <span class="credit">Source: <a href="https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/" target="_blank" rel="noopener">Kubernetes documentation, Reserve compute resources for system daemons</a> · CC BY 4.0</span></figcaption></figure>
+<p>Even capacity is not what most people assume. For memory, it is the <code>MemTotal</code> value from <code>/proc/meminfo</code>, not the physical memory installed; the kernel excludes memory it reserves at boot, and a kernel update can change capacity, and therefore allocatable, without any change to your reservations<sup class="cite"><a href="#ref-1">1</a></sup>. If you size nodes from the instance type's advertised memory, you are already over-counting.</p>
+</section>
+
+<section class="block">
+<h2>Where the "free" memory goes</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Instance</small><div class="dgm-nodes"><span>Advertised memory<em>what the price list says</em></span></div></div>
+<div class="dgm-tier"><small>Kernel</small><div class="dgm-nodes"><span>Capacity<em>MemTotal after boot reservations</em></span></div></div>
+<div class="dgm-tier"><small>Reserved</small><div class="dgm-nodes"><span>kube-reserved<em>kubelet, runtime</em></span><span>system-reserved<em>OS daemons</em></span><span class="hl">Eviction threshold<em>buffer the kubelet defends</em></span></div></div>
+<div class="dgm-tier"><small>Pods</small><div class="dgm-nodes"><span class="hl">Allocatable<em>sum of requests must fit here</em></span></div></div>
+<div class="dgm-tier"><small>Reality</small><div class="dgm-nodes"><span>Actual usage<em>can exceed requests, up to limits</em></span></div></div>
+</div>
+<figcaption>Dashboards usually show actual usage against advertised or capacity memory. Kubernetes schedules against allocatable and evicts against the threshold.</figcaption>
+</figure>
+<p>The scheduler places pods by checking that the sum of their requests fits the node, and refuses a pod even if actual usage is low<sup class="cite"><a href="#ref-3">3</a></sup>. That protects the node at peak, but it also means a node can be "full" for scheduling while a dashboard shows plenty of free memory, and the reverse: a node can be under real pressure while requests look modest, because pods are using far more than they asked for.</p>
+</section>
+
+<section class="block">
+<h2>What happens under pressure</h2>
+<p>When an eviction signal such as <code>memory.available</code> crosses a threshold, the kubelet acts. A hard threshold has no grace period: pods are killed immediately without graceful termination. The default hard threshold on Linux nodes is <code>memory.available&lt;100Mi</code><sup class="cite"><a href="#ref-2">2</a></sup>. Soft thresholds add an administrator-defined grace period before eviction<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<ol class="dgm-flow g3">
+<li><b>Pressure</b><span><code>memory.available</code> crosses the soft or hard threshold.</span></li>
+<li><b>Reclaim</b><span>The kubelet tries to reclaim node-level resources first.</span></li>
+<li class="hl"><b>Rank</b><span>Pods using more than they requested go to the front of the queue.</span></li>
+<li><b>Evict</b><span>By priority, then by how far usage exceeds requests.</span></li>
+<li><b>Last resort</b><span>Guaranteed pods and those under their requests go last.</span></li>
+<li class="hl"><b>OOM</b><span>If memory runs out faster than eviction, the kernel kills containers.</span></li>
+</ol>
+<p>The ranking is the part that surprises teams. The kubelet evicts BestEffort or Burstable pods whose usage exceeds their requests first, ordered by priority and then by how much usage exceeds the request; Guaranteed pods and Burstable pods using less than their requests go last<sup class="cite"><a href="#ref-2">2</a></sup>. In other words, the pod that gets evicted is usually not the one using the most memory. It is the one using the most memory <em>beyond what it declared</em>.</p>
+<p>Separately, the kernel enforces memory limits with OOM kills, but only when it detects memory pressure, so a container can run above its limit for a while and then be killed; limits are enforced reactively<sup class="cite"><a href="#ref-3">3</a></sup>. That is why an OOM-killed container can appear to have been fine moments earlier.</p>
+</section>
+
+<section class="block">
+<h2>What I check on a cluster that keeps evicting</h2>
+<ul>
+<li><b>Are reservations set at all?</b> By default pods can consume all available capacity, and system daemons then compete with them; the documentation recommends configuring allocatable based on workload density<sup class="cite"><a href="#ref-1">1</a></sup>. Managed node images often set values, but check what they are rather than assuming.</li>
+<li><b>Do requests reflect reality?</b> Compare each workload's actual peak memory with its request. Large gaps upward are your eviction candidates; large gaps downward are wasted money.</li>
+<li><b>Are critical services Guaranteed?</b> Setting requests equal to limits for every container makes a pod Guaranteed, and such pods are never evicted because of another pod's consumption<sup class="cite"><a href="#ref-2">2</a></sup>. Reserve this for the services that must stay up, since it removes headroom from everything else.</li>
+<li><b>Is priority set?</b> Priority is part of the eviction order<sup class="cite"><a href="#ref-2">2</a></sup>. Without it, a batch job and a payment API compete on equal terms.</li>
+<li><b>Is <code>systemReserved</code> enforced carelessly?</b> The documentation warns that enforcing it can starve or OOM-kill critical system services, and recommends doing so only after exhaustive profiling<sup class="cite"><a href="#ref-1">1</a></sup>.</li>
+</ul>
+<div class="callout"><p>A useful exercise: for one node pool, write down advertised memory, capacity, reservations, the eviction threshold, allocatable and the sum of requests. Teams are routinely surprised by how much of the price list never reaches their pods, and by how far actual usage has drifted from requests.</p></div>
+</section>
+
+<section class="block">
+<h2>Why this matters more now</h2>
+<p>Memory has become the constraint in many clusters, especially those running AI inference or in-memory caches. SK hynix, the largest maker of high-bandwidth memory for AI accelerators, told analysts in October that it expects memory to remain in short supply through at least 2030<sup class="cite"><a href="#ref-4">4</a></sup>. When memory is expensive, the gap between requests and real usage is money, and evictions caused by under-declared requests are outages you paid extra for.</p>
+<table class="tbl">
+<thead><tr><th>Choice</th><th>Benefit</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Requests close to real peak</td><td>Predictable scheduling, fewer evictions</td><td>Lower density per node</td></tr>
+<tr><td>Guaranteed QoS for critical services</td><td>Protected from neighbours</td><td>No burst headroom; more nodes</td></tr>
+<tr><td>Larger reservations</td><td>Stable nodes under load</td><td>Less allocatable per node</td></tr>
+<tr><td>Soft eviction thresholds</td><td>Graceful termination window</td><td>Slower response to real pressure</td></tr>
+<tr><td>Fewer, larger nodes</td><td>Reservations are a smaller share</td><td>Bigger blast radius per node failure</td></tr>
+</tbody>
+</table>
+<p>For workloads whose memory needs change over time, <a href="/insights/kubernetes-in-place-pod-resize/">in-place pod resize</a> lets requests follow reality without restarts, and the cost side is covered in <a href="/insights/kubernetes-finops-scale-to-zero/">Kubernetes FinOps and scale to zero</a>. For inference specifically, see <a href="/insights/ai-memory-squeeze-inference-architecture/">the AI memory squeeze and inference architecture</a>.</p>
+</section>
+
+<section class="block">
+<h2>How I can help</h2>
+<p>I review Kubernetes platforms for reliability and cost, starting with exactly these numbers. I am based in India, the United States and the UAE, working globally. See <a href="/fractional-cto/">fractional CTO</a>, or <a href="/#assess">analyse your challenge</a> and bring the result to a call.</p>
+</section>
