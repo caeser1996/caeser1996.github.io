@@ -1,6 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Fri, 25 Dec 2026 15:58:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Leaving VMware without a big-bang migration: a Dutch logistics group&#x27;s platform exit</title><link>https://asksumanta.com/case-studies/netherlands-logistics-vmware-exit-platform/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/netherlands-logistics-vmware-exit-platform/</guid><pubDate>Fri, 25 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>cloud</category><category>platform</category><category>kubernetes</category><category>leadership</category><description>How a Dutch logistics group can exit VMware by triaging every workload, rehosting VMs on KVM, using containers where they fit and keeping warehouses running.</description><content:encoded><![CDATA[<p><em>A logistics group in the Netherlands ran its warehouses, transport planning and back office on VMware, partly on its own hardware and partly with a regional cloud provider. Then the renewal quote arrived, and the provider said it would no longer be able to sell VMware subscriptions. The board wanted a number and a date. The useful answer was neither a like-for-like migration nor a rush to containers, but a workload-by-workload plan that cut cost and risk without stopping a single warehouse.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Sun, 27 Dec 2026 15:58:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Long-running report agents that finish their work: durable AI drafting at an Australian engineering consultancy</title><link>https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</guid><pubDate>Sun, 27 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>agents</category><category>architecture</category><description>How an Australian engineering consultancy can run long report-drafting agents that survive timeouts, token limits and restarts, with resumable turns and traceable cost.</description><content:encoded><![CDATA[<p><em>An engineering consultancy had built an AI assistant that drafted asset condition reports from inspection data, photos and standards. In demos it was impressive. In production, the longest and most valuable reports were the ones that failed: drafts cut off mid-section, jobs lost when a worker restarted, and costs nobody could attribute. The fix was not a better prompt. It was treating each report as a durable unit of work that could pause, resume and be traced end to end.</em></p><h2>The situation</h2>
+<p>The consultancy inspected bridges, culverts and other civil assets for public and private owners. Engineers captured observations, defect ratings and photographs in the field, then spent days turning them into formal condition reports: asset descriptions, defect schedules, risk ratings, recommended works and references to the relevant standards. An internal team had built an assistant that drafted these reports from the inspection data. Engineers liked it for small assets. For large structures, the reports that would save the most time, it failed often enough that people stopped trusting it.</p>
+<p>The failure analysis found three patterns. Some drafts stopped mid-section and were saved as if complete. Some jobs vanished when a worker was restarted during a deployment. And the finance team could not say what any single report had cost. None of these were model quality problems.</p>
+<p><b>Why now.</b> On 21 December 2026 Anthropic released Claude Opus 5.6 and Sonnet 5.6, warning that code written for earlier models can break, and that structured outputs can now stop with a <code>schema_enforcement_failed</code> stop reason; on 22 December it launched Resumable Messages in beta, which let a response that stops at a token limit, the server timeout or a pause continue from a resumption token<sup class="cite"><a href="#ref-1">1</a></sup>. The upgrade the team wanted, and the feature that addressed its longest failures, arrived in the same week, so the redesign had to happen before the switch.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>No silent truncation.</b> A draft is complete only when the model says it finished and validation passes. Every other stop reason leads to a defined next step.</li>
+<li><b>A report survives the process that started it.</b> In-progress state lives in durable storage, not in a worker's memory.</li>
+<li><b>Bounded cost per report.</b> Each report has a budget and a limit on resumptions, and every request is attributed to a project.</li>
+<li><b>Engineers stay accountable.</b> The output is a draft for review by a qualified engineer, with sources visible, never a report sent directly to a client.</li>
+<li><b>Model changes are routine.</b> Moving to a newer model is a tested configuration change, not a rewrite.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Inputs</small><div class="dgm-nodes"><span>Inspection data<em>observations, ratings, photos</em></span><span>Standards library<em>referenced clauses</em></span><span>Section templates<em>per asset type</em></span></div></div>
+<div class="dgm-tier"><small>Orchestration</small><div class="dgm-nodes"><span class="hl">Turn orchestrator<em>stop-reason switch, limits, budget</em></span><span>Job queue<em>retries, priorities</em></span></div></div>
+<div class="dgm-tier"><small>State</small><div class="dgm-nodes"><span class="hl">Durable turn store<em>request, blocks, token, status</em></span><span>Draft store<em>sections with sources</em></span></div></div>
+<div class="dgm-tier"><small>Model</small><div class="dgm-nodes"><span>Claude API<em>Resumable Messages enabled</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>Tracing and cost<em>one trace per report</em></span><span>Engineer review<em>section by section</em></span></div></div>
+</div>
+<figcaption>The orchestrator and turn store were new. Everything else existed in some form; it simply had no memory of what it was in the middle of.</figcaption>
+</figure>
+<p>The key modelling decision was to separate the <b>turn</b>, generating one section of one report, from the <b>requests</b> it took. With Resumable Messages, a response that stops at <code>max_tokens</code>, the server timeout or <code>pause_turn</code> can return a token, and the client sends the complete blocks back with it so the model continues where it stopped; a resuming request can itself pause<sup class="cite"><a href="#ref-2">2</a></sup>. The orchestrator owns that loop, writes state after every request and decides, from the stop reason, what happens next<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Plan</b><span>Report split into sections from the asset type template</span></li>
+<li><b>Generate</b><span>One turn per section, with inspection data and cited standards</span></li>
+<li class="hl"><b>Persist</b><span>Request, complete blocks and token saved before any decision</span></li>
+<li class="hl"><b>Classify</b><span>Finish, resume, retry, discard or escalate, by stop reason</span></li>
+<li><b>Validate</b><span>Structure, references and defect schedule checked against the data</span></li>
+<li><b>Review</b><span>Engineer edits and approves each section with sources shown</span></li>
+</ol>
+<figcaption>Persist before classify. The order matters: a crash between the two must never lose a paid-for response.</figcaption>
+</figure>
+
+<h2>The hard part: resuming exactly the same request</h2>
+<p>Resumption looked like a small change and turned out to need discipline. Apart from the appended blocks and the token, a resuming request can change only a short list of fields, such as <code>max_tokens</code>, <code>stream</code> and the server timeout; everything else, including beta headers, must stay the same, and even the key order in <code>tools</code> and <code>output_config</code> matters, because some JSON libraries and databases reorder keys and the request then returns <code>resumption_request_changed</code><sup class="cite"><a href="#ref-3">3</a></sup>. A store that normalises JSON, such as a database JSON column that reorders keys, breaks resumption.</p>
+<p>The fix was to store the exact request bytes as sent, alongside the parsed fields used for querying. Two further details from the reference shaped the store: a token grows with the incomplete block and counts toward the request size limit, so it must not live in a size-limited column; and a token expires 24 hours after the response that returned it and can only be used by the organisation and workspace that received it<sup class="cite"><a href="#ref-3">3</a></sup>. Jobs therefore resume promptly, from the same workspace, or fall back to regenerating the section.</p>
+<p>Not every request can resume. Requests with a strict tool or an output format can pause only directly after a server tool call or result<sup class="cite"><a href="#ref-3">3</a></sup>. The defect schedule, which used a strict output format, was kept short and generated in its own turn; the narrative sections, which could run long, used resumption.</p>
+<div class="callout"><p>The acceptance test that mattered: kill the worker in the middle of the longest section of the largest report, restart it, and check that the report completes from saved state, with no duplicated text and no second charge for output already received.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Engineering leads</small><ol><li>Defined what a complete section is</li><li class="hl">Owned the review workflow</li><li>Signed off templates per asset type</li></ol></div>
+<div class="dgm-lane"><small>AI platform team</small><ol><li>Built the orchestrator and turn store</li><li class="hl">Handled every stop reason explicitly</li><li>Added tracing and cost attribution</li></ol></div>
+<div class="dgm-lane"><small>Finance and delivery</small><ol><li>Set budgets per report type</li><li>Mapped cost to project codes</li><li>Reviewed spend monthly</li></ol></div>
+</div>
+<figcaption>Engineers decided what good looked like; the platform team made sure the system could prove it had produced it.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Diagnose</b><ul><li>Failures classified by cause</li><li>Stop reasons logged</li><li>Cost baseline per report</li></ul></div>
+<div><small>Phase 2</small><b>Make durable</b><ul><li>Turn store and orchestrator</li><li>Exhaustive stop-reason switch</li><li>Idempotent tool calls</li></ul></div>
+<div><small>Phase 3</small><b>Resume</b><ul><li>Resumable Messages enabled</li><li>Exact request storage</li><li>Kill-and-restart tests</li></ul></div>
+<div><small>Phase 4</small><b>Upgrade</b><ul><li>Newer models evaluated</li><li>Migration checklist worked through</li><li>Switch behind configuration</li></ul></div>
+</div>
+<figcaption>Durability came before resumption, and both came before the model upgrade.</figcaption>
+</figure>
+<p>Tracing tied it together. Each report became one trace, with a span per section turn and a child span per request, carrying the stop reason, token counts and whether the request was a resumption. The OpenTelemetry GenAI conventions model exactly this shape: a top-level agent span with child spans for each model call and tool execution<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/australia-engineering-firm-durable-report-agents/genai-trace-spans.webp" alt="Trace view of an invoke_agent span lasting about 43 seconds with fifteen child spans: alternating chat spans for model calls and execute_tool spans for tool calls such as file search, grep search and read file" width="1370" height="765" loading="lazy"></div><figcaption>A GenAI trace: one agent span, with a child span for every model call and tool execution. A report trace looks the same, one level deeper, with sections between the report and its requests. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry blog, Inside the LLM call (James Newton-King)</a> · CC BY 4.0</span></figcaption></figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Unit of work</td><td>One turn per section, not one per report</td><td>More orchestration; much easier review and retry</td></tr>
+<tr><td>Long narrative sections</td><td>Resumable Messages with a resumption cap</td><td>Beta feature; resuming requests re-read earlier output as input</td></tr>
+<tr><td>Structured schedules</td><td>Strict output format in short, separate turns</td><td>Fewer pause points, so kept deliberately small</td></tr>
+<tr><td>Request storage</td><td>Exact bytes plus parsed fields</td><td>Duplicate storage; avoids key-order failures on resume</td></tr>
+<tr><td>Stale tokens</td><td>Regenerate the section after expiry</td><td>Occasional repeated cost for long-paused jobs</td></tr>
+<tr><td>Model upgrade</td><td>After durability and stop-reason handling</td><td>Newer model available later than it could have been</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: make the work durable before making it clever. The same patterns are set out in <a href="https://asksumanta.com/insights/llm-turns-that-survive-interruption/">LLM turns that survive interruption</a>, and the tracing follows <a href="https://asksumanta.com/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a>. Once every report had a trace and a cost, conversations about which model to use became evidence-based.</p>
+<p>Differently: run the kill-and-restart test at the very start, before building features on top. It is the cheapest way to find the problems that matter here: key-order changes, tool calls without idempotency keys and queue retries that duplicate work. I would also involve the review engineers earlier in deciding section boundaries, because those boundaries turned out to be the real design.</p>
+<p>If you build AI products for professional services in <a href="https://asksumanta.com/fractional-cto-australia/">Australia</a> or elsewhere, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and AI architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Leaving VMware without a big-bang migration: a Dutch logistics group&#x27;s platform exit</title><link>https://asksumanta.com/case-studies/netherlands-logistics-vmware-exit-platform/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/netherlands-logistics-vmware-exit-platform/</guid><pubDate>Fri, 25 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>cloud</category><category>platform</category><category>kubernetes</category><category>leadership</category><description>How a Dutch logistics group can exit VMware by triaging every workload, rehosting VMs on KVM, using containers where they fit and keeping warehouses running.</description><content:encoded><![CDATA[<p><em>A logistics group in the Netherlands ran its warehouses, transport planning and back office on VMware, partly on its own hardware and partly with a regional cloud provider. Then the renewal quote arrived, and the provider said it would no longer be able to sell VMware subscriptions. The board wanted a number and a date. The useful answer was neither a like-for-like migration nor a rush to containers, but a workload-by-workload plan that cut cost and risk without stopping a single warehouse.</em></p><h2>The situation</h2>
 <p>The group operated several distribution centres and a transport planning operation. Its warehouse management system, transport planning, EDI with customers and carriers, finance and a long tail of internal tools all ran as virtual machines on VMware. Some ran on the group's own hosts; others ran with a regional Dutch cloud provider that had hosted them for years. The IT team was small and capable, and had never had a reason to question the platform.</p>
 <p><b>Why now.</b> Two pressures arrived together. Cloud providers in Europe have reported steep VMware price increases since Broadcom's acquisition, and Broadcom closed its VMware Cloud Service Provider programme, leaving only a select group of suppliers able to sell VMware subscriptions after 31 March 2026; the CISPE trade body has asked the European Commission to intervene, and Broadcom disputes its claims<sup class="cite"><a href="#ref-2">2</a></sup>. Meanwhile alternatives have matured: HPE reported in December 2026 that its KVM-based VM Essentials had nearly 2,800 customers running on roughly 1.8 million cores, and said VMware's installed base had been hit by licensing fees<sup class="cite"><a href="#ref-1">1</a></sup>. For this group, the provider's loss of authorisation turned a pricing complaint into a deadline.</p>
 
@@ -3958,81 +4041,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: treat the receiver side as a product, not a compliance task. Data from other institutions is what makes open finance worth the cost, as the <a href="https://asksumanta.com/case-studies/brazil-credit-ai-lgpd-explainability/">Brazilian lender</a> found when it used consented data in credit decisions. Differently: start participant onboarding earlier. Technical integration was faster than agreeing testing and support arrangements with other institutions. Related: <a href="https://asksumanta.com/insights/idempotent-payments-order-pipelines/">idempotent financial pipelines</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If you are preparing for open finance in Colombia or elsewhere in Latin America, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/colombia-open-finance-api-platform/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Guarding the keys: hardening the management plane of a US regional water and power utility</title><link>https://asksumanta.com/case-studies/us-utility-management-plane-hardening/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/us-utility-management-plane-hardening/</guid><pubDate>Fri, 30 Oct 2026 10:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>security</category><category>platform</category><category>observability</category><description>How a US regional water and power utility can protect the management tools attackers now target: isolated admin paths, strong identity, tamper-proof logs and drills.</description><content:encoded><![CDATA[<p><em>A regional utility had invested in protecting its control systems, but the tools that manage everything else, from firewalls and VPNs to endpoint and IT service platforms, sat on the ordinary corporate network. That is exactly where state-backed attackers have been looking. The goal was to make those management tools hard to reach, hard to abuse and impossible to use silently.</em></p><h2>The situation</h2>
-<p>A regional utility in the United States supplied water and electricity to several counties. Its operational technology (OT) team had done solid work separating control systems from the corporate network. The IT side was different. Firewall and VPN consoles, an SD-WAN controller, the hypervisor manager, endpoint management, the IT service platform and the GIS server were all administered from ordinary laptops on the corporate network, several with web consoles reachable from the internet "for vendor support". Many admins had standing domain-wide rights.</p>
-<p><strong>Why now.</strong> In late October 2026, Lumen's Black Lotus Labs described Volt Typhoon's Silent Train framework: short-lived relay networks used in several zero-day campaigns against centralised management platforms, with victims including energy, water and transport organisations<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-2">2</a></sup>. The same week, Help Net Security reported a China-nexus group using a VMware ESX logging flaw as a zero-day to hide its activity<sup class="cite"><a href="#ref-4">4</a></sup>. CISA and partners had already warned in 2024 that Volt Typhoon seeks persistent access to US critical infrastructure, living off the land and abusing valid accounts<sup class="cite"><a href="#ref-3">3</a></sup>. The utility's board asked a simple question: if someone took over our management tools, would we know?</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>No management interface on the internet</strong>, and every one inventoried with an owner.</li>
-<li><strong>Administration only from dedicated, hardened workstations</strong> on an isolated network.</li>
-<li><strong>No standing admin rights</strong>: access granted for a task, approved and time-limited.</li>
-<li><strong>Logs that survive a compromise</strong>: shipped off the device, to storage the attacker cannot edit.</li>
-<li><strong>A practised response</strong> for "a management tool is compromised", including OT impact.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Admins</small><div class="dgm-nodes"><span class="hl">Privileged access workstations<em>no email, no browsing</em></span><span>Vendor support<em>brokered sessions only</em></span></div></div>
-<div class="dgm-tier"><small>Access</small><div class="dgm-nodes"><span class="hl">Phishing-resistant MFA<em>hardware keys</em></span><span>Just-in-time access<em>approved, time-limited</em></span><span>Session recording<em>for high-risk tools</em></span></div></div>
-<div class="dgm-tier"><small>Management network</small><div class="dgm-nodes"><span class="hl">Isolated admin segment<em>only path to consoles</em></span></div></div>
-<div class="dgm-tier"><small>Managed systems</small><div class="dgm-nodes"><span>Firewalls, VPN, SD-WAN<em>edge</em></span><span>Hypervisors<em>ESX hosts</em></span><span>Endpoint and ITSM<em>fleet-wide reach</em></span><span>GIS<em>asset maps</em></span></div></div>
-<div class="dgm-tier"><small>Evidence</small><div class="dgm-nodes"><span class="hl">Off-device telemetry<em>OTel Collector over mTLS</em></span><span>Immutable storage<em>write once</em></span><span>Detection rules<em>admin behaviour</em></span></div></div>
-</div>
-<figcaption>Admins reach consoles only through one hardened path, and every action leaves evidence somewhere the attacker cannot reach.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Request</b><span>An admin requests access to a specific console for a ticketed task</span></li>
-<li><b>Approve</b><span>A second person approves; access is granted for hours, not months</span></li>
-<li class="hl"><b>Connect</b><span>From a privileged workstation, through the isolated admin network, with a hardware key</span></li>
-<li><b>Act</b><span>Changes are made, recorded and, where possible, applied through code</span></li>
-<li class="hl"><b>Ship</b><span>Device and console logs stream off-device over mTLS to immutable storage</span></li>
-<li><b>Expire</b><span>Access ends automatically; detections compare actions with the ticket</span></li>
-</ol>
-<figcaption>Every admin action is tied to a person, a ticket and a time window.</figcaption>
-</figure>
-
-<h2>The hard part: telemetry an attacker cannot erase</h2>
-<p>Attackers who reach a management tool tend to clean up after themselves, and the ESX case shows they will use logging weaknesses to hide<sup class="cite"><a href="#ref-4">4</a></sup>. Logs that stay on the device prove little. The team made off-device telemetry the rule: firewalls, VPN concentrators, hypervisors and consoles send logs to OpenTelemetry Collectors at each site, which forward them over mutually authenticated TLS to a central collector behind a gateway that terminates mTLS<sup class="cite"><a href="#ref-5">5</a></sup>. From there, data lands in write-once storage with its own separate admin path.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/us-utility-management-plane-hardening/mtls-telemetry-flow.webp" alt="Diagram of an external OpenTelemetry Collector client using mTLS over an external network to reach a Kubernetes gateway that terminates mTLS and passes data to an internal service and collector" width="306" height="602" loading="lazy"></div><figcaption>Site collectors send logs over mTLS to a central collector, so evidence leaves each device as it is created. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2025/expose-otel-collector-gateway-api/" target="_blank" rel="noopener">OpenTelemetry blog, Vipin Vijaykumar</a> · CC BY 4.0</span></figcaption></figure>
-<p>Two details mattered. First, the logging pipeline had its own credentials and admins, so taking over the firewall console did not also give control of the logs about it. Second, detections focused on behaviour CISA describes for this actor, such as valid accounts used at odd times, new admin accounts and configuration exports, rather than malware signatures<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<div class="callout"><p>If the people who administer a system also administer its logs, you do not have evidence. You have a diary the attacker can edit.</p></div>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Security</small><ol><li>Management plane inventory</li><li class="hl">Detections and drills</li><li>Vendor access rules</li></ol></div>
-<div class="dgm-lane"><small>IT infrastructure</small><ol><li>Admin network</li><li class="hl">Privileged workstations</li><li>Patch routes per device</li></ol></div>
-<div class="dgm-lane"><small>OT engineering</small><ol><li>Dependencies on IT tools</li><li>Isolation checks</li><li class="hl">Joint incident playbook</li></ol></div>
-</div>
-<figcaption>OT joined from the start, because several IT management tools could reach the operational network.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Close the doors</b><ul><li>Inventory consoles</li><li>Remove internet exposure</li><li>Patch edge devices</li></ul></div>
-<div><small>Phase 2</small><b>One way in</b><ul><li>Admin network</li><li>Privileged workstations</li><li>Hardware keys</li></ul></div>
-<div><small>Phase 3</small><b>Prove it</b><ul><li>Off-device logs</li><li>Immutable storage</li><li>Behaviour detections</li></ul></div>
-<div><small>Phase 4</small><b>Practise</b><ul><li>Just-in-time access</li><li>Tabletop drills</li><li>Vendor session brokering</li></ul></div>
-</div>
-<figcaption>Remove exposure first; it is the fastest risk reduction.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Dedicated admin workstations</td><td>Admin from everyday laptops</td><td>Phishing and browsing never touch admin sessions</td></tr>
-<tr><td>Isolated admin network</td><td>Firewall rules on the corporate network</td><td>One path to watch and defend</td></tr>
-<tr><td>Just-in-time access</td><td>Standing domain admin rights</td><td>Stolen accounts are useless most of the time</td></tr>
-<tr><td>Separate admins for logging</td><td>Same team runs systems and logs</td><td>Evidence survives a console takeover</td></tr>
-<tr><td>Brokered vendor sessions</td><td>Internet-facing consoles for vendors</td><td>Support without permanent exposure</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: start with the inventory. Several consoles nobody owned turned up, including two still facing the internet. Differently: involve the main vendors in week one. Their support processes, not our technology, were the slowest part to change. For the patching side, see <a href="https://asksumanta.com/insights/defender-first-ai-models-vulnerability-management/">defender-first AI models and vulnerability management</a>, this week's <a href="https://asksumanta.com/insights/tech-news-2026-10-30/">tech news brief</a>, <a href="https://asksumanta.com/case-studies/legacy-php-estate-security-modernisation/">securing a legacy PHP estate</a> and <a href="https://asksumanta.com/insights/llm-observability-opentelemetry-genai/">OpenTelemetry in practice</a>.</p>
-<p>If you run critical infrastructure in the United States or elsewhere, see the <a href="https://asksumanta.com/fractional-cto-united-states/">US page</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/us-utility-management-plane-hardening/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you are preparing for open finance in Colombia or elsewhere in Latin America, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/colombia-open-finance-api-platform/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

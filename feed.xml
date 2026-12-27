@@ -1,6 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sat, 26 Dec 2026 21:40:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>The International Patient Summary: what to build, and where implementations go wrong</title><link>https://asksumanta.com/insights/international-patient-summary-fhir-ips/</link><guid isPermaLink="true">https://asksumanta.com/insights/international-patient-summary-fhir-ips/</guid><pubDate>Sat, 26 Dec 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>data</category><description>The FHIR International Patient Summary is a compact, global patient record. What it holds, how to generate it, and the missing-data rules teams get wrong.</description><content:encoded><![CDATA[<p><em>The International Patient Summary is the closest thing healthcare has to a universal patient snapshot: a small, structured FHIR document that any clinician, anywhere, should be able to read when a patient turns up unexpectedly. It looks simple, a handful of sections and a document bundle. The hard parts are elsewhere: deciding what is relevant, saying clearly when something is unknown versus absent, and making sure the receiving system does not ignore the one field that matters for safety.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Sun, 27 Dec 2026 15:58:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Long-running report agents that finish their work: durable AI drafting at an Australian engineering consultancy</title><link>https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</guid><pubDate>Sun, 27 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>agents</category><category>architecture</category><description>How an Australian engineering consultancy can run long report-drafting agents that survive timeouts, token limits and restarts, with resumable turns and traceable cost.</description><content:encoded><![CDATA[<p><em>An engineering consultancy had built an AI assistant that drafted asset condition reports from inspection data, photos and standards. In demos it was impressive. In production, the longest and most valuable reports were the ones that failed: drafts cut off mid-section, jobs lost when a worker restarted, and costs nobody could attribute. The fix was not a better prompt. It was treating each report as a durable unit of work that could pause, resume and be traced end to end.</em></p><h2>The situation</h2>
+<p>The consultancy inspected bridges, culverts and other civil assets for public and private owners. Engineers captured observations, defect ratings and photographs in the field, then spent days turning them into formal condition reports: asset descriptions, defect schedules, risk ratings, recommended works and references to the relevant standards. An internal team had built an assistant that drafted these reports from the inspection data. Engineers liked it for small assets. For large structures, the reports that would save the most time, it failed often enough that people stopped trusting it.</p>
+<p>The failure analysis found three patterns. Some drafts stopped mid-section and were saved as if complete. Some jobs vanished when a worker was restarted during a deployment. And the finance team could not say what any single report had cost. None of these were model quality problems.</p>
+<p><b>Why now.</b> On 21 December 2026 Anthropic released Claude Opus 5.6 and Sonnet 5.6, warning that code written for earlier models can break, and that structured outputs can now stop with a <code>schema_enforcement_failed</code> stop reason; on 22 December it launched Resumable Messages in beta, which let a response that stops at a token limit, the server timeout or a pause continue from a resumption token<sup class="cite"><a href="#ref-1">1</a></sup>. The upgrade the team wanted, and the feature that addressed its longest failures, arrived in the same week, so the redesign had to happen before the switch.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>No silent truncation.</b> A draft is complete only when the model says it finished and validation passes. Every other stop reason leads to a defined next step.</li>
+<li><b>A report survives the process that started it.</b> In-progress state lives in durable storage, not in a worker's memory.</li>
+<li><b>Bounded cost per report.</b> Each report has a budget and a limit on resumptions, and every request is attributed to a project.</li>
+<li><b>Engineers stay accountable.</b> The output is a draft for review by a qualified engineer, with sources visible, never a report sent directly to a client.</li>
+<li><b>Model changes are routine.</b> Moving to a newer model is a tested configuration change, not a rewrite.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Inputs</small><div class="dgm-nodes"><span>Inspection data<em>observations, ratings, photos</em></span><span>Standards library<em>referenced clauses</em></span><span>Section templates<em>per asset type</em></span></div></div>
+<div class="dgm-tier"><small>Orchestration</small><div class="dgm-nodes"><span class="hl">Turn orchestrator<em>stop-reason switch, limits, budget</em></span><span>Job queue<em>retries, priorities</em></span></div></div>
+<div class="dgm-tier"><small>State</small><div class="dgm-nodes"><span class="hl">Durable turn store<em>request, blocks, token, status</em></span><span>Draft store<em>sections with sources</em></span></div></div>
+<div class="dgm-tier"><small>Model</small><div class="dgm-nodes"><span>Claude API<em>Resumable Messages enabled</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span>Tracing and cost<em>one trace per report</em></span><span>Engineer review<em>section by section</em></span></div></div>
+</div>
+<figcaption>The orchestrator and turn store were new. Everything else existed in some form; it simply had no memory of what it was in the middle of.</figcaption>
+</figure>
+<p>The key modelling decision was to separate the <b>turn</b>, generating one section of one report, from the <b>requests</b> it took. With Resumable Messages, a response that stops at <code>max_tokens</code>, the server timeout or <code>pause_turn</code> can return a token, and the client sends the complete blocks back with it so the model continues where it stopped; a resuming request can itself pause<sup class="cite"><a href="#ref-2">2</a></sup>. The orchestrator owns that loop, writes state after every request and decides, from the stop reason, what happens next<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Plan</b><span>Report split into sections from the asset type template</span></li>
+<li><b>Generate</b><span>One turn per section, with inspection data and cited standards</span></li>
+<li class="hl"><b>Persist</b><span>Request, complete blocks and token saved before any decision</span></li>
+<li class="hl"><b>Classify</b><span>Finish, resume, retry, discard or escalate, by stop reason</span></li>
+<li><b>Validate</b><span>Structure, references and defect schedule checked against the data</span></li>
+<li><b>Review</b><span>Engineer edits and approves each section with sources shown</span></li>
+</ol>
+<figcaption>Persist before classify. The order matters: a crash between the two must never lose a paid-for response.</figcaption>
+</figure>
+
+<h2>The hard part: resuming exactly the same request</h2>
+<p>Resumption looked like a small change and turned out to need discipline. Apart from the appended blocks and the token, a resuming request can change only a short list of fields, such as <code>max_tokens</code>, <code>stream</code> and the server timeout; everything else, including beta headers, must stay the same, and even the key order in <code>tools</code> and <code>output_config</code> matters, because some JSON libraries and databases reorder keys and the request then returns <code>resumption_request_changed</code><sup class="cite"><a href="#ref-3">3</a></sup>. A store that normalises JSON, such as a database JSON column that reorders keys, breaks resumption.</p>
+<p>The fix was to store the exact request bytes as sent, alongside the parsed fields used for querying. Two further details from the reference shaped the store: a token grows with the incomplete block and counts toward the request size limit, so it must not live in a size-limited column; and a token expires 24 hours after the response that returned it and can only be used by the organisation and workspace that received it<sup class="cite"><a href="#ref-3">3</a></sup>. Jobs therefore resume promptly, from the same workspace, or fall back to regenerating the section.</p>
+<p>Not every request can resume. Requests with a strict tool or an output format can pause only directly after a server tool call or result<sup class="cite"><a href="#ref-3">3</a></sup>. The defect schedule, which used a strict output format, was kept short and generated in its own turn; the narrative sections, which could run long, used resumption.</p>
+<div class="callout"><p>The acceptance test that mattered: kill the worker in the middle of the longest section of the largest report, restart it, and check that the report completes from saved state, with no duplicated text and no second charge for output already received.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Engineering leads</small><ol><li>Defined what a complete section is</li><li class="hl">Owned the review workflow</li><li>Signed off templates per asset type</li></ol></div>
+<div class="dgm-lane"><small>AI platform team</small><ol><li>Built the orchestrator and turn store</li><li class="hl">Handled every stop reason explicitly</li><li>Added tracing and cost attribution</li></ol></div>
+<div class="dgm-lane"><small>Finance and delivery</small><ol><li>Set budgets per report type</li><li>Mapped cost to project codes</li><li>Reviewed spend monthly</li></ol></div>
+</div>
+<figcaption>Engineers decided what good looked like; the platform team made sure the system could prove it had produced it.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Diagnose</b><ul><li>Failures classified by cause</li><li>Stop reasons logged</li><li>Cost baseline per report</li></ul></div>
+<div><small>Phase 2</small><b>Make durable</b><ul><li>Turn store and orchestrator</li><li>Exhaustive stop-reason switch</li><li>Idempotent tool calls</li></ul></div>
+<div><small>Phase 3</small><b>Resume</b><ul><li>Resumable Messages enabled</li><li>Exact request storage</li><li>Kill-and-restart tests</li></ul></div>
+<div><small>Phase 4</small><b>Upgrade</b><ul><li>Newer models evaluated</li><li>Migration checklist worked through</li><li>Switch behind configuration</li></ul></div>
+</div>
+<figcaption>Durability came before resumption, and both came before the model upgrade.</figcaption>
+</figure>
+<p>Tracing tied it together. Each report became one trace, with a span per section turn and a child span per request, carrying the stop reason, token counts and whether the request was a resumption. The OpenTelemetry GenAI conventions model exactly this shape: a top-level agent span with child spans for each model call and tool execution<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/australia-engineering-firm-durable-report-agents/genai-trace-spans.webp" alt="Trace view of an invoke_agent span lasting about 43 seconds with fifteen child spans: alternating chat spans for model calls and execute_tool spans for tool calls such as file search, grep search and read file" width="1370" height="765" loading="lazy"></div><figcaption>A GenAI trace: one agent span, with a child span for every model call and tool execution. A report trace looks the same, one level deeper, with sections between the report and its requests. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry blog, Inside the LLM call (James Newton-King)</a> · CC BY 4.0</span></figcaption></figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Chosen</th><th>Trade-off accepted</th></tr></thead>
+<tbody>
+<tr><td>Unit of work</td><td>One turn per section, not one per report</td><td>More orchestration; much easier review and retry</td></tr>
+<tr><td>Long narrative sections</td><td>Resumable Messages with a resumption cap</td><td>Beta feature; resuming requests re-read earlier output as input</td></tr>
+<tr><td>Structured schedules</td><td>Strict output format in short, separate turns</td><td>Fewer pause points, so kept deliberately small</td></tr>
+<tr><td>Request storage</td><td>Exact bytes plus parsed fields</td><td>Duplicate storage; avoids key-order failures on resume</td></tr>
+<tr><td>Stale tokens</td><td>Regenerate the section after expiry</td><td>Occasional repeated cost for long-paused jobs</td></tr>
+<tr><td>Model upgrade</td><td>After durability and stop-reason handling</td><td>Newer model available later than it could have been</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p>Again: make the work durable before making it clever. The same patterns are set out in <a href="https://asksumanta.com/insights/llm-turns-that-survive-interruption/">LLM turns that survive interruption</a>, and the tracing follows <a href="https://asksumanta.com/insights/llm-observability-opentelemetry-genai/">LLM observability with OpenTelemetry</a>. Once every report had a trace and a cost, conversations about which model to use became evidence-based.</p>
+<p>Differently: run the kill-and-restart test at the very start, before building features on top. It is the cheapest way to find the problems that matter here: key-order changes, tool calls without idempotency keys and queue retries that duplicate work. I would also involve the review engineers earlier in deciding section boundaries, because those boundaries turned out to be the real design.</p>
+<p>If you build AI products for professional services in <a href="https://asksumanta.com/fractional-cto-australia/">Australia</a> or elsewhere, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call. I am a fractional CTO and AI architect based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>The International Patient Summary: what to build, and where implementations go wrong</title><link>https://asksumanta.com/insights/international-patient-summary-fhir-ips/</link><guid isPermaLink="true">https://asksumanta.com/insights/international-patient-summary-fhir-ips/</guid><pubDate>Sat, 26 Dec 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>fhir</category><category>data</category><description>The FHIR International Patient Summary is a compact, global patient record. What it holds, how to generate it, and the missing-data rules teams get wrong.</description><content:encoded><![CDATA[<p><em>The International Patient Summary is the closest thing healthcare has to a universal patient snapshot: a small, structured FHIR document that any clinician, anywhere, should be able to read when a patient turns up unexpectedly. It looks simple, a handful of sections and a document bundle. The hard parts are elsewhere: deciding what is relevant, saying clearly when something is unknown versus absent, and making sure the receiving system does not ignore the one field that matters for safety.</em></p><section class="block">
 <h2>What the IPS is, and is not</h2>
 <p>An International Patient Summary document is an electronic health record extract containing essential healthcare information about a patient. ISO 27269 designs it for unplanned, cross-border care, but it is not limited to that, and it is meant to be global rather than tied to one country<sup class="cite"><a href="#ref-1">1</a></sup>. The data set is deliberately minimal and non-exhaustive, specialty-agnostic and condition-independent, but still clinically relevant<sup class="cite"><a href="#ref-1">1</a></sup>. The HL7 FHIR implementation guide, now at STU 2, specifies how to represent it in FHIR; a CDA representation also exists<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
 <p>Equally important is what it is not. The guide describes the IPS as an informative snapshot for downstream providers, not a directly actionable document: a medication request inside an IPS is not an order to dispense<sup class="cite"><a href="#ref-5">5</a></sup>. Teams that try to use the IPS as a general integration format, a full record or a workflow trigger end up fighting its design.</p>
@@ -3319,57 +3402,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: run characterisation before writing a single catalogue entry; it reset expectations and surfaced problems while they were cheap to fix. Differently: bring the coding and billing teams in earlier. Many of the strangest patterns in the data were explained by reimbursement rule changes they knew about, and the descriptions were better once that context was written down. See <a href="https://asksumanta.com/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies in OMOP</a> and <a href="https://asksumanta.com/insights/empirical-calibration-negative-controls/">empirical calibration</a> for what researchers will do with the data.</p>
-<p>If you run healthcare data in Europe, my <a href="https://asksumanta.com/fractional-cto-europe/">work with European organisations</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>The Bank of England&#x27;s AI financing warning: what it means for companies that buy AI</title><link>https://asksumanta.com/insights/bank-of-england-ai-financing-risk-buyers/</link><guid isPermaLink="true">https://asksumanta.com/insights/bank-of-england-ai-financing-risk-buyers/</guid><pubDate>Mon, 30 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>news</category><category>strategy</category><category>ai</category><category>cloud</category><description>The Bank of England calls AI financing complex, circular and opaque. A CTO&#x27;s take on what that means for anyone depending on AI providers for capacity, price and uptime.</description><content:encoded><![CDATA[<p><em>On 26 November the Bank of England&#x27;s Financial Policy Committee described the financing behind AI investment as increasingly complex, circular and opaque, and put hyperscalers&#x27; total potential exposure, including off-balance-sheet commitments, at just over $4 trillion. That is a financial stability warning, not a technology one. But every company building on AI providers sits at the end of that financing chain, and should plan accordingly.</em></p><section class="block">
-<h2>What the Bank said</h2>
-<p>The Bank of England's November Financial Stability Report says AI investment has supported global growth, but that the rapid expansion of its financing, "in a form that is increasingly complex, circular and opaque", is deepening interconnections across the financial system and making it more likely that stress in one area spreads to another<sup class="cite"><a href="#ref-1">1</a></sup>. It notes that borrowing by hyperscalers, data centre operators and other AI infrastructure firms is almost double its 2025 level, with hyperscaler bond issuance set to exceed $305 billion in 2026<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-<p>Two details matter for anyone buying AI. First, the Bank describes businesses across the AI supply chain relying on leases, purchase agreements, backstops and guarantees from a small number of large hyperscalers and chip designers, which are sometimes "simultaneously investors, customers and suppliers"; Bank staff estimate hyperscalers' total potential exposure, including off-balance-sheet commitments, at just over $4 trillion<sup class="cite"><a href="#ref-2">2</a></sup>. Second, it warns these commitments could come under strain if expectations for AI revenue are revised down<sup class="cite"><a href="#ref-2">2</a></sup>. Reuters' coverage framed it as growing financial risk from AI borrowing<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p>The same report also notes that recent cloud outages showed how disruption at a single provider can affect many firms at once, and that growing AI adoption deepens those dependencies<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-</section>
-
-<section class="block">
-<h2>Why this reaches your architecture</h2>
-<p>A financial stability report is about banks and markets. But the chain it describes ends with you: your product's AI features run on capacity that is financed by this debt. When the financing is healthy, capacity grows and prices fall. If it tightens, the effects reach customers indirectly.</p>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Financing</b><span>Bonds, private credit and vendor commitments fund data centres and chips</span></li>
-<li><b>Capacity</b><span>Providers build and lease AI compute on long contracts</span></li>
-<li class="hl"><b>Pricing</b><span>Providers price to fill capacity and service commitments</span></li>
-<li class="hl"><b>Your contract</b><span>Committed spend, regions, rate limits and terms</span></li>
-<li><b>Your product</b><span>AI features, margins and uptime</span></li>
-<li><b>Your customers</b><span>Experience the result of choices made upstream</span></li>
-</ol>
-<figcaption>The chain from AI financing to your customers: you control only the last three links.</figcaption>
-</figure>
-<p>In a downturn of expectations, the likely symptoms for buyers are not dramatic failures. They are quieter: price changes at renewal, slower expansion of capacity in some regions, changed priorities among providers, consolidation, and products being retired. Each is manageable if you planned for it and expensive if you did not.</p>
-</section>
-
-<section class="block">
-<h2>Five things to do now</h2>
-<p><strong>1. Keep a switch.</strong> Put a model gateway between your applications and providers, with evaluation sets that tell you whether an alternative is good enough. Gateways that route by model and load, such as the Kubernetes Gateway API inference extension, already make provider and model choice a routing decision rather than a code change<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/bank-of-england-ai-financing-risk-buyers/routing-across-pools.webp" alt="Diagram of an inference request flow: a client request reaches a gateway, which selects a model pool by model name and then picks the least-loaded replica to serve it" width="802" height="751" loading="lazy"></div><figcaption>Routing by model and load: the same pattern lets you move AI workloads between providers when price or availability changes. <span class="credit">Source: <a href="https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/" target="_blank" rel="noopener">Kubernetes blog, Gateway API Inference Extension authors</a> · CC BY 4.0</span></figcaption></figure>
-<p><strong>2. Match commitment to certainty.</strong> Commit only the baseline you are sure to use; buy the rest on demand or with exit options. A large multi-year commitment is a bet on both your growth and your provider's stability.</p>
-<p><strong>3. Measure concentration.</strong> Know what share of your AI spend, and of your critical features, sits with one provider and one region. The Bank's point about single-provider disruption applies to AI as much as to cloud<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
-<p><strong>4. Write price and change clauses.</strong> Notice periods for price changes and model retirement, data export terms, and what happens to committed spend if a product is withdrawn.</p>
-<p><strong>5. Rehearse.</strong> Once a quarter, move a slice of traffic to your alternative and confirm quality, latency and cost. A switch you have never used is not a switch.</p>
-<table class="tbl">
-<thead><tr><th>Risk</th><th>Symptom you would see</th><th>Mitigation</th></tr></thead>
-<tbody>
-<tr><td>Provider price reset</td><td>Higher rates at renewal</td><td>Evaluation-backed alternative; shorter commitments</td></tr>
-<tr><td>Capacity growth slows</td><td>Rate limits, regional shortages</td><td>Second provider or region; smaller self-hosted fallback</td></tr>
-<tr><td>Model or product retired</td><td>Deprecation notices</td><td>Notice clauses; abstraction over model names</td></tr>
-<tr><td>Single-provider outage</td><td>AI features down together</td><td>Degraded modes; tested failover</td></tr>
-</tbody>
-</table>
-<div class="callout"><p>You do not need to predict an AI downturn to prepare for one. You need to be able to change provider, price and capacity on your own timetable rather than someone else's.</p></div>
-</section>
-
-<section class="block">
-<h2>For UK financial firms, there is more</h2>
-<p>The report ties this to operational resilience: it stresses continuing to operationalise the UK's critical third parties regime and firms' own arrangements to recover from disruption<sup class="cite"><a href="#ref-1">1</a></sup>. For banks and insurers, AI providers belong in the same third-party risk process as cloud providers, with mapped dependencies and tested exit plans. See the <a href="https://asksumanta.com/case-studies/uk-payments-firm-ai-cyber-risk-controls/">UK payments AI controls case study</a> and the <a href="https://asksumanta.com/case-studies/ai-provider-resilience-cps-230-insurer/">AI provider resilience case study</a>.</p>
-</section>
-
-<section class="block">
-<h2>The CTO's take</h2>
-<p>The Bank is not predicting a crash; it is pointing at fragility. For technology leaders the response is the same discipline that protects against outages and price shocks anyway: portability, sensible commitments, measured concentration and rehearsed switching. If those are in place, a turn in AI financing is a commercial negotiation. If not, it is an incident. Related reading: <a href="https://asksumanta.com/insights/microsoft-oracle-gpu-capacity-contracts/">AI capacity contracts</a>, <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a> and <a href="https://asksumanta.com/insights/model-provenance-open-weight-models/">model provenance</a>.</p>
-<p>If you want a sober review of your AI supplier exposure, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/bank-of-england-ai-financing-risk-buyers/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you run healthcare data in Europe, my <a href="https://asksumanta.com/fractional-cto-europe/">work with European organisations</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/germany-hospital-ehds-dataset-readiness/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
