@@ -32,6 +32,7 @@ CASES = []  # filled in main(); used by the footer
 AREAS_SERVED = ["United States", "Canada", "United Kingdom", "European Union", "United Arab Emirates", "Saudi Arabia", "Qatar", "India", "Singapore", "Australia", "Worldwide"]
 
 SERVICE_LABELS = {
+    "ai-solutions": "AI solutions & automation",
     "fractional-cto": "Fractional CTO",
     "ai-architect": "AI & LLM architecture",
     "ontology-knowledge-graph": "Ontology & knowledge graphs",
@@ -107,6 +108,7 @@ def label(slug, meta=None):
             return f"Fractional CTO in {r['country'] if r['country'] != 'European Union' else 'Europe'}"
     return (meta or {}).get("h1", slug)
 SERVICE_BLURBS = {
+    "ai-solutions": "AI apps, workflow automation and leaner LLM costs",
     "fractional-cto": "Part-time technology leadership for startups and scale-ups",
     "ai-architect": "RAG, agents and private LLMs that make it to production",
     "ontology-knowledge-graph": "Shared meaning for your data, analytics and AI",
