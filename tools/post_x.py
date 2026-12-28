@@ -18,10 +18,15 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://asksumanta.com"
 API = "https://api.x.com/2/tweets"
 URL_LEN = 23  # X counts every link as 23 characters
-HASHTAGS = {"ai": "#AI", "llm": "#LLM", "agents": "#AIAgents", "kubernetes": "#Kubernetes", "healthcare": "#HealthTech",
-            "fhir": "#FHIR", "data": "#DataEngineering", "security": "#CyberSecurity", "platform": "#PlatformEngineering",
-            "cloud": "#Cloud", "leadership": "#Leadership", "regulation": "#AIRegulation", "knowledge-graphs": "#KnowledgeGraphs",
-            "architecture": "#SoftwareArchitecture", "finops": "#FinOps"}
+HASHTAGS = {"ai": "#AI", "llm": "#LLM", "agents": "#AIAgents", "mcp": "#MCP", "rag": "#RAG", "private-ai": "#PrivateAI",
+            "platform": "#PlatformEngineering", "kubernetes": "#Kubernetes", "cloud": "#CloudComputing", "terraform": "#Terraform",
+            "observability": "#Observability", "opentelemetry": "#OpenTelemetry", "security": "#CyberSecurity",
+            "governance": "#AIGovernance", "regulation": "#Regulation", "eu-ai-act": "#EUAIAct", "data": "#DataEngineering",
+            "streaming": "#DataStreaming", "analytics": "#Analytics", "mongodb": "#MongoDB", "architecture": "#SoftwareArchitecture",
+            "healthcare": "#HealthTech", "fhir": "#FHIR", "omop": "#OMOP", "ontology": "#Ontology",
+            "knowledge-graph": "#KnowledgeGraph", "finops": "#FinOps", "fintech": "#Fintech", "leadership": "#TechLeadership",
+            "strategy": "#TechStrategy", "fractional-cto": "#FractionalCTO", "ecommerce": "#Ecommerce"}
+GENERIC = {"ai", "platform", "architecture", "data", "cloud", "security", "governance", "leadership", "strategy"}
 
 
 def meta(path):
@@ -40,18 +45,24 @@ def compose(path):
         return None
     head = m.get("h1") or m["title"]
     if path.stem.startswith("tech-news-"):
-        pass
+        head = "\U0001F4F0 " + head
     elif path.parent.name == "case-studies":
-        head = head if head.lower().startswith("case study") else "Case study: " + head
-    tags = " ".join(dict.fromkeys(HASHTAGS[t] for t in m.get("tags", []) if t in HASHTAGS))
-    tags = " ".join(tags.split()[:2])
+        head = "\U0001F6E0\ufe0f " + (head if head.lower().startswith("case study") else "Case study: " + head)
+    else:
+        head = "\U0001F4A1 " + head
+    tags = [t for t in m.get("tags", []) if t in HASHTAGS]
+    tags = sorted(tags, key=lambda t: (t in GENERIC, tags.index(t)))
+    picked = [HASHTAGS[t] for t in tags]
+    if path.stem.startswith("tech-news-"):
+        picked = ["#TechNews"] + picked
+    tags = " ".join(list(dict.fromkeys(picked))[:3])
     desc = m.get("description", "")
-    fixed = len(head) + 2 + URL_LEN + (1 + len(tags) if tags else 0)
+    fixed = len(head) + 2 + 2 + URL_LEN + (1 + len(tags) if tags else 0)  # +2: emoji counts double on X
     room = 280 - fixed - 2
     if room < 40:
         desc = ""
     elif len(desc) > room:
-        desc = desc[:room - 1].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
+        desc = desc[:room - 1].rsplit(" ", 1)[0].rstrip(",;:.") + "\u2026"
     parts = [head] + ([desc] if desc else []) + [url_for(path) + (" " + tags if tags else "")]
     return "\n\n".join(parts)
 
