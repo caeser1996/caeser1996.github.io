@@ -67,6 +67,65 @@ def compose(path):
     return "\n\n".join(parts)
 
 
+
+# Official accounts of projects and organisations an article may be built on, keyed by citation domain.
+# Handles are confirmed against the X API before use (see xpost.py), and at most one is mentioned per post.
+SOURCE_HANDLES = {"kubernetes.io": "kubernetesio", "opentelemetry.io": "opentelemetry", "platform.claude.com": "AnthropicAI",
+                  "docs.anthropic.com": "AnthropicAI", "www.anthropic.com": "AnthropicAI", "cncf.io": "CloudNativeFdn",
+                  "www.cncf.io": "CloudNativeFdn", "iceberg.apache.org": "ApacheIceberg", "hl7.org": "HL7", "www.hl7.org": "HL7",
+                  "build.fhir.org": "HL7", "ohdsi.org": "OHDSIorg", "www.ohdsi.org": "OHDSIorg", "www.nist.gov": "NIST",
+                  "nvlpubs.nist.gov": "NIST", "www.cisa.gov": "CISAgov", "openai.com": "OpenAI", "mongodb.com": "MongoDB",
+                  "www.mongodb.com": "MongoDB", "github.blog": "github", "docs.github.com": "github"}
+
+
+def source_candidates(path):
+    """Handles for the article's cited sources, most-cited first."""
+    m = meta(path)
+    body = path.read_text()
+    counts = {}
+    for i, c in enumerate(m.get("citations", []), 1):
+        host = urllib.parse.urlparse(c["url"]).netloc.lower()
+        h = SOURCE_HANDLES.get(host)
+        if h:
+            counts[h] = counts.get(h, 0) + body.count(f'href="#ref-{i}"')
+    return [h for h, n in sorted(counts.items(), key=lambda kv: -kv[1]) if n]
+
+
+def _weight(s):
+    # X counts most emoji and symbols as two characters; links are counted separately.
+    return sum(2 if ord(ch) > 0x2000 and ch != "\u2026" else 1 for ch in s)
+
+
+def compose_thread(path, mention=None):
+    """Main post (hook, key point, mention, two hashtags) and a reply carrying the link."""
+    m = meta(path)
+    if m.get("x") is False:
+        return None
+    head = m.get("h1") or m["title"]
+    if path.stem.startswith("tech-news-"):
+        head = "\U0001F4F0 " + head
+    elif path.parent.name == "case-studies":
+        head = "\U0001F6E0\ufe0f " + (head if head.lower().startswith("case study") else "Case study: " + head)
+    else:
+        head = "\U0001F4A1 " + head
+    tags = [t for t in m.get("tags", []) if t in HASHTAGS]
+    tags = sorted(tags, key=lambda t: (t in GENERIC, tags.index(t)))
+    picked = [HASHTAGS[t] for t in tags]
+    if path.stem.startswith("tech-news-"):
+        picked = ["#TechNews"] + picked
+    tags = " ".join(list(dict.fromkeys(picked))[:2])
+    src = f"Sources include @{mention}." if mention else ""
+    if mention and path.stem.startswith("tech-news-"):
+        src = ""
+    desc = m.get("description", "")
+    fixed = _weight(head) + 2 + (2 + len(src) if src else 0) + (2 + len(tags) if tags else 0)
+    room = 280 - fixed - 2
+    if len(desc) > room:
+        desc = desc[:room - 1].rsplit(" ", 1)[0].rstrip(",;:.") + "\u2026"
+    main = "\n\n".join(p for p in [head, desc, src, tags] if p)
+    reply = "Read the full " + ("case study" if path.parent.name == "case-studies" else "brief" if path.stem.startswith("tech-news-") else "article") + ", with diagrams and sources \U0001F447\n" + url_for(path)
+    return main, reply
+
 def _pct(s):
     return urllib.parse.quote(str(s), safe="~-._")
 
