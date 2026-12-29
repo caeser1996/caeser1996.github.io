@@ -1,6 +1,90 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Mon, 28 Dec 2026 16:40:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Which work to automate first with AI: a scoring checklist</title><link>https://asksumanta.com/insights/which-work-to-automate-first-ai-checklist/</link><guid isPermaLink="true">https://asksumanta.com/insights/which-work-to-automate-first-ai-checklist/</guid><pubDate>Mon, 28 Dec 2026 16:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>leadership</category><description>A practical checklist for choosing the first workflow to automate with AI: where hours go, what errors cost, how to check outputs and what each task will cost.</description><content:encoded><![CDATA[<p><em>Most organisations have a long list of things AI could do and no good way to choose between them. The usual result is that the most visible idea wins, not the most valuable one, and the first project disappoints. This is the checklist I use with clients to pick the first workflow to automate: one that saves real time, can be checked, and costs a sensible amount per task.</em></p><section class="block">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Tue, 29 Dec 2026 16:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Cutting the cost of an AI support assistant without making it worse: leaner LLM spend at a UK support-software company</title><link>https://asksumanta.com/case-studies/uk-support-software-leaner-llm-costs/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/uk-support-software-leaner-llm-costs/</guid><pubDate>Tue, 29 Dec 2026 16:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>finops</category><category>architecture</category><description>How a UK customer-support software company can cut the cost of its AI features without hurting quality: routing, effort settings, caching, batching and cost per feature.</description><content:encoded><![CDATA[<p><em>A customer-support software company had shipped AI features its customers liked: ticket summaries, suggested replies, automatic triage and answers from each customer&#x27;s knowledge base. The problem was the bill. Model spend was growing faster than usage, nobody could say which feature cost what, and a model upgrade was due that would change the numbers again. The work was to make every AI feature earn its cost, and to prove that cheaper did not mean worse.</em></p><h2>The situation</h2>
+<p>The company sells helpdesk software to small and mid-sized businesses across the UK and Europe. Over a year it had added four AI features: a summary at the top of every ticket, suggested replies for agents, automatic triage of incoming email, and an assistant that answers end customers from each tenant's knowledge base. Adoption was good. Margins were not: AI spend was rising faster than the number of tickets handled, and the finance team could see only one line on the invoice.</p>
+<p>A look at the traffic showed the usual pattern. Every feature called the same large model. Each request carried the whole ticket history, the full instructions and, for the knowledge-base assistant, long extracts of documentation. Ticket summaries were regenerated in real time on every update, even overnight when nobody was reading them. Retries on validation failures were unlimited.</p>
+<p><b>Why now:</b> on 21 December, Anthropic launched Claude Sonnet 5.6 at $2 per million input tokens and $10 per million output tokens, alongside Claude Opus 5.6 at $4 and $20, and noted that on Sonnet 5.6 thinking is always on and the default effort is medium, advising teams that relied on the previous model's higher default to test several levels and set one explicitly<sup class="cite"><a href="#ref-1">1</a></sup>. Any migration was going to change the bill. It made sense to fix the cost structure first, so the upgrade could be measured rather than guessed.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>No feature gets worse.</b> Every change is tested against an evaluation set for that feature before it ships.</li>
+<li><b>Cost is visible per feature and per tenant</b>, so product can price AI features and finance can forecast them.</li>
+<li><b>Customer data handling does not change for the worse.</b> Sending less context is also sending less personal data, which suits UK GDPR's data minimisation principle; nothing new leaves the existing processing arrangements.</li>
+<li><b>Agents notice nothing</b> except, ideally, faster responses.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Features</small><div class="dgm-nodes"><span>Ticket summaries<em>can wait</em></span><span>Suggested replies<em>agent waiting</em></span><span>Triage<em>simple classification</em></span><span>Knowledge answers<em>customer waiting</em></span></div></div>
+<div class="dgm-tier"><small>Gateway</small><div class="dgm-nodes"><span class="hl">AI gateway<em>feature tag, route, effort, budget</em></span><span>Context builder<em>only what the task needs</em></span></div></div>
+<div class="dgm-tier"><small>Cost levers</small><div class="dgm-nodes"><span>Prompt cache<em>stable prefixes first</em></span><span>Batch queue<em>non-urgent work</em></span><span>Retry limits<em>then a person</em></span></div></div>
+<div class="dgm-tier"><small>Models</small><div class="dgm-nodes"><span>Smaller tier<em>triage, extraction</em></span><span>Mid tier<em>replies, summaries</em></span><span>Large tier<em>only where it earns it</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span class="hl">Evaluation sets<em>one per feature</em></span><span>Cost telemetry<em>per feature and tenant</em></span></div></div>
+</div>
+<figcaption>All AI traffic goes through one gateway that knows which feature is calling, so every cost lever can be applied, and measured, per feature.</figcaption>
+</figure>
+<p>The gateway was the key decision. Before it, each feature called the model API directly with its own prompt and settings, so there was nowhere to apply a policy or attach a cost. Afterwards, every request carried a feature tag and a tenant identifier, and the gateway chose the model, effort level, caching and timing for that feature. The same pattern is set out in my notes on <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a>.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Tag</b><span>Request arrives with feature, tenant and urgency</span></li>
+<li><b>Trim</b><span>Context builder keeps the latest messages and relevant snippets only</span></li>
+<li class="hl"><b>Route</b><span>Cheapest model and effort level that passes this feature's evaluation set</span></li>
+<li><b>Cache or batch</b><span>Stable prefix cached; non-urgent work queued for batch</span></li>
+<li><b>Validate</b><span>Structured output checked; capped retries, then hand to an agent</span></li>
+<li class="hl"><b>Record</b><span>Tokens, cache hits and cost stored per feature and tenant</span></li>
+</ol>
+<figcaption>Every request passes the same six steps; only the settings differ by feature.</figcaption>
+</figure>
+
+<h2>The hard part: proving cheaper is not worse</h2>
+<p>Cutting cost is easy if quality is allowed to slide. The real work was building an evaluation set per feature: real tickets, anonymised, with the summary, reply or triage decision a good agent would accept. Triage had clear right answers. Summaries and replies needed a rubric and a weekly human sample alongside automated checks. Only with those sets in place could each lever be tried and kept or rejected on evidence.</p>
+<p>Effort turned out to be as important as model choice. Effort trades thoroughness against token efficiency, and with no value set, the model's default applies<sup class="cite"><a href="#ref-2">2</a></sup>. Triage passed its set at a low level; suggested replies needed more. Setting effort per feature, rather than inheriting a default, gave control that a single model setting never had.</p>
+<p>Caching needed arithmetic, not enthusiasm. Cache writes with a five-minute lifetime cost 1.25 times the base input price and cache reads 0.1 times<sup class="cite"><a href="#ref-3">3</a></sup>, so caching pays only when a prefix is reused often within its lifetime. Prompts were reordered so that the stable parts (instructions, the tenant's style guide, common knowledge-base extracts) came first and the ticket came last. For quiet tenants with few requests, caching was switched off because writes would cost more than they saved.</p>
+<p>The overnight summaries were the simplest win. Batch processing is charged at 50 percent of standard prices, with most batches finishing within an hour and results available within 24 hours<sup class="cite"><a href="#ref-4">4</a></sup>. Summaries for tickets updated outside working hours were queued and refreshed in batch before the morning.</p>
+<div class="callout"><p>The rule that kept everyone honest: a cost change ships only with its evaluation result attached. "Cheaper and passes" goes out. "Cheaper but fails" does not, however good the saving looks.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Product</small><ol><li>Defined good output per feature</li><li class="hl">Owned the evaluation sets</li><li>Set urgency for each feature</li></ol></div>
+<div class="dgm-lane"><small>Platform team</small><ol><li>Built the gateway and context builder</li><li class="hl">Tuned routing, effort and caching</li><li>Moved summaries to batch</li></ol></div>
+<div class="dgm-lane"><small>Finance</small><ol><li>Agreed cost per feature reporting</li><li>Reconciled telemetry with invoices</li><li>Fed costs into AI pricing</li></ol></div>
+</div>
+<figcaption>Product owned quality, platform owned the levers, finance owned the numbers.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Measure</b><ul><li>Feature and tenant tags</li><li>Cost baseline per feature</li><li>Evaluation sets built</li></ul></div>
+<div><small>Phase 2</small><b>Quick wins</b><ul><li>Context trimming</li><li>Retry limits</li><li>Batch for overnight work</li></ul></div>
+<div><small>Phase 3</small><b>Route</b><ul><li>Model tier per feature</li><li>Effort per feature</li><li>Caching where it pays</li></ul></div>
+<div><small>Phase 4</small><b>Upgrade</b><ul><li>New models on the same sets</li><li>Effort set explicitly</li><li>Switch behind configuration</li></ul></div>
+</div>
+<figcaption>Measurement first, then the cheap fixes, then routing, then the model upgrade on a measured baseline.</figcaption>
+</figure>
+<p>Measurement used two sources that were checked against each other. Inside the product, traces recorded tokens per request, so a single agent action could be costed. The OpenTelemetry GenAI conventions capture this naturally: an agent span with its model calls and token counts<sup class="cite"><a href="#ref-6">6</a></sup>. On the provider side, the Usage and Cost Analytics API reports historical token usage and cost broken down by dimensions such as model, workspace and API key<sup class="cite"><a href="#ref-5">5</a></sup>, which finance used to reconcile the product's own figures with what was billed.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/uk-support-software-leaner-llm-costs/agent-trace-tokens.webp" alt="Trace detail for one agent run showing a duration of 43.46 seconds and 104039 tokens, with the user's input message and the assistant's output" width="1078" height="692" loading="lazy"></div><figcaption>One agent run, with its duration and total tokens on the trace. Once every feature reports this, cost per feature and per tenant is a query, not an estimate. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry blog, Inside the LLM call (James Newton-King)</a> · CC BY 4.0</span></figcaption></figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Why</th><th>Trade-off</th></tr></thead>
+<tbody>
+<tr><td>One gateway for all AI traffic</td><td>One place for routing, budgets and cost tags</td><td>A new critical service to run and monitor</td></tr>
+<tr><td>Evaluation set per feature</td><td>Every saving proven, not assumed</td><td>Ongoing work to keep sets current</td></tr>
+<tr><td>Effort set per feature</td><td>Simple tasks stop paying for deep reasoning</td><td>More settings to review at each model change</td></tr>
+<tr><td>Caching only where reuse is high</td><td>Writes cost more than normal input</td><td>Per-tenant logic in the gateway</td></tr>
+<tr><td>Batch for overnight summaries</td><td>Half price for work nobody is waiting for</td><td>Summaries can be up to a few hours stale overnight</td></tr>
+<tr><td>Capped retries, then a person</td><td>Stops runaway costs on hard cases</td><td>Agents see more hand-offs at first</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p><b>Again:</b> tag every request with feature and tenant before changing anything else. Most of the savings were obvious once cost was visible per feature; without the tags, every discussion was opinion. I would also keep the rule that a saving ships only with its evaluation result.</p>
+<p><b>Differently:</b> build the evaluation sets before the features, not after. Retrofitting them meant reconstructing what "good" had meant for each feature, which took longer than any of the cost work. And bring finance in from the first week: the reconciliation between product telemetry and the provider's cost reports found mis-tagged traffic that would otherwise have distorted the per-feature numbers.</p>
+<p>For more on the cost side, see <a href="https://asksumanta.com/insights/prompt-caching-llm-cost-latency/">prompt caching for cost and latency</a>, <a href="https://asksumanta.com/insights/focus-finops-ai-cost-allocation/">AI cost allocation</a>, <a href="https://asksumanta.com/insights/which-work-to-automate-first-ai-checklist/">which work to automate first</a> and the related case of <a href="https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/">passing AI costs through to customers</a>.</p>
+<p>If your AI features cost more than they should, see <a href="https://asksumanta.com/ai-solutions/">AI solutions and leaner LLM costs</a> or <a href="https://asksumanta.com/fractional-cto-united-kingdom/">fractional CTO in the United Kingdom</a>. I am based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/uk-support-software-leaner-llm-costs/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Which work to automate first with AI: a scoring checklist</title><link>https://asksumanta.com/insights/which-work-to-automate-first-ai-checklist/</link><guid isPermaLink="true">https://asksumanta.com/insights/which-work-to-automate-first-ai-checklist/</guid><pubDate>Mon, 28 Dec 2026 16:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>leadership</category><description>A practical checklist for choosing the first workflow to automate with AI: where hours go, what errors cost, how to check outputs and what each task will cost.</description><content:encoded><![CDATA[<p><em>Most organisations have a long list of things AI could do and no good way to choose between them. The usual result is that the most visible idea wins, not the most valuable one, and the first project disappoints. This is the checklist I use with clients to pick the first workflow to automate: one that saves real time, can be checked, and costs a sensible amount per task.</em></p><section class="block">
 <h2>Why the first choice matters</h2>
 <p>The first automation sets expectations for everything after it. If it saves visible time and nobody gets burned by a bad output, the organisation asks for more. If it is impressive in a demo but needs constant correction, AI becomes "that thing we tried". So the first project should be chosen for how likely it is to succeed in daily use, not for how exciting it sounds.</p>
 <p>I score candidates on six questions. None needs a spreadsheet model; a rough answer from the people who do the work is usually enough.</p>
@@ -3332,88 +3416,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: turn the regulator's worked example into executable tests on day one. It settled arguments about interpretation faster than any meeting. Differently: involve the dealing desk earlier. The rule that a later opposite trade removes a security from netting changes the economics of trading decisions, and fund managers needed to understand it before seeing the warning in their screens, not after. For a wider view of regulated platform work in India, see the <a href="https://asksumanta.com/case-studies/india-dpdp-consent-platform-lending/">lending consent platform case study</a>.</p>
-<p>If you run fund operations or market infrastructure in India, my <a href="https://asksumanta.com/fractional-cto-india/">work with Indian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/india-amc-mutual-fund-net-settlement/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Kubernetes upgrades as routine: a playbook for small platform teams</title><link>https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/</link><guid isPermaLink="true">https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/</guid><pubDate>Wed, 02 Dec 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>kubernetes</category><category>platform</category><category>cloud</category><description>Kubernetes ships a minor release roughly every four months and patches each for about 14 months. A playbook for turning upgrades from projects into a rhythm.</description><content:encoded><![CDATA[<p><em>Most teams I meet treat a Kubernetes upgrade as a project: postponed until a support deadline or a vulnerability forces it, then run under pressure. The release cadence makes that a losing strategy. Upstream supports each minor version for roughly 14 months, and managed providers charge more to stay behind. The fix is to make upgrades a rhythm, with the work done before the upgrade window, not during it.</em></p><section class="block">
-<h2>Why upgrades keep becoming projects</h2>
-<p>The Kubernetes project maintains release branches for the three most recent minor releases, and versions from 1.19 onwards get roughly a year of patch support<sup class="cite"><a href="#ref-1">1</a></sup>. In detail, the support period is about 14 months: twelve months of standard support, then two months of maintenance mode in which only CVE fixes, dependency issues and critical bugs are patched, after which the branch is end of life<sup class="cite"><a href="#ref-2">2</a></sup>. Patch releases normally arrive monthly<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p>New minor versions arrive on a cycle of about four months, so a cluster that is not upgraded falls out of support within roughly a year. Managed services soften this, at a price: when AWS introduced extended support for EKS, a cluster on an extended-support version cost $0.60 per cluster-hour against $0.10 in standard support<sup class="cite"><a href="#ref-8">8</a></sup>. Check your provider's current terms, but the pattern holds: staying behind is a choice you pay for, in money or in risk.</p>
-<p>The real cost, though, is the project mode itself. Each skipped upgrade adds removed APIs, changed defaults and stale add-ons to the next one, so the next upgrade gets bigger and more frightening, and so it gets postponed again.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kubernetes-upgrades-routine-playbook/release-cycle.webp" alt="Kubernetes release cycle chart: feature freeze around week 4, release branch around week 11, code freeze around week 12, end of code freeze around week 15 and release around week 16, about a four-month cycle" width="1280" height="895" loading="lazy"></div><figcaption>The upstream release cycle: a new minor version roughly every four months. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/releases/release-cycle.jpg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0</span></figcaption></figure>
-</section>
-
-<section class="block">
-<h2>The rules you cannot negotiate with</h2>
-<p>The version skew policy sets the constraints every plan has to fit<sup class="cite"><a href="#ref-3">3</a></sup>:</p>
-<ul>
-<li><strong>The control plane moves one minor version at a time.</strong> In a highly available cluster the newest and oldest API servers must be within one minor version, and the documented upgrade order goes from one minor version to the next.</li>
-<li><strong>Nodes have slack.</strong> The kubelet must never be newer than the API server but may be up to three minor versions older, so node pools do not have to move in lockstep with the control plane.</li>
-<li><strong>Controllers follow the API server.</strong> The controller manager, scheduler and cloud controller manager must not be newer than the API servers they talk to.</li>
-<li><strong>Clients stay close.</strong> kubectl is supported within one minor version of the API server, which matters for CI runners and operators' laptops.</li>
-</ul>
-<p>The same page recommends being on the latest patch of your current minor version before upgrading, and moving to the latest patch of the target<sup class="cite"><a href="#ref-3">3</a></sup>. The upstream upgrade guide orders the work as control plane, then nodes, then clients, then manifests adjusted for API changes<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Patch first</b><span>Latest patch of the current minor version</span></li>
-<li class="hl"><b>Clear removals</b><span>No manifests, charts or clients on APIs the target stops serving</span></li>
-<li><b>Control plane</b><span>One minor version; webhooks ready for new resource versions</span></li>
-<li><b>Add-ons</b><span>CNI, CSI, ingress, autoscaler and operators at versions tested for the target</span></li>
-<li class="hl"><b>Nodes</b><span>Replace or drain pool by pool, within disruption budgets</span></li>
-<li><b>Clients</b><span>kubectl and CI tooling within one minor version</span></li>
-</ol>
-<figcaption>The upgrade sequence, following the upstream skew policy and upgrade guide. The highlighted steps are where most failed upgrades fail.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>Do the work before the window</h2>
-<p>The biggest single cause of upgrade pain is API removal. Under the deprecation policy, GA API versions are not removed within a major version, but beta versions are deprecated within nine months or three minor releases of introduction and stop being served nine months or three minor releases after deprecation, whichever is longer<sup class="cite"><a href="#ref-5">5</a></sup>. The project publishes a migration guide listing which API versions each release stops serving and what replaces them<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-<p>That makes removals predictable, so treat them as continuous work rather than upgrade work:</p>
-<ul>
-<li>Check rendered manifests and Helm charts in CI against the migration guide for the next two minor releases, and fail the build when something targets an API version that is going away.</li>
-<li>Watch the API server's deprecated API metrics and audit logs in production; clients you forgot about, such as old operators and scripts, show up there and not in your repositories.</li>
-<li>Keep an add-on inventory with owners and the Kubernetes versions each add-on version supports. Add-ons, not the core, are usually the long pole.</li>
-<li>Check admission webhooks. The skew policy calls out that webhooks must handle new resource versions and fields before the API server is upgraded<sup class="cite"><a href="#ref-3">3</a></sup>.</li>
-</ul>
-</section>
-
-<section class="block">
-<h2>Make nodes boring to replace</h2>
-<p>Node upgrades are where users notice. Draining a node evicts its pods so their containers terminate gracefully, respecting the PodDisruptionBudgets you have set; the documentation recommends the <code>AlwaysAllow</code> unhealthy pod eviction policy so misbehaving pods do not block a drain<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/kubernetes-upgrades-routine-playbook/kubectl-drain.webp" alt="Sequence diagram of kubectl drain: cordon the node to mark it unschedulable, get all pods on the node, filter mirror pods and DaemonSet-managed pods, then remove pods one API call per pod, which the API server passes to the kubelet" width="1280" height="1050" loading="lazy"></div><figcaption>What a drain does: cordon, list pods, skip mirror and DaemonSet pods, then remove the rest one by one. In current versions removals go through the Eviction API, which is what makes disruption budgets apply. <span class="credit">Source: <a href="https://github.com/kubernetes/website/blob/main/static/images/docs/kubectl_drain.svg" target="_blank" rel="noopener">Kubernetes website repository</a> · CC BY 4.0, broken image placeholder removed</span></figcaption></figure>
-<p>The practical rules I use:</p>
-<ul>
-<li><strong>Every production workload with more than one replica has a disruption budget</strong>, and none has a budget that allows zero disruptions; that blocks drains indefinitely.</li>
-<li><strong>Prefer replacing nodes to upgrading them in place.</strong> Roll a new pool or new node images and drain the old ones; rollback is then a matter of not deleting the old pool yet.</li>
-<li><strong>Single-replica stateful workloads get a named owner and a maintenance plan</strong>, because a drain will take them down however carefully it is done.</li>
-<li><strong>Use the node slack deliberately.</strong> Because kubelets may trail the API server, you can keep node pools on a slower rhythm, but write down the furthest they may fall behind so you never hit the skew limit by accident.</li>
-</ul>
-</section>
-
-<section class="block">
-<h2>A rhythm that fits a small team</h2>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Continuous</small><b>Stay clean</b><ul><li>Monthly patch upgrades</li><li>CI checks for removed APIs</li><li>Add-on inventory kept current</li></ul></div>
-<div><small>New minor release</small><b>Rehearse</b><ul><li>Read release notes and the migration guide</li><li>Upgrade a non-production cluster</li><li>Fix what breaks there</li></ul></div>
-<div><small>Weeks later</small><b>Promote</b><ul><li>Control plane, add-ons, then nodes</li><li>One environment at a time</li><li>Record issues for the next run</li></ul></div>
-</div>
-<figcaption>Upgrades as a cycle that repeats with each minor release, rather than a project triggered by a deadline.</figcaption>
-</figure>
-<p>For a team of two or three platform engineers, I recommend a simple policy: run no more than one minor version behind the newest version your provider supports, and never let any cluster enter paid or extended support without a dated plan to leave it. Rehearse each upgrade on a non-production cluster that carries the same add-ons and representative workloads, and promote environment by environment. When each run is small, it becomes a day of work, not a quarter.</p>
-<p>Two things make the rhythm stick. First, write a runbook and improve it after every run, so the second person can do the next upgrade. Second, report version currency alongside your other platform measures, so leadership sees drift before it becomes a deadline; see <a href="https://asksumanta.com/insights/engineering-metrics-for-boards/">engineering metrics for boards</a> and <a href="https://asksumanta.com/insights/platform-engineering-maturity/">platform engineering maturity</a>.</p>
-</section>
-
-<section class="block">
-<h2>Checklist</h2>
-<ul>
-<li>Every cluster's minor version, its end of support date and the date you will leave it, in one place.</li>
-<li>CI fails on manifests or charts that use API versions the next two releases stop serving.</li>
-<li>Deprecated API usage in production is monitored and each caller has an owner.</li>
-<li>Add-ons listed with owners and supported Kubernetes versions.</li>
-<li>Admission webhooks tested against the target version before the control plane moves.</li>
-<li>Disruption budgets on every multi-replica workload, none allowing zero disruptions.</li>
-<li>Node pools replaced rather than patched in place, with the old pool kept until the new one is healthy.</li>
-<li>A runbook updated after every upgrade.</li>
-</ul>
-<p>If your clusters are already behind, the way out is the same rhythm run faster: one minor version at a time, each rehearsed. Related reading: <a href="https://asksumanta.com/insights/ingress-nginx-to-gateway-api/">moving from ingress-nginx to Gateway API</a>, <a href="https://asksumanta.com/insights/cluster-autoscaler-vs-karpenter/">Cluster Autoscaler or Karpenter</a> and <a href="https://asksumanta.com/insights/kubernetes-admission-policies-cel/">admission policies with CEL</a>.</p>
-<p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If your platform team is stuck in upgrade projects, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/kubernetes-upgrades-routine-playbook/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you run fund operations or market infrastructure in India, my <a href="https://asksumanta.com/fractional-cto-india/">work with Indian companies</a> explains how I approach it, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/india-amc-mutual-fund-net-settlement/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

@@ -1,6 +1,90 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Sun, 27 Dec 2026 15:58:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Long-running report agents that finish their work: durable AI drafting at an Australian engineering consultancy</title><link>https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</guid><pubDate>Sun, 27 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>agents</category><category>architecture</category><description>How an Australian engineering consultancy can run long report-drafting agents that survive timeouts, token limits and restarts, with resumable turns and traceable cost.</description><content:encoded><![CDATA[<p><em>An engineering consultancy had built an AI assistant that drafted asset condition reports from inspection data, photos and standards. In demos it was impressive. In production, the longest and most valuable reports were the ones that failed: drafts cut off mid-section, jobs lost when a worker restarted, and costs nobody could attribute. The fix was not a better prompt. It was treating each report as a durable unit of work that could pause, resume and be traced end to end.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link><description>Anonymised engagements with architecture and flow diagrams</description><language>en-gb</language><lastBuildDate>Tue, 29 Dec 2026 16:20:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/case-studies/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Case studies</title><link>https://asksumanta.com/</link></image><item><title>Cutting the cost of an AI support assistant without making it worse: leaner LLM spend at a UK support-software company</title><link>https://asksumanta.com/case-studies/uk-support-software-leaner-llm-costs/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/uk-support-software-leaner-llm-costs/</guid><pubDate>Tue, 29 Dec 2026 16:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>finops</category><category>architecture</category><description>How a UK customer-support software company can cut the cost of its AI features without hurting quality: routing, effort settings, caching, batching and cost per feature.</description><content:encoded><![CDATA[<p><em>A customer-support software company had shipped AI features its customers liked: ticket summaries, suggested replies, automatic triage and answers from each customer&#x27;s knowledge base. The problem was the bill. Model spend was growing faster than usage, nobody could say which feature cost what, and a model upgrade was due that would change the numbers again. The work was to make every AI feature earn its cost, and to prove that cheaper did not mean worse.</em></p><h2>The situation</h2>
+<p>The company sells helpdesk software to small and mid-sized businesses across the UK and Europe. Over a year it had added four AI features: a summary at the top of every ticket, suggested replies for agents, automatic triage of incoming email, and an assistant that answers end customers from each tenant's knowledge base. Adoption was good. Margins were not: AI spend was rising faster than the number of tickets handled, and the finance team could see only one line on the invoice.</p>
+<p>A look at the traffic showed the usual pattern. Every feature called the same large model. Each request carried the whole ticket history, the full instructions and, for the knowledge-base assistant, long extracts of documentation. Ticket summaries were regenerated in real time on every update, even overnight when nobody was reading them. Retries on validation failures were unlimited.</p>
+<p><b>Why now:</b> on 21 December, Anthropic launched Claude Sonnet 5.6 at $2 per million input tokens and $10 per million output tokens, alongside Claude Opus 5.6 at $4 and $20, and noted that on Sonnet 5.6 thinking is always on and the default effort is medium, advising teams that relied on the previous model's higher default to test several levels and set one explicitly<sup class="cite"><a href="#ref-1">1</a></sup>. Any migration was going to change the bill. It made sense to fix the cost structure first, so the upgrade could be measured rather than guessed.</p>
+
+<h2>What had to be true</h2>
+<ul>
+<li><b>No feature gets worse.</b> Every change is tested against an evaluation set for that feature before it ships.</li>
+<li><b>Cost is visible per feature and per tenant</b>, so product can price AI features and finance can forecast them.</li>
+<li><b>Customer data handling does not change for the worse.</b> Sending less context is also sending less personal data, which suits UK GDPR's data minimisation principle; nothing new leaves the existing processing arrangements.</li>
+<li><b>Agents notice nothing</b> except, ideally, faster responses.</li>
+</ul>
+
+<h2>Architecture</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Features</small><div class="dgm-nodes"><span>Ticket summaries<em>can wait</em></span><span>Suggested replies<em>agent waiting</em></span><span>Triage<em>simple classification</em></span><span>Knowledge answers<em>customer waiting</em></span></div></div>
+<div class="dgm-tier"><small>Gateway</small><div class="dgm-nodes"><span class="hl">AI gateway<em>feature tag, route, effort, budget</em></span><span>Context builder<em>only what the task needs</em></span></div></div>
+<div class="dgm-tier"><small>Cost levers</small><div class="dgm-nodes"><span>Prompt cache<em>stable prefixes first</em></span><span>Batch queue<em>non-urgent work</em></span><span>Retry limits<em>then a person</em></span></div></div>
+<div class="dgm-tier"><small>Models</small><div class="dgm-nodes"><span>Smaller tier<em>triage, extraction</em></span><span>Mid tier<em>replies, summaries</em></span><span>Large tier<em>only where it earns it</em></span></div></div>
+<div class="dgm-tier"><small>Assurance</small><div class="dgm-nodes"><span class="hl">Evaluation sets<em>one per feature</em></span><span>Cost telemetry<em>per feature and tenant</em></span></div></div>
+</div>
+<figcaption>All AI traffic goes through one gateway that knows which feature is calling, so every cost lever can be applied, and measured, per feature.</figcaption>
+</figure>
+<p>The gateway was the key decision. Before it, each feature called the model API directly with its own prompt and settings, so there was nowhere to apply a policy or attach a cost. Afterwards, every request carried a feature tag and a tenant identifier, and the gateway chose the model, effort level, caching and timing for that feature. The same pattern is set out in my notes on <a href="https://asksumanta.com/insights/llm-model-routing/">model routing</a>.</p>
+
+<h2>The data flow, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Tag</b><span>Request arrives with feature, tenant and urgency</span></li>
+<li><b>Trim</b><span>Context builder keeps the latest messages and relevant snippets only</span></li>
+<li class="hl"><b>Route</b><span>Cheapest model and effort level that passes this feature's evaluation set</span></li>
+<li><b>Cache or batch</b><span>Stable prefix cached; non-urgent work queued for batch</span></li>
+<li><b>Validate</b><span>Structured output checked; capped retries, then hand to an agent</span></li>
+<li class="hl"><b>Record</b><span>Tokens, cache hits and cost stored per feature and tenant</span></li>
+</ol>
+<figcaption>Every request passes the same six steps; only the settings differ by feature.</figcaption>
+</figure>
+
+<h2>The hard part: proving cheaper is not worse</h2>
+<p>Cutting cost is easy if quality is allowed to slide. The real work was building an evaluation set per feature: real tickets, anonymised, with the summary, reply or triage decision a good agent would accept. Triage had clear right answers. Summaries and replies needed a rubric and a weekly human sample alongside automated checks. Only with those sets in place could each lever be tried and kept or rejected on evidence.</p>
+<p>Effort turned out to be as important as model choice. Effort trades thoroughness against token efficiency, and with no value set, the model's default applies<sup class="cite"><a href="#ref-2">2</a></sup>. Triage passed its set at a low level; suggested replies needed more. Setting effort per feature, rather than inheriting a default, gave control that a single model setting never had.</p>
+<p>Caching needed arithmetic, not enthusiasm. Cache writes with a five-minute lifetime cost 1.25 times the base input price and cache reads 0.1 times<sup class="cite"><a href="#ref-3">3</a></sup>, so caching pays only when a prefix is reused often within its lifetime. Prompts were reordered so that the stable parts (instructions, the tenant's style guide, common knowledge-base extracts) came first and the ticket came last. For quiet tenants with few requests, caching was switched off because writes would cost more than they saved.</p>
+<p>The overnight summaries were the simplest win. Batch processing is charged at 50 percent of standard prices, with most batches finishing within an hour and results available within 24 hours<sup class="cite"><a href="#ref-4">4</a></sup>. Summaries for tickets updated outside working hours were queued and refreshed in batch before the morning.</p>
+<div class="callout"><p>The rule that kept everyone honest: a cost change ships only with its evaluation result attached. "Cheaper and passes" goes out. "Cheaper but fails" does not, however good the saving looks.</p></div>
+
+<h2>How it ran</h2>
+<figure class="dgm">
+<div class="dgm-lanes">
+<div class="dgm-lane"><small>Product</small><ol><li>Defined good output per feature</li><li class="hl">Owned the evaluation sets</li><li>Set urgency for each feature</li></ol></div>
+<div class="dgm-lane"><small>Platform team</small><ol><li>Built the gateway and context builder</li><li class="hl">Tuned routing, effort and caching</li><li>Moved summaries to batch</li></ol></div>
+<div class="dgm-lane"><small>Finance</small><ol><li>Agreed cost per feature reporting</li><li>Reconciled telemetry with invoices</li><li>Fed costs into AI pricing</li></ol></div>
+</div>
+<figcaption>Product owned quality, platform owned the levers, finance owned the numbers.</figcaption>
+</figure>
+<figure class="dgm">
+<div class="dgm-phases">
+<div><small>Phase 1</small><b>Measure</b><ul><li>Feature and tenant tags</li><li>Cost baseline per feature</li><li>Evaluation sets built</li></ul></div>
+<div><small>Phase 2</small><b>Quick wins</b><ul><li>Context trimming</li><li>Retry limits</li><li>Batch for overnight work</li></ul></div>
+<div><small>Phase 3</small><b>Route</b><ul><li>Model tier per feature</li><li>Effort per feature</li><li>Caching where it pays</li></ul></div>
+<div><small>Phase 4</small><b>Upgrade</b><ul><li>New models on the same sets</li><li>Effort set explicitly</li><li>Switch behind configuration</li></ul></div>
+</div>
+<figcaption>Measurement first, then the cheap fixes, then routing, then the model upgrade on a measured baseline.</figcaption>
+</figure>
+<p>Measurement used two sources that were checked against each other. Inside the product, traces recorded tokens per request, so a single agent action could be costed. The OpenTelemetry GenAI conventions capture this naturally: an agent span with its model calls and token counts<sup class="cite"><a href="#ref-6">6</a></sup>. On the provider side, the Usage and Cost Analytics API reports historical token usage and cost broken down by dimensions such as model, workspace and API key<sup class="cite"><a href="#ref-5">5</a></sup>, which finance used to reconcile the product's own figures with what was billed.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/uk-support-software-leaner-llm-costs/agent-trace-tokens.webp" alt="Trace detail for one agent run showing a duration of 43.46 seconds and 104039 tokens, with the user's input message and the assistant's output" width="1078" height="692" loading="lazy"></div><figcaption>One agent run, with its duration and total tokens on the trace. Once every feature reports this, cost per feature and per tenant is a query, not an estimate. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2026/genai-observability/" target="_blank" rel="noopener">OpenTelemetry blog, Inside the LLM call (James Newton-King)</a> · CC BY 4.0</span></figcaption></figure>
+
+<h2>Key decisions and trade-offs</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Why</th><th>Trade-off</th></tr></thead>
+<tbody>
+<tr><td>One gateway for all AI traffic</td><td>One place for routing, budgets and cost tags</td><td>A new critical service to run and monitor</td></tr>
+<tr><td>Evaluation set per feature</td><td>Every saving proven, not assumed</td><td>Ongoing work to keep sets current</td></tr>
+<tr><td>Effort set per feature</td><td>Simple tasks stop paying for deep reasoning</td><td>More settings to review at each model change</td></tr>
+<tr><td>Caching only where reuse is high</td><td>Writes cost more than normal input</td><td>Per-tenant logic in the gateway</td></tr>
+<tr><td>Batch for overnight summaries</td><td>Half price for work nobody is waiting for</td><td>Summaries can be up to a few hours stale overnight</td></tr>
+<tr><td>Capped retries, then a person</td><td>Stops runaway costs on hard cases</td><td>Agents see more hand-offs at first</td></tr>
+</tbody>
+</table>
+
+<h2>What I'd do again, and differently</h2>
+<p><b>Again:</b> tag every request with feature and tenant before changing anything else. Most of the savings were obvious once cost was visible per feature; without the tags, every discussion was opinion. I would also keep the rule that a saving ships only with its evaluation result.</p>
+<p><b>Differently:</b> build the evaluation sets before the features, not after. Retrofitting them meant reconstructing what "good" had meant for each feature, which took longer than any of the cost work. And bring finance in from the first week: the reconciliation between product telemetry and the provider's cost reports found mis-tagged traffic that would otherwise have distorted the per-feature numbers.</p>
+<p>For more on the cost side, see <a href="https://asksumanta.com/insights/prompt-caching-llm-cost-latency/">prompt caching for cost and latency</a>, <a href="https://asksumanta.com/insights/focus-finops-ai-cost-allocation/">AI cost allocation</a>, <a href="https://asksumanta.com/insights/which-work-to-automate-first-ai-checklist/">which work to automate first</a> and the related case of <a href="https://asksumanta.com/case-studies/india-saas-ai-cost-pass-through-linked-billing/">passing AI costs through to customers</a>.</p>
+<p>If your AI features cost more than they should, see <a href="https://asksumanta.com/ai-solutions/">AI solutions and leaner LLM costs</a> or <a href="https://asksumanta.com/fractional-cto-united-kingdom/">fractional CTO in the United Kingdom</a>. I am based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/case-studies/uk-support-software-leaner-llm-costs/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Long-running report agents that finish their work: durable AI drafting at an Australian engineering consultancy</title><link>https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/australia-engineering-firm-durable-report-agents/</guid><pubDate>Sun, 27 Dec 2026 15:58:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>ai</category><category>llm</category><category>agents</category><category>architecture</category><description>How an Australian engineering consultancy can run long report-drafting agents that survive timeouts, token limits and restarts, with resumable turns and traceable cost.</description><content:encoded><![CDATA[<p><em>An engineering consultancy had built an AI assistant that drafted asset condition reports from inspection data, photos and standards. In demos it was impressive. In production, the longest and most valuable reports were the ones that failed: drafts cut off mid-section, jobs lost when a worker restarted, and costs nobody could attribute. The fix was not a better prompt. It was treating each report as a durable unit of work that could pause, resume and be traced end to end.</em></p><h2>The situation</h2>
 <p>The consultancy inspected bridges, culverts and other civil assets for public and private owners. Engineers captured observations, defect ratings and photographs in the field, then spent days turning them into formal condition reports: asset descriptions, defect schedules, risk ratings, recommended works and references to the relevant standards. An internal team had built an assistant that drafted these reports from the inspection data. Engineers liked it for small assets. For large structures, the reports that would save the most time, it failed often enough that people stopped trusting it.</p>
 <p>The failure analysis found three patterns. Some drafts stopped mid-section and were saved as if complete. Some jobs vanished when a worker was restarted during a deployment. And the finance team could not say what any single report had cost. None of these were model quality problems.</p>
 <p><b>Why now.</b> On 21 December 2026 Anthropic released Claude Opus 5.6 and Sonnet 5.6, warning that code written for earlier models can break, and that structured outputs can now stop with a <code>schema_enforcement_failed</code> stop reason; on 22 December it launched Resumable Messages in beta, which let a response that stops at a token limit, the server timeout or a pause continue from a resumption token<sup class="cite"><a href="#ref-1">1</a></sup>. The upgrade the team wanted, and the feature that addressed its longest failures, arrived in the same week, so the redesign had to happen before the switch.</p>
@@ -3961,84 +4045,4 @@
 
 <h2>What I'd do again, and differently</h2>
 <p>Again: classify before building. The classes answered most of the hard questions, including which vendors were affected. Differently: involve card and fraud vendors earlier. Their onshore options and timelines set the critical path more than our own engineering did. For related patterns, see <a href="https://asksumanta.com/case-studies/multi-cloud-terraform-estate/">a multi-cloud Terraform estate</a>, <a href="https://asksumanta.com/insights/kubernetes-multi-tenancy/">Kubernetes multi-tenancy</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If you run payments or financial data across African markets, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/nigeria-payment-data-localisation-platform/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>From voluntary to mandatory: an open finance platform for a mid-sized Colombian bank</title><link>https://asksumanta.com/case-studies/colombia-open-finance-api-platform/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/colombia-open-finance-api-platform/</guid><pubDate>Fri, 30 Oct 2026 11:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>security</category><category>architecture</category><description>How a mid-sized Colombian bank can prepare for mandatory open finance under Decree 368 of 2026: consent, secure APIs, data receiving and measurable reliability.</description><content:encoded><![CDATA[<p><em>Colombia has made open finance mandatory for supervised financial institutions. A mid-sized bank had to become both a reliable data provider and a capable data receiver, on standards still being written, without building twice. The answer was a platform designed around consent, security profiles and measurable service levels.</em></p><h2>The situation</h2>
-<p>A mid-sized Colombian bank offered current accounts, cards and small business loans. It had taken part in the earlier, voluntary open finance scheme in a limited way: a few partner integrations, each built separately, with its own consent screens and its own security setup. Customer data lived in a core banking system, a card platform and a lending system, each with a different idea of what a "customer" was.</p>
-<p><strong>Why now.</strong> Decree 368 of 2026 made open finance mandatory for institutions supervised by the Financial Superintendence of Colombia (SFC), replacing the voluntary framework<sup class="cite"><a href="#ref-1">1</a></sup>. Supervised entities must act as both data providers and data receivers, and data can only flow with the customer's prior, express and informed consent<sup class="cite"><a href="#ref-2">2</a></sup>. The common technical standards are left to the SFC, and commentary on the decree sets out a deadline in October 2026 for the SFC to publish its schedule for them, with a period for institutions to comply after each standard is issued<sup class="cite"><a href="#ref-3">3</a></sup>. The bank had to start building before the details were final.</p>
-
-<h2>What had to be true</h2>
-<ul>
-<li><strong>One consent model</strong> for every data flow, out and in, that customers can see and revoke.</li>
-<li><strong>Standards-ready APIs</strong>: a canonical internal model that can be mapped to the SFC standards as they arrive.</li>
-<li><strong>Financial-grade security</strong> for every third party, with no bespoke partner setups.</li>
-<li><strong>Measurable reliability</strong>: availability and latency per endpoint, because the regulator will publish indicators.</li>
-<li><strong>Useful received data</strong>: data from other institutions available to credit and product teams, with purpose recorded.</li>
-</ul>
-
-<h2>Architecture</h2>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Participants</small><div class="dgm-nodes"><span>Other banks and fintechs<em>receivers and providers</em></span><span>Customers<em>grant and revoke consent</em></span></div></div>
-<div class="dgm-tier"><small>Edge</small><div class="dgm-nodes"><span class="hl">API gateway<em>Envoy, mTLS, rate limits</em></span><span class="hl">Authorisation server<em>FAPI 2.0 profile</em></span></div></div>
-<div class="dgm-tier"><small>Consent</small><div class="dgm-nodes"><span class="hl">Consent service<em>scope, purpose, expiry, revocation</em></span><span>Customer dashboard<em>see and revoke</em></span></div></div>
-<div class="dgm-tier"><small>Provider</small><div class="dgm-nodes"><span>Data APIs<em>accounts, cards, loans</em></span><span>Canonical model<em>one customer view</em></span><span>Change data capture<em>fresh, not batch</em></span></div></div>
-<div class="dgm-tier"><small>Receiver</small><div class="dgm-nodes"><span>Data client<em>calls other institutions</em></span><span>Received data store<em>purpose-tagged</em></span></div></div>
-<div class="dgm-tier"><small>Operate</small><div class="dgm-nodes"><span>Tracing<em>OpenTelemetry</em></span><span class="hl">Service-level reporting<em>per endpoint</em></span><span>Audit log<em>every access</em></span></div></div>
-</div>
-<figcaption>Provider and receiver share one edge, one consent service and one operations layer.</figcaption>
-</figure>
-
-<h2>The data flow, end to end</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Request</b><span>A receiver asks for access to specific data for a stated purpose</span></li>
-<li><b>Consent</b><span>The customer authenticates with the bank and approves scope and duration</span></li>
-<li class="hl"><b>Token</b><span>A sender-constrained token is issued for that consent only</span></li>
-<li><b>Serve</b><span>The gateway checks token and consent; data APIs answer from the canonical model</span></li>
-<li class="hl"><b>Measure</b><span>Each call is traced and counted against availability and latency targets</span></li>
-<li><b>Revoke</b><span>The customer can withdraw consent; tokens stop working at once</span></li>
-</ol>
-<figcaption>The same path runs in reverse when the bank is the receiver.</figcaption>
-</figure>
-
-<h2>The hard part: building to standards that do not exist yet</h2>
-<p>The decree sets the framework, but the technical standards come later<sup class="cite"><a href="#ref-1">1</a></sup><sup class="cite"><a href="#ref-3">3</a></sup>. Waiting meant missing the window; building to a guess meant rework. The team separated what was certain from what was not.</p>
-<p>Security was the most certain. Open finance schemes around the world converge on financial-grade API profiles, so the authorisation server was built to the OpenID Foundation's FAPI 2.0 Security Profile, with sender-constrained tokens and strong client authentication<sup class="cite"><a href="#ref-4">4</a></sup>. Whatever the local profile adds, most of that work carries over.</p>
-<p>Data formats were the least certain. Instead of exposing internal systems directly, the team built a canonical model of customers, accounts, cards and loans, fed by change data capture from each source system. The public API shapes became a thin mapping layer on top. When the SFC publishes a standard, the change lands in the mapping, not in three core systems. More on that pattern in <a href="https://asksumanta.com/insights/change-data-capture-event-streams/">change data capture and event streams</a> and <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contracts</a>.</p>
-<p>Reliability had to be measurable from day one, because the SFC must publish indicators on the system<sup class="cite"><a href="#ref-2">2</a></sup>. The gateway emits a trace for every call, so availability and latency can be reported per endpoint and per participant, and a slow downstream system shows up in the trace rather than in a complaint<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/colombia-open-finance-api-platform/gateway-tracing.webp" alt="Diagram of two services, each with an Envoy proxy that starts or continues a trace and creates new spans for outgoing calls, with an Istio control plane configuring the OpenTelemetry tracer" width="1200" height="780" loading="lazy"></div><figcaption>Tracing at the edge: every open finance call gets a span at the gateway, so service levels come from real traffic. <span class="credit">Source: <a href="https://opentelemetry.io/blog/2024/new-otel-features-envoy-istio/" target="_blank" rel="noopener">OpenTelemetry blog, Joao Grassi</a> · CC BY 4.0</span></figcaption></figure>
-<div class="callout"><p>When the rules are still being written, build the parts every scheme shares, consent, security and measurement, and keep the parts that will change behind a thin mapping layer.</p></div>
-
-<h2>How it ran</h2>
-<figure class="dgm">
-<div class="dgm-lanes">
-<div class="dgm-lane"><small>Compliance and legal</small><ol><li>Decree and SFC tracking</li><li class="hl">Consent wording and purposes</li><li>Participant agreements</li></ol></div>
-<div class="dgm-lane"><small>Engineering</small><ol><li>Canonical model and CDC</li><li class="hl">Gateway and authorisation server</li><li>Service-level reporting</li></ol></div>
-<div class="dgm-lane"><small>Product and credit</small><ol><li>Receiver use cases</li><li>Customer dashboard</li><li class="hl">Use of received data</li></ol></div>
-</div>
-<figcaption>Compliance owned purpose, engineering owned the platform, product owned the value of received data.</figcaption>
-</figure>
-<figure class="dgm">
-<div class="dgm-phases">
-<div><small>Phase 1</small><b>Foundations</b><ul><li>Consent service</li><li>Authorisation server</li><li>Gateway with tracing</li></ul></div>
-<div><small>Phase 2</small><b>Provide</b><ul><li>Canonical model</li><li>Change data capture</li><li>Account and card APIs</li></ul></div>
-<div><small>Phase 3</small><b>Receive</b><ul><li>Data client</li><li>Purpose-tagged store</li><li>First credit use case</li></ul></div>
-<div><small>Phase 4</small><b>Conform</b><ul><li>Map SFC standards as issued</li><li>Indicator reporting</li><li>Participant onboarding</li></ul></div>
-</div>
-<figcaption>Foundations first; standards mapped in as they are published.</figcaption>
-</figure>
-
-<h2>Key decisions and trade-offs</h2>
-<table class="tbl">
-<thead><tr><th>Decision</th><th>Alternative</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Build to FAPI 2.0 now</td><td>Wait for the local profile</td><td>Security work carries over; waiting costs months</td></tr>
-<tr><td>Canonical model behind thin mappings</td><td>Expose source systems directly</td><td>Standards changes land in one place</td></tr>
-<tr><td>Change data capture</td><td>Nightly batch extracts</td><td>Shared data must be current, and batch hides failures</td></tr>
-<tr><td>One consent service for in and out</td><td>Separate provider and receiver consent</td><td>One place for customers to see and revoke</td></tr>
-<tr><td>Trace every call at the gateway</td><td>Sample or rely on logs</td><td>Regulator indicators need complete, per-endpoint data</td></tr>
-</tbody>
-</table>
-
-<h2>What I'd do again, and differently</h2>
-<p>Again: treat the receiver side as a product, not a compliance task. Data from other institutions is what makes open finance worth the cost, as the <a href="https://asksumanta.com/case-studies/brazil-credit-ai-lgpd-explainability/">Brazilian lender</a> found when it used consented data in credit decisions. Differently: start participant onboarding earlier. Technical integration was faster than agreeing testing and support arrangements with other institutions. Related: <a href="https://asksumanta.com/insights/idempotent-payments-order-pipelines/">idempotent financial pipelines</a> and <a href="https://asksumanta.com/regions/">where I work</a>.</p>
-<p>If you are preparing for open finance in Colombia or elsewhere in Latin America, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/colombia-open-finance-api-platform/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+<p>If you run payments or financial data across African markets, see my <a href="https://asksumanta.com/fractional-cto/">fractional CTO work</a>, or <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p><p><a href="https://asksumanta.com/case-studies/nigeria-payment-data-localisation-platform/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
