@@ -1,6 +1,84 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Wed, 30 Dec 2026 21:30:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>A one-page technology strategy for 2027: bets, forced changes, what you stop, and how you will know</title><link>https://asksumanta.com/insights/one-page-technology-strategy-2027/</link><guid isPermaLink="true">https://asksumanta.com/insights/one-page-technology-strategy-2027/</guid><pubDate>Wed, 30 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>strategy</category><description>A technology strategy that fits on one page: three bets, the forced changes already on the calendar, what you will stop doing and how the board will know it is working.</description><content:encoded><![CDATA[<p><em>Most technology strategies fail in one of two ways. Either they are forty slides nobody reads after the offsite, or they are a list of projects dressed up as direction. A strategy that fits on one page forces the hard choices into the open. This is the template I use with leadership teams at the turn of the year, and why each section earns its place.</em></p><h2>Why one page</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link><description>Articles on AI, data, cloud and technology leadership</description><language>en-gb</language><lastBuildDate>Thu, 31 Dec 2026 21:40:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/insights/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights</title><link>https://asksumanta.com/</link></image><item><title>Data lineage for RAG pipelines: what OpenLineage gives you, and the gap you still have to close</title><link>https://asksumanta.com/insights/data-lineage-rag-pipelines-openlineage/</link><guid isPermaLink="true">https://asksumanta.com/insights/data-lineage-rag-pipelines-openlineage/</guid><pubDate>Thu, 31 Dec 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>ai</category><category>architecture</category><category>governance</category><description>When an AI assistant gives a surprising answer, can you trace it to the source file? How OpenLineage records RAG pipelines, where it stops, and how to close the gap.</description><content:encoded><![CDATA[<p><em>Sooner or later, every retrieval-augmented AI system gets the same question: where did that answer come from? Answering it means tracing a chunk in a vector index back through embedding, chunking, cleaning and extraction to a file in a bucket or a shared drive. Open lineage standards now reach into document pipelines, which is good news. They also stop short of the individual file, by design. Knowing exactly where that line falls is what lets you design the rest.</em></p><p>Most teams think about lineage for tables: which job built this report, and which source fed that job. AI systems add a harder version of the same question. A user flags a wrong answer, a compliance officer asks which documents a model was allowed to see, or a policy is withdrawn and someone has to find every index that still holds it. In each case the trail runs through a document pipeline that, in most organisations, nobody instrumented.</p>
+<p>The good news is that the open lineage standard most data tools already speak now reaches into these pipelines. In November, the OpenLineage project described Docling pipelines, an open-source document curation pipeline for RAG, becoming an OpenLineage producer<sup class="cite"><a href="#ref-2">2</a></sup>. The same post is unusually candid about where the model stops. That boundary is the useful part.</p>
+
+<h2>Two different questions</h2>
+<p>It helps to separate two things that both get called lineage.</p>
+<ul>
+<li><b>Pipeline lineage</b> answers: which job runs read which collections and wrote to which indexes, when, with what code, and did they succeed? It is about processes and datasets.</li>
+<li><b>Record provenance</b> answers: this specific chunk, in this answer, came from which file, which version of it, and which run? It is about individual items.</li>
+</ul>
+<p>A lineage standard is built for the first. RAG governance needs both. Most of the design mistakes I see come from expecting one tool to do the other's job.</p>
+
+<h2>What OpenLineage records</h2>
+<p>The core model is small. A <b>run event</b> describes an observed state of a job run; producers must send at least a START event and a COMPLETE, FAIL or ABORT event. A <b>job</b> is a process that consumes and produces datasets, named within a namespace. A <b>dataset</b> is an abstract representation of data, named from its physical location. A <b>run</b> is one execution of a job, identified by a UUID. Everything else is attached as <b>facets</b>: pieces of metadata on a run, a job or a dataset<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/data-lineage-rag-pipelines-openlineage/openlineage-model.webp" alt="The OpenLineage core model: a run state update with a transition and event time points to a run (run id), a job (namespace and job name) and input and output datasets (namespace and dataset name), each of which can carry facets" width="1280" height="817" loading="lazy"></div><figcaption>The OpenLineage core model: every run state update names a run, a job and its input and output datasets, and each can carry facets. <span class="credit">Source: <a href="https://github.com/OpenLineage/OpenLineage/blob/main/spec/OpenLineage.md" target="_blank" rel="noopener">OpenLineage specification</a> · Apache 2.0</span></figcaption></figure>
+<p>The standard facets map neatly onto questions an AI governance review will ask. A few that matter most for document pipelines<sup class="cite"><a href="#ref-1">1</a></sup>:</p>
+<table class="tbl">
+<thead><tr><th>Facet</th><th>What it captures</th><th>The question it answers</th></tr></thead>
+<tbody>
+<tr><td>sourceCodeLocation</td><td>Code location and version, such as a git sha</td><td>Which version of the chunking logic built this index?</td></tr>
+<tr><td>parent</td><td>The parent job and run that spawned this run</td><td>Which flow run did this extraction step belong to?</td></tr>
+<tr><td>version (dataset)</td><td>Dataset version where the store defines one, such as an Iceberg snapshot ID</td><td>Exactly which state of the table was read?</td></tr>
+<tr><td>dataQualityAssertions</td><td>Results of data tests on an input</td><td>Did the source pass its checks before it was indexed?</td></tr>
+<tr><td>outputStatistics</td><td>Rows and bytes written</td><td>Why does the index hold fewer items than last week?</td></tr>
+<tr><td>errorMessage</td><td>The error, and optionally a stack trace, on failure</td><td>What broke, and in which step?</td></tr>
+</tbody>
+</table>
+<p>Column-level lineage adds one detail that matters for personal data. Each field dependency can be marked as a DIRECT or INDIRECT transformation, with a flag saying whether it masks the data, for example a hash of personal data<sup class="cite"><a href="#ref-3">3</a></sup>. For structured sources feeding an AI system, that is a way to show, rather than assert, that a sensitive column was masked before it reached the model.</p>
+<p>Because it is a standard, the events are not tied to one tool. Marquez is the reference implementation that collects and visualises them, and the project is an LF AI &amp; Data Foundation Graduate project<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+
+<h2>Where it stops: the individual file</h2>
+<p>The Docling pipelines integration emits lineage at two levels. Flow level, the default, reports each pipeline run as one job: where the documents came from, where results were written, whether the run succeeded and how many documents were processed, failed or skipped. Operator level adds a nested job for every step, such as extraction, chunking or deduplication, each with its own inputs, outputs, metrics and errors, at the cost of more events<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>In both modes, lineage is aggregated per run. The post explains why: a dataset is an entry in an event's inputs or outputs, an event is a single JSON document, and one run can process thousands to millions of files. Listing each file as a dataset would make events too large to emit, store or process. So a source is represented as one dataset, such as a folder or bucket prefix, and lineage stops at the collection, not the file. The authors note that the same trade-off applies to any producer handling very large numbers of files<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<div class="callout"><p>That is the right design for a lineage standard, and it means the question "which exact file produced this answer?" has to be answered somewhere else. The natural place is the index itself.</p></div>
+
+<h2>Closing the gap: two layers that meet at the run ID</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Answer</small><div class="dgm-nodes"><span class="hl">Cited chunks<em>returned with every answer</em></span><span>Answer log<em>chunk IDs per response</em></span></div></div>
+<div class="dgm-tier"><small>Record provenance</small><div class="dgm-nodes"><span class="hl">Chunk metadata<em>source ID, version, run ID</em></span><span>Index<em>vector and keyword</em></span></div></div>
+<div class="dgm-tier"><small>Pipeline lineage</small><div class="dgm-nodes"><span>Run events<em>START, COMPLETE, FAIL</em></span><span>Facets<em>code version, quality, counts</em></span><span>Lineage store<em>any compatible backend</em></span></div></div>
+<div class="dgm-tier"><small>Sources</small><div class="dgm-nodes"><span>Buckets and drives<em>one dataset per collection</em></span><span>Tables<em>with snapshot versions</em></span></div></div>
+</div>
+<figcaption>Pipeline lineage covers runs and collections; record provenance covers individual chunks. The run ID stored on every chunk joins the two.</figcaption>
+</figure>
+<p>The pattern I recommend is simple. Let the lineage standard do pipeline lineage, and make every chunk carry enough metadata to point back into it. At minimum, each chunk stores:</p>
+<ul>
+<li><b>A stable source document ID</b>, not just a path, so a renamed file is still the same document.</li>
+<li><b>The source version</b>: a version ID, content hash or modification time.</li>
+<li><b>The run ID</b> of the pipeline run that produced it, the same UUID that appears in the lineage events.</li>
+<li><b>The chunking and embedding configuration</b>, or a reference to it, so chunks built under different settings can be found and rebuilt.</li>
+</ul>
+<p>With that, any answer can be traced: the answer log lists chunk IDs, each chunk names its file, version and run, and the run's lineage shows the code version, the quality checks and every step it passed through. Neither layer has to do the other's job.</p>
+
+<h2>The trace, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Ingest</b><span>Collection read as one dataset; START event with code version</span></li>
+<li><b>Extract</b><span>Each document gets a stable ID and source version</span></li>
+<li class="hl"><b>Clean and redact</b><span>Quality and redaction results recorded as facets on the run</span></li>
+<li><b>Chunk and embed</b><span>Every chunk stamped with source ID, version and run ID</span></li>
+<li><b>Index</b><span>COMPLETE event with counts written; index named as an output dataset</span></li>
+<li class="hl"><b>Answer</b><span>Response logs the chunk IDs it used, so the trail starts from the answer</span></li>
+</ol>
+<figcaption>What gets recorded at each step, so a single answer can be followed back to a file and a run.</figcaption>
+</figure>
+
+<h2>Where this pays off</h2>
+<p><b>Withdrawn or corrected documents.</b> The Docling post lists this first: when a document is corrected or withdrawn at the source, which runs and downstream indexes are affected<sup class="cite"><a href="#ref-2">2</a></sup>? Pipeline lineage tells you which indexes were fed from that collection. Chunk metadata tells you exactly which chunks to delete or rebuild. The same two steps support erasure requests, which I cover for tables in <a href="https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/">right to erasure in an Iceberg lakehouse</a>.</p>
+<p><b>Silent quality drops.</b> When an index suddenly holds fewer chunks, operator-level lineage shows which step dropped documents: a filter, deduplication or an extraction failure<sup class="cite"><a href="#ref-2">2</a></sup>. Turn it on when investigating, and keep flow level for day-to-day monitoring.</p>
+<p><b>Shared indexes.</b> Several flows often write into the same index. Lineage shows who feeds it and who depends on it, which is the conversation a <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contract</a> should formalise.</p>
+
+<h2>Mistakes to avoid</h2>
+<ul>
+<li><b>Trying to list every file as a dataset.</b> Events become too large, as the Docling authors explain. Keep files in chunk metadata.</li>
+<li><b>Using file paths as identifiers.</b> Paths change. Use a stable document ID from the source system and store the path as an attribute.</li>
+<li><b>Not logging which chunks an answer used.</b> Without that, the trail has no starting point, however good the pipeline lineage is.</li>
+<li><b>Treating lineage as a dashboard project.</b> Its value is in answering specific questions quickly. Write the five questions you need to answer first, then check the events and metadata can answer them.</li>
+</ul>
+<p>For the retrieval side of the same systems, see <a href="https://asksumanta.com/insights/choosing-embedding-models-rag/">choosing embedding models for RAG</a> and <a href="https://asksumanta.com/insights/graphrag-when-it-beats-vector-rag/">when GraphRAG beats vector RAG</a>. If you are building AI on documents and need it to stand up to an audit, see <a href="https://asksumanta.com/ai-architect/">AI architecture</a> or <a href="https://asksumanta.com/ai-solutions/">AI solutions</a>. I am based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/insights/data-lineage-rag-pipelines-openlineage/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>A one-page technology strategy for 2027: bets, forced changes, what you stop, and how you will know</title><link>https://asksumanta.com/insights/one-page-technology-strategy-2027/</link><guid isPermaLink="true">https://asksumanta.com/insights/one-page-technology-strategy-2027/</guid><pubDate>Wed, 30 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>leadership</category><category>strategy</category><description>A technology strategy that fits on one page: three bets, the forced changes already on the calendar, what you will stop doing and how the board will know it is working.</description><content:encoded><![CDATA[<p><em>Most technology strategies fail in one of two ways. Either they are forty slides nobody reads after the offsite, or they are a list of projects dressed up as direction. A strategy that fits on one page forces the hard choices into the open. This is the template I use with leadership teams at the turn of the year, and why each section earns its place.</em></p><h2>Why one page</h2>
 <p>A strategy is a set of choices about where to spend limited people, money and attention. Long documents hide the choices because there is room to say yes to everything. One page does not have that room. If a priority does not fit, it was not a priority; if a risk is not on the page, nobody will own it.</p>
 <p>The page is also the thing a board, a new hire and an investor can all read in five minutes and argue with. That is the point. A strategy nobody can disagree with is not saying anything.</p>
 
@@ -3003,68 +3081,4 @@
 <li>Capacity planners: stress-test multi-year AI commitments against lower usage and newer hardware.</li>
 </ul>
 <p>I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. If any of these lands on your desk this week, <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-25/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Materialise or infer? Three ways to handle hierarchies in a knowledge graph</title><link>https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/</link><guid isPermaLink="true">https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/</guid><pubDate>Tue, 24 Nov 2026 21:20:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>knowledge-graph</category><category>ontology</category><category>architecture</category><description>Should a knowledge graph store every ancestor link, compute them at query time or let a reasoner infer them? A comparison of the three, with a real example from OMOP.</description><content:encoded><![CDATA[<p><em>Almost every useful knowledge graph has hierarchies: product categories, organisational units, diagnoses, regulations. The moment someone asks for everything under a node, you face a design choice that shapes performance, correctness and cost for years: store every ancestor relationship, walk the hierarchy at query time, or let a reasoner infer it. Here is how the three compare, using one of the largest production examples in healthcare.</em></p><section class="block">
-<h2>The question every hierarchy eventually gets</h2>
-<p>"Show me everything under this." Every patient with any form of heart disease. Every product in any subcategory of outdoor equipment. Every control that inherits from a regulation's article. Direct parent links answer "what is immediately above this?". They do not answer "what is anywhere below this?" without walking the tree.</p>
-<p>There are three ways to provide that answer, and real systems usually combine them. The right mix depends on how often the hierarchy changes, how deep it is, how often deep questions are asked and how many kinds of relationship need to combine.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Materialise</small><div class="dgm-nodes"><span class="hl">Closure table<em>every ancestor pair stored</em></span><span>Fast reads<em>one lookup</em></span><span>Costly change<em>recompute on update</em></span></div></div>
-<div class="dgm-tier"><small>Compute at query time</small><div class="dgm-nodes"><span class="hl">Recursive queries<em>property paths, recursive CTEs</em></span><span>Always current<em>no rebuild</em></span><span>Slower deep reads<em>walk each time</em></span></div></div>
-<div class="dgm-tier"><small>Reason</small><div class="dgm-nodes"><span class="hl">Rule-based inference<em>RDFS, OWL 2 RL</em></span><span>Combines rules<em>not just one hierarchy</em></span><span>Needs discipline<em>profiles, testing</em></span></div></div>
-</div>
-<figcaption>Three ways to answer "everything under this", each trading freshness, speed and expressiveness differently.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>Option 1: materialise the closure</h2>
-<p>The OMOP Standardized Vocabularies are a good production example. Direct hierarchical links between clinical concepts are stored as "Is a" and "Subsumes" relationships, and every higher-degree ancestry is inferred and stored in a separate CONCEPT_ANCESTOR table, with the minimum and maximum number of steps between ancestor and descendant<sup class="cite"><a href="#ref-1">1</a></sup>. Every concept is also stored as its own descendant at zero steps, which makes "this concept or anything below it" a single join.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/materialise-or-infer-knowledge-graph-hierarchies/concept-ancestor.webp" alt="Diagram of the hierarchy above and below atrial fibrillation, from specific types such as persistent and paroxysmal atrial fibrillation up through fibrillation, supraventricular arrhythmia, cardiac arrhythmia and heart disease to disease of the cardiovascular system, with labels for concepts, direct relationships, ancestry relationships and levels of separation" width="1200" height="784" loading="lazy"></div><figcaption>Direct relationships plus a materialised ancestor table with levels of separation: how OMOP answers "everything under this" in one lookup. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/StandardizedVocabularies.html" target="_blank" rel="noopener">The Book of OHDSI, Standardized Vocabularies</a> · CC0 1.0</span></figcaption></figure>
-<p>This works because the vocabulary changes in releases, not continuously, and because cohort definitions query descendants constantly. Rebuilding the closure at release time is cheap compared with walking the hierarchy in every analytical query across many databases. The trade-off is that the closure is only as current as the last rebuild, and its size grows with depth and breadth.</p>
-</section>
-
-<section class="block">
-<h2>Option 2: compute at query time</h2>
-<p>Graph and relational query languages can walk hierarchies directly. SPARQL 1.1 property paths let a query follow a relationship one or more times, such as every subclass of a class at any depth<sup class="cite"><a href="#ref-2">2</a></sup>. In SQL, a recursive common table expression does the same over a parent-child table<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p>The advantage is that answers always reflect the current data, with nothing to rebuild. The cost is paid on every deep query, and it grows with depth, fan-out and concurrency. For a hierarchy of a few levels that changes daily, such as an organisation chart or a product catalogue under active editing, this is often the right default.</p>
-</section>
-
-<section class="block">
-<h2>Option 3: let a reasoner infer</h2>
-<p>Reasoning goes further than one hierarchy. RDF Schema semantics already define entailments such as subclass transitivity and inheriting types through subclass relationships<sup class="cite"><a href="#ref-4">4</a></sup>. OWL adds property characteristics, equivalences and more, and its profiles exist to keep reasoning tractable: OWL 2 RL, for example, is designed so that inference can be implemented with rule-based technology<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<p>This earns its keep when several rules interact: a part-of relationship that is transitive, combined with a subclass hierarchy, combined with an equivalence between two vocabularies. Writing those combinations into queries by hand is where errors creep in. The discipline required is real: choose a profile, test inferences against expected results, and watch for unintended conclusions from loosely modelled axioms. See <a href="https://asksumanta.com/insights/skos-vs-owl-enterprise-taxonomies/">SKOS versus OWL</a> and <a href="https://asksumanta.com/insights/shacl-validation-knowledge-graphs/">SHACL validation</a>.</p>
-</section>
-
-<section class="block">
-<h2>Side by side</h2>
-<table class="tbl">
-<thead><tr><th>Question</th><th>Materialise</th><th>Compute at query time</th><th>Reason</th></tr></thead>
-<tbody>
-<tr><td>Read speed for deep queries</td><td>Fastest</td><td>Slows with depth</td><td>Fast if results are materialised</td></tr>
-<tr><td>Freshness</td><td>As of last rebuild</td><td>Always current</td><td>As of last inference run, or live if computed</td></tr>
-<tr><td>Change cost</td><td>Rebuild affected closure</td><td>None</td><td>Re-run inference</td></tr>
-<tr><td>Storage</td><td>Grows with depth and breadth</td><td>Minimal</td><td>Grows with inferred facts</td></tr>
-<tr><td>Expressiveness</td><td>One relationship type at a time</td><td>What you write in the query</td><td>Rules combine across relationships</td></tr>
-<tr><td>Best fit</td><td>Released vocabularies, analytics</td><td>Small or fast-changing hierarchies</td><td>Interacting rules, multiple ontologies</td></tr>
-</tbody>
-</table>
-</section>
-
-<section class="block">
-<h2>How I choose</h2>
-<figure class="dgm">
-<ol class="dgm-flow g3">
-<li><b>Change rate</b><span>Does the hierarchy change in releases or continuously?</span></li>
-<li><b>Query shape</b><span>How often are deep "everything under" questions asked?</span></li>
-<li class="hl"><b>Rule count</b><span>Is it one hierarchy, or several relationships that must combine?</span></li>
-<li><b>Scale</b><span>How large would the closure or inferred graph become?</span></li>
-<li class="hl"><b>Hybrid</b><span>Materialise the hot, stable paths; compute or reason over the rest</span></li>
-<li><b>Test</b><span>Keep expected answers as tests, whichever approach you choose</span></li>
-</ol>
-<figcaption>Most production graphs end up hybrid: materialise what is stable and hot, compute what changes.</figcaption>
-</figure>
-<div class="callout"><p>Whatever you choose, store levels of separation or provenance with inferred links. "Is this a direct child or five steps away?" is a question users ask, and it is expensive to answer after the fact.</p></div>
-<p>The same thinking applies when graphs feed AI systems. A retrieval layer that expands "heart disease" to its descendants before searching documents needs fast, correct closure, which is why materialised hierarchies often sit underneath <a href="https://asksumanta.com/insights/graphrag-when-it-beats-vector-rag/">GraphRAG</a> and <a href="https://asksumanta.com/insights/text-to-sql-semantic-layer/">semantic layers</a>. For background, see <a href="https://asksumanta.com/insights/ontology-vs-knowledge-graph-vs-semantic-layer/">ontology versus knowledge graph versus semantic layer</a> and <a href="https://asksumanta.com/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies in OMOP</a>.</p>
-<p>If you are designing a knowledge graph that has to be both correct and fast, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/materialise-or-infer-knowledge-graph-hierarchies/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/tech-news-2026-11-25/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

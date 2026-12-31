@@ -1,6 +1,84 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/assets/feed.xsl"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Thu, 31 Dec 2026 15:50:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Instant euro payments for an e-money institution: getting a batch payments platform ready for ten seconds, around the clock</title><link>https://asksumanta.com/case-studies/eu-emi-instant-payments-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/eu-emi-instant-payments-readiness/</guid><pubDate>Thu, 31 Dec 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>architecture</category><category>platform</category><category>regulation</category><description>How a euro-area e-money institution can get ready to send and receive instant euro payments by April 2027: payee checks, daily screening, a real-time ledger and 24/7 ops.</description><content:encoded><![CDATA[<p><em>An e-money institution licensed in Lithuania gave business customers across the euro area their own IBANs, cards and payment APIs. Its outgoing euro transfers ran in batches through a sponsor bank, its ledger closed overnight and its sanctions checks ran on each payment after it was queued. Under the EU Instant Payments Regulation, that model had a deadline. The work was to make the platform send and receive instant euro payments every hour of every day, without breaking anything for customers who were happy with batch.</em></p><h2>The situation</h2>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link><description>Fractional CTO and AI architect: insights, case studies and daily tech news.</description><language>en-gb</language><lastBuildDate>Thu, 31 Dec 2026 21:40:00 +0400</lastBuildDate><atom:link href="https://asksumanta.com/feed.xml" rel="self" type="application/rss+xml"/><image><url>https://asksumanta.com/assets/apple-touch-icon.png</url><title>Sumanta Mukhopadhyay: Insights and case studies</title><link>https://asksumanta.com/</link></image><item><title>Data lineage for RAG pipelines: what OpenLineage gives you, and the gap you still have to close</title><link>https://asksumanta.com/insights/data-lineage-rag-pipelines-openlineage/</link><guid isPermaLink="true">https://asksumanta.com/insights/data-lineage-rag-pipelines-openlineage/</guid><pubDate>Thu, 31 Dec 2026 21:40:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>data</category><category>ai</category><category>architecture</category><category>governance</category><description>When an AI assistant gives a surprising answer, can you trace it to the source file? How OpenLineage records RAG pipelines, where it stops, and how to close the gap.</description><content:encoded><![CDATA[<p><em>Sooner or later, every retrieval-augmented AI system gets the same question: where did that answer come from? Answering it means tracing a chunk in a vector index back through embedding, chunking, cleaning and extraction to a file in a bucket or a shared drive. Open lineage standards now reach into document pipelines, which is good news. They also stop short of the individual file, by design. Knowing exactly where that line falls is what lets you design the rest.</em></p><p>Most teams think about lineage for tables: which job built this report, and which source fed that job. AI systems add a harder version of the same question. A user flags a wrong answer, a compliance officer asks which documents a model was allowed to see, or a policy is withdrawn and someone has to find every index that still holds it. In each case the trail runs through a document pipeline that, in most organisations, nobody instrumented.</p>
+<p>The good news is that the open lineage standard most data tools already speak now reaches into these pipelines. In November, the OpenLineage project described Docling pipelines, an open-source document curation pipeline for RAG, becoming an OpenLineage producer<sup class="cite"><a href="#ref-2">2</a></sup>. The same post is unusually candid about where the model stops. That boundary is the useful part.</p>
+
+<h2>Two different questions</h2>
+<p>It helps to separate two things that both get called lineage.</p>
+<ul>
+<li><b>Pipeline lineage</b> answers: which job runs read which collections and wrote to which indexes, when, with what code, and did they succeed? It is about processes and datasets.</li>
+<li><b>Record provenance</b> answers: this specific chunk, in this answer, came from which file, which version of it, and which run? It is about individual items.</li>
+</ul>
+<p>A lineage standard is built for the first. RAG governance needs both. Most of the design mistakes I see come from expecting one tool to do the other's job.</p>
+
+<h2>What OpenLineage records</h2>
+<p>The core model is small. A <b>run event</b> describes an observed state of a job run; producers must send at least a START event and a COMPLETE, FAIL or ABORT event. A <b>job</b> is a process that consumes and produces datasets, named within a namespace. A <b>dataset</b> is an abstract representation of data, named from its physical location. A <b>run</b> is one execution of a job, identified by a UUID. Everything else is attached as <b>facets</b>: pieces of metadata on a run, a job or a dataset<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/data-lineage-rag-pipelines-openlineage/openlineage-model.webp" alt="The OpenLineage core model: a run state update with a transition and event time points to a run (run id), a job (namespace and job name) and input and output datasets (namespace and dataset name), each of which can carry facets" width="1280" height="817" loading="lazy"></div><figcaption>The OpenLineage core model: every run state update names a run, a job and its input and output datasets, and each can carry facets. <span class="credit">Source: <a href="https://github.com/OpenLineage/OpenLineage/blob/main/spec/OpenLineage.md" target="_blank" rel="noopener">OpenLineage specification</a> · Apache 2.0</span></figcaption></figure>
+<p>The standard facets map neatly onto questions an AI governance review will ask. A few that matter most for document pipelines<sup class="cite"><a href="#ref-1">1</a></sup>:</p>
+<table class="tbl">
+<thead><tr><th>Facet</th><th>What it captures</th><th>The question it answers</th></tr></thead>
+<tbody>
+<tr><td>sourceCodeLocation</td><td>Code location and version, such as a git sha</td><td>Which version of the chunking logic built this index?</td></tr>
+<tr><td>parent</td><td>The parent job and run that spawned this run</td><td>Which flow run did this extraction step belong to?</td></tr>
+<tr><td>version (dataset)</td><td>Dataset version where the store defines one, such as an Iceberg snapshot ID</td><td>Exactly which state of the table was read?</td></tr>
+<tr><td>dataQualityAssertions</td><td>Results of data tests on an input</td><td>Did the source pass its checks before it was indexed?</td></tr>
+<tr><td>outputStatistics</td><td>Rows and bytes written</td><td>Why does the index hold fewer items than last week?</td></tr>
+<tr><td>errorMessage</td><td>The error, and optionally a stack trace, on failure</td><td>What broke, and in which step?</td></tr>
+</tbody>
+</table>
+<p>Column-level lineage adds one detail that matters for personal data. Each field dependency can be marked as a DIRECT or INDIRECT transformation, with a flag saying whether it masks the data, for example a hash of personal data<sup class="cite"><a href="#ref-3">3</a></sup>. For structured sources feeding an AI system, that is a way to show, rather than assert, that a sensitive column was masked before it reached the model.</p>
+<p>Because it is a standard, the events are not tied to one tool. Marquez is the reference implementation that collects and visualises them, and the project is an LF AI &amp; Data Foundation Graduate project<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+
+<h2>Where it stops: the individual file</h2>
+<p>The Docling pipelines integration emits lineage at two levels. Flow level, the default, reports each pipeline run as one job: where the documents came from, where results were written, whether the run succeeded and how many documents were processed, failed or skipped. Operator level adds a nested job for every step, such as extraction, chunking or deduplication, each with its own inputs, outputs, metrics and errors, at the cost of more events<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>In both modes, lineage is aggregated per run. The post explains why: a dataset is an entry in an event's inputs or outputs, an event is a single JSON document, and one run can process thousands to millions of files. Listing each file as a dataset would make events too large to emit, store or process. So a source is represented as one dataset, such as a folder or bucket prefix, and lineage stops at the collection, not the file. The authors note that the same trade-off applies to any producer handling very large numbers of files<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<div class="callout"><p>That is the right design for a lineage standard, and it means the question "which exact file produced this answer?" has to be answered somewhere else. The natural place is the index itself.</p></div>
+
+<h2>Closing the gap: two layers that meet at the run ID</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Answer</small><div class="dgm-nodes"><span class="hl">Cited chunks<em>returned with every answer</em></span><span>Answer log<em>chunk IDs per response</em></span></div></div>
+<div class="dgm-tier"><small>Record provenance</small><div class="dgm-nodes"><span class="hl">Chunk metadata<em>source ID, version, run ID</em></span><span>Index<em>vector and keyword</em></span></div></div>
+<div class="dgm-tier"><small>Pipeline lineage</small><div class="dgm-nodes"><span>Run events<em>START, COMPLETE, FAIL</em></span><span>Facets<em>code version, quality, counts</em></span><span>Lineage store<em>any compatible backend</em></span></div></div>
+<div class="dgm-tier"><small>Sources</small><div class="dgm-nodes"><span>Buckets and drives<em>one dataset per collection</em></span><span>Tables<em>with snapshot versions</em></span></div></div>
+</div>
+<figcaption>Pipeline lineage covers runs and collections; record provenance covers individual chunks. The run ID stored on every chunk joins the two.</figcaption>
+</figure>
+<p>The pattern I recommend is simple. Let the lineage standard do pipeline lineage, and make every chunk carry enough metadata to point back into it. At minimum, each chunk stores:</p>
+<ul>
+<li><b>A stable source document ID</b>, not just a path, so a renamed file is still the same document.</li>
+<li><b>The source version</b>: a version ID, content hash or modification time.</li>
+<li><b>The run ID</b> of the pipeline run that produced it, the same UUID that appears in the lineage events.</li>
+<li><b>The chunking and embedding configuration</b>, or a reference to it, so chunks built under different settings can be found and rebuilt.</li>
+</ul>
+<p>With that, any answer can be traced: the answer log lists chunk IDs, each chunk names its file, version and run, and the run's lineage shows the code version, the quality checks and every step it passed through. Neither layer has to do the other's job.</p>
+
+<h2>The trace, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Ingest</b><span>Collection read as one dataset; START event with code version</span></li>
+<li><b>Extract</b><span>Each document gets a stable ID and source version</span></li>
+<li class="hl"><b>Clean and redact</b><span>Quality and redaction results recorded as facets on the run</span></li>
+<li><b>Chunk and embed</b><span>Every chunk stamped with source ID, version and run ID</span></li>
+<li><b>Index</b><span>COMPLETE event with counts written; index named as an output dataset</span></li>
+<li class="hl"><b>Answer</b><span>Response logs the chunk IDs it used, so the trail starts from the answer</span></li>
+</ol>
+<figcaption>What gets recorded at each step, so a single answer can be followed back to a file and a run.</figcaption>
+</figure>
+
+<h2>Where this pays off</h2>
+<p><b>Withdrawn or corrected documents.</b> The Docling post lists this first: when a document is corrected or withdrawn at the source, which runs and downstream indexes are affected<sup class="cite"><a href="#ref-2">2</a></sup>? Pipeline lineage tells you which indexes were fed from that collection. Chunk metadata tells you exactly which chunks to delete or rebuild. The same two steps support erasure requests, which I cover for tables in <a href="https://asksumanta.com/insights/right-to-erasure-lakehouse-iceberg/">right to erasure in an Iceberg lakehouse</a>.</p>
+<p><b>Silent quality drops.</b> When an index suddenly holds fewer chunks, operator-level lineage shows which step dropped documents: a filter, deduplication or an extraction failure<sup class="cite"><a href="#ref-2">2</a></sup>. Turn it on when investigating, and keep flow level for day-to-day monitoring.</p>
+<p><b>Shared indexes.</b> Several flows often write into the same index. Lineage shows who feeds it and who depends on it, which is the conversation a <a href="https://asksumanta.com/insights/data-contracts-playbook/">data contract</a> should formalise.</p>
+
+<h2>Mistakes to avoid</h2>
+<ul>
+<li><b>Trying to list every file as a dataset.</b> Events become too large, as the Docling authors explain. Keep files in chunk metadata.</li>
+<li><b>Using file paths as identifiers.</b> Paths change. Use a stable document ID from the source system and store the path as an attribute.</li>
+<li><b>Not logging which chunks an answer used.</b> Without that, the trail has no starting point, however good the pipeline lineage is.</li>
+<li><b>Treating lineage as a dashboard project.</b> Its value is in answering specific questions quickly. Write the five questions you need to answer first, then check the events and metadata can answer them.</li>
+</ul>
+<p>For the retrieval side of the same systems, see <a href="https://asksumanta.com/insights/choosing-embedding-models-rag/">choosing embedding models for RAG</a> and <a href="https://asksumanta.com/insights/graphrag-when-it-beats-vector-rag/">when GraphRAG beats vector RAG</a>. If you are building AI on documents and need it to stand up to an audit, see <a href="https://asksumanta.com/ai-architect/">AI architecture</a> or <a href="https://asksumanta.com/ai-solutions/">AI solutions</a>. I am based in India, the United States and the UAE, working globally.</p><p><a href="https://asksumanta.com/insights/data-lineage-rag-pipelines-openlineage/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Instant euro payments for an e-money institution: getting a batch payments platform ready for ten seconds, around the clock</title><link>https://asksumanta.com/case-studies/eu-emi-instant-payments-readiness/</link><guid isPermaLink="true">https://asksumanta.com/case-studies/eu-emi-instant-payments-readiness/</guid><pubDate>Thu, 31 Dec 2026 15:50:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>fintech</category><category>architecture</category><category>platform</category><category>regulation</category><description>How a euro-area e-money institution can get ready to send and receive instant euro payments by April 2027: payee checks, daily screening, a real-time ledger and 24/7 ops.</description><content:encoded><![CDATA[<p><em>An e-money institution licensed in Lithuania gave business customers across the euro area their own IBANs, cards and payment APIs. Its outgoing euro transfers ran in batches through a sponsor bank, its ledger closed overnight and its sanctions checks ran on each payment after it was queued. Under the EU Instant Payments Regulation, that model had a deadline. The work was to make the platform send and receive instant euro payments every hour of every day, without breaking anything for customers who were happy with batch.</em></p><h2>The situation</h2>
 <p>The company is an e-money institution licensed in Lithuania, serving small businesses and marketplaces across the euro area. Customers hold IBAN accounts, issue cards and move money through an API. Card processing was already real time. Euro transfers were not: outgoing payments were collected into batches and sent through a sponsor bank several times a day, incoming instant payments were accepted by the sponsor and only appeared on the customer's balance after the next ledger run, and the ledger itself closed overnight.</p>
 <p>Several parts of the platform quietly assumed there would be a quiet hour. Sanctions screening ran on each queued payment and could wait for a person to clear a hit. Fraud rules ran after the batch was built. The safeguarding reconciliation ran once a day. Releases were done on Sunday mornings, when nothing was supposed to be happening.</p>
 <p><b>Why now:</b> under the EU Instant Payments Regulation, payment and e-money institutions in the euro area must be able to send and receive instant euro credit transfers by 9 April 2027. Instant transfers must be available around the clock, the payee's provider must make the funds available within ten seconds, they cannot cost more than a standard transfer, and payers must be offered verification of payee for standard and instant transfers alike<sup class="cite"><a href="#ref-1">1</a></sup>. Commentators have pointed out that while PSD3 itself sets no 2027 deadline, several other EU payment rules do, and instant payments is the one that changes how platforms are built<sup class="cite"><a href="#ref-2">2</a></sup>. With about three months to go, this was no longer a roadmap item.</p>
@@ -3310,82 +3388,4 @@
 <h2>The CTO's take</h2>
 <p>The question I ask teams is not "can we run Postgres on Kubernetes?" but "when did we last restore production from backup, and how long did it take?" If nobody knows, a managed service is the safer choice for now, whatever the platform roadmap says. Teams that can answer it confidently are usually ready for an operator, and gain real consistency from running data on the same platform as everything else.</p>
 <p>If you are deciding where your data layer should run, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/databases-on-kubernetes-managed-operator-vm/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item><item><title>Designing an OMOP ETL: scan, specify, map, then build</title><link>https://asksumanta.com/insights/designing-an-omop-etl/</link><guid isPermaLink="true">https://asksumanta.com/insights/designing-an-omop-etl/</guid><pubDate>Sat, 05 Dec 2026 21:30:00 +0400</pubDate><dc:creator>Sumanta Mukhopadhyay</dc:creator><category>healthcare</category><category>omop</category><category>data</category><description>An OMOP ETL succeeds or fails at design time. How to scan the source, write the specification, map codes with Usagi and plan for vocabulary updates before writing code.</description><content:encoded><![CDATA[<p><em>Most OMOP conversions that go wrong do not fail in the SQL. They fail earlier, when nobody wrote down what a source field means, which codes matter, or what happens when the vocabulary changes next quarter. The OHDSI community has a well-tested answer: separate the design of the ETL from its implementation, and treat code mapping and maintenance as work in their own right. This is how that process works and where I would put the effort.</em></p><section class="block">
-<h2>Design and build are different jobs</h2>
-<p>The <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">ETL chapter of The Book of OHDSI</a> describes four steps, each owned by different people:</p>
-<ol>
-<li>Data experts and CDM experts design the ETL together.</li>
-<li>People with medical knowledge create the code mappings.</li>
-<li>A technical person implements the ETL.</li>
-<li>Everyone is involved in quality control.</li>
-</ol>
-<p>The point of the split is focus. Designing requires deep knowledge of the source and of the <a href="https://ohdsi.github.io/CommonDataModel/" target="_blank" rel="noopener">OMOP Common Data Model</a>; implementing requires knowing how to move large volumes of data efficiently. Doing both at once, the chapter warns, is how teams get stuck in detail before the logic is agreed<sup class="cite"><a href="#ref-1">1</a></sup>. In practice the most expensive mistake I see is a team writing transformation code from a verbal briefing, then discovering weeks later that a field meant something else.</p>
-<figure class="dgm">
-<div class="dgm-stack">
-<div class="dgm-tier"><small>Design</small><span class="dgm-nodes"><span class="hl">White Rabbit scan</span><span>Rabbit-in-a-Hat specification</span></span></div>
-<div class="dgm-tier"><small>Map</small><span class="dgm-nodes"><span>Existing vocabulary mappings</span><span class="hl">Usagi for local codes</span><span>source_to_concept_map</span></span></div>
-<div class="dgm-tier"><small>Build</small><span class="dgm-nodes"><span>SQL, Spark or any stack the team knows</span><span>Intermediate tables</span></span></div>
-<div class="dgm-tier"><small>Check</small><span class="dgm-nodes"><span>Peer review</span><span>Person-level trace</span><span class="hl">ETL unit tests</span><span>Count reconciliation</span></span></div>
-</div>
-<figcaption>Each layer has a different owner and a different artefact. The specification is the contract between them.</figcaption>
-</figure>
-</section>
-
-<section class="block">
-<h2>Step 1: scan before you specify</h2>
-<p><a href="https://github.com/OHDSI/WhiteRabbit" target="_blank" rel="noopener">White Rabbit</a> connects to the source (delimited files or common databases such as PostgreSQL, SQL Server, Oracle and Redshift) and produces a scan report: every table and field, data types, row counts, how often each field is empty and, optionally, the frequency of each value. Two defaults are worth knowing. Values appearing fewer than five times are suppressed by the "min cell count" setting, and by default 100,000 randomly selected rows per table are scanned. Both matter on sensitive data, and both should be set deliberately rather than left as they are<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<p>The scan describes; it does not interpret. The book's example is a sex column holding 1 and 2: White Rabbit will not tell you which is which, and the data holder has to. I treat every such question as a line item in the specification, with a named person who answered it.</p>
-<p>Rabbit-in-a-Hat then reads the scan and lets the design team draw connections from source tables and columns to CDM tables and columns, with logic and comments on each. It generates documentation, not code. That is a feature: the output is a specification that a reviewer can read and an implementer can build from<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/designing-an-omop-etl/etl-table-order.webp" alt="Diagram of the general flow of an OMOP ETL: the person table first, then observation_period and visit_occurrence, then clinical tables such as condition_occurrence, drug_exposure, measurement, observation and procedure_occurrence" width="1280" height="693" loading="lazy"></div><figcaption>Design in dependency order: PERSON first, then visits, then the clinical event tables that reference them. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
-<p>The order matters because the CDM is person-centric. Every clinical event table refers to PERSON through person_id, and the book recommends working out VISIT_OCCURRENCE before the clinical tables because they reference visit_occurrence_id. Visit logic is usually the hardest part of the design: what counts as one visit in your source rarely matches the CDM's idea of one<sup class="cite"><a href="#ref-5">5</a></sup>.</p>
-<p>A good specification line reads like the published <a href="https://ohdsi.github.io/ETL-Synthea/" target="_blank" rel="noopener">ETL-Synthea specification</a>. For gender, for instance, it states that M becomes concept 8507, F becomes 8532, rows with missing gender are dropped, and why. Destination field, source field, logic and reasoning: nothing left for the implementer to guess<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
-</section>
-
-<section class="block">
-<h2>Step 2: map the codes that matter</h2>
-<p>Start by checking what the OMOP vocabularies already cover. If your source uses ICD-10-CM, for example, the "Maps to" relationships in CONCEPT_RELATIONSHIP already give you the standard concept, and no manual work is needed. I covered how those vocabularies fit together in <a href="https://asksumanta.com/insights/clinical-terminologies-omop-vocabularies/">clinical terminologies explained</a>.</p>
-<p>Local codes, national formularies and in-house lab codes are where the effort goes. <a href="https://github.com/OHDSI/Usagi" target="_blank" rel="noopener">Usagi</a> suggests mappings from textual similarity between source descriptions and concept names, and a person with coding experience then approves, replaces or rejects each suggestion<sup class="cite"><a href="#ref-3">3</a></sup>.</p>
-<figure class="fig"><div class="im"><img src="https://asksumanta.com/assets/img/designing-an-omop-etl/usagi-review.webp" alt="Usagi screen with an overview table of source codes and suggested concepts with match scores, a selected mapping panel, and a search panel with filters" width="1280" height="765" loading="lazy"></div><figcaption>Usagi's review screen: suggested matches with scores, the selected mapping, and a search panel for finding a better concept. <span class="credit">Source: <a href="https://ohdsi.github.io/TheBookOfOhdsi/ExtractTransformLoad.html" target="_blank" rel="noopener">The Book of OHDSI</a> · CC0</span></figcaption></figure>
-<p>The practices I would insist on all come from the book:</p>
-<ul>
-<li><b>Sort by frequency.</b> A code that is rarely used will rarely matter in a study. Map the codes that cover most of the records first.</li>
-<li><b>Concept 0 is allowed.</b> Some codes have no good target, and an honest 0 is better than a misleading match.</li>
-<li><b>Check the concept's context.</b> Look at its parents and children; an orphan concept with no hierarchy makes a poor target, because cohort definitions rely on the hierarchy.</li>
-<li><b>Record why.</b> Usagi supports comments on mappings. Use them, because the person reviewing next year will not remember.</li>
-<li><b>Export only approved mappings.</b> Usagi exports approved rows in the SOURCE_TO_CONCEPT_MAP format, with your own source_vocabulary_id, so your mappings stay distinguishable from the standard ones.</li>
-</ul>
-</section>
-
-<section class="block">
-<h2>Step 3: build with whatever the team can run</h2>
-<p>OHDSI deliberately does not prescribe an implementation stack. Sites have used SQL builders, SAS, C#, Java and Kettle; the book lists ETL-Synthea, a SQL builder, alongside .NET and AWS Lambda builders. It also notes that the community gave up on an "ultimate" user-friendly ETL tool after several attempts: such tools handle most of the work, but the rest always needs code specific to the source. My rule is simpler: choose the stack the team that will maintain it already knows.</p>
-<p>Two implementation details from the book are worth adopting. Intermediate tables, for example to assign visit_occurrence_id or to pre-resolve source codes to standard concepts, are encouraged, because mapping on the fly is slow. Relying on them after the build is not: the CDM should be complete without them. And the designers should stay available to the implementers, because logic that is obvious to the person who wrote it is often ambiguous to the person coding it.</p>
-</section>
-
-<section class="block">
-<h2>Step 4: check against the specification</h2>
-<p>The book's quality control steps are review by a second person, tracing one person's records through source and CDM, comparing overall counts, replicating a known study, and unit tests that encode each rule in the specification as a small synthetic record. I go through the layers, including the Data Quality Dashboard, in <a href="https://asksumanta.com/insights/omop-data-quality-checks/">OMOP data quality checks</a>. The design point here is that every one of these checks needs the specification to exist. Without it, a count difference cannot be classed as a bug or an intended exclusion.</p>
-<p>Where the specification has gaps, use the community conventions before inventing your own. The OHDSI conventions documented through the <a href="https://github.com/OHDSI/Themis" target="_blank" rel="noopener">THEMIS work group</a> answer questions such as what to do with a person who has no year of birth (drop them; missing month or day is allowed). Following them keeps your data consistent with the rest of the network<sup class="cite"><a href="#ref-6">6</a></sup>.</p>
-</section>
-
-<section class="block">
-<h2>Plan for maintenance from day one</h2>
-<p>The book lists four triggers for ETL maintenance: the source data changes, a bug is found, a new vocabulary release appears, or the CDM itself changes. Vocabularies can have several releases in a month; the book suggests adopting a new one once or twice a year, which means rerunning the ETL and its checks.</p>
-<table class="tbl">
-<thead><tr><th>Trigger</th><th>What to rerun</th><th>What to keep</th></tr></thead>
-<tbody>
-<tr><td>New source codes</td><td>Usagi with "apply previous mapping", then map only the new codes</td><td>Approved mappings and their comments</td></tr>
-<tr><td>New vocabulary release</td><td>Rebuild the Usagi index, find mapped concepts that are no longer standard</td><td>The vocabulary version each CDM build used</td></tr>
-<tr><td>Bug in the ETL</td><td>Triage by who uses the affected tables, then fix and add a unit test</td><td>The test, so the bug cannot return</td></tr>
-<tr><td>New CDM version</td><td>Specification and ETL for changed or added tables</td><td>The previous build until the new one passes checks</td></tr>
-</tbody>
-</table>
-<p>The book's example of triage is a cost column rounded to whole units: minor for researchers characterising conditions, critical for health economists. Bug priority depends on who uses the data, which is one more reason to know your users before you build. If you plan to feed the CDM from FHIR, the pipeline view is in <a href="https://asksumanta.com/insights/fhir-to-omop-architecture/">FHIR to OMOP architecture</a>, and <a href="https://asksumanta.com/insights/synthetic-patient-data-synthea/">synthetic patient data with Synthea</a> covers test data you can share freely.</p>
-<div class="callout"><p><b>The short version.</b> Scan the source, write the specification before the code, map the frequent codes properly and leave the rare ones, follow the community conventions, and budget for vocabulary updates as recurring work rather than a surprise.</p></div>
-</section>
-
-<section class="block">
-<h2>The CTO's take</h2>
-<p>An OMOP conversion is often budgeted as a data engineering project. The engineering is the predictable part. The cost and risk sit in the specification, the code mapping and the maintenance, which need clinical and source-system knowledge that engineers alone do not have. Staff those parts explicitly, make the specification the reviewable contract, and the build becomes routine.</p>
-<p>If you are planning an OMOP conversion or rescuing one, I am a <a href="https://asksumanta.com/fractional-cto/">fractional CTO</a> and <a href="https://asksumanta.com/ai-architect/">AI architect</a> based in India, the United States and the UAE, working globally. You can <a href="https://asksumanta.com/#assess">analyse your challenge</a> and bring the result to a call.</p>
-</section><p><a href="https://asksumanta.com/insights/designing-an-omop-etl/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>
+</section><p><a href="https://asksumanta.com/insights/databases-on-kubernetes-managed-operator-vm/">Read on asksumanta.com</a> for diagrams, references and related reading.</p>]]></content:encoded></item></channel></rss>

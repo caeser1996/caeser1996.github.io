@@ -1,0 +1,80 @@
+<!--{"title": "Data lineage for RAG pipelines: what OpenLineage covers, and the gap", "description": "When an AI assistant gives a surprising answer, can you trace it to the source file? How OpenLineage records RAG pipelines, where it stops, and how to close the gap.", "h1": "Data lineage for RAG pipelines: what OpenLineage gives you, and the gap you still have to close", "kicker": "Data platforms · Explainer", "lede": "Sooner or later, every retrieval-augmented AI system gets the same question: where did that answer come from? Answering it means tracing a chunk in a vector index back through embedding, chunking, cleaning and extraction to a file in a bucket or a shared drive. Open lineage standards now reach into document pipelines, which is good news. They also stop short of the individual file, by design. Knowing exactly where that line falls is what lets you design the rest.", "date": "2026-12-31", "datetime": "2026-12-31T21:40:00+04:00", "readtime": "8 min read", "format": "explainer", "tags": ["data", "ai", "architecture", "governance"], "keywords": ["data lineage RAG", "OpenLineage", "RAG pipeline provenance", "AI data lineage", "document pipeline lineage", "column-level lineage", "Marquez", "vector index provenance", "chunk metadata", "unstructured data lineage", "AI governance data", "Docling pipelines OpenLineage"], "faq": [["What is OpenLineage?", "An open standard for lineage metadata. Pipelines send run events describing a job run, the datasets it read and wrote, and extra metadata called facets. Any compatible backend, such as Marquez, the reference implementation, can collect and display them. It is an LF AI & Data Foundation Graduate project."], ["Can OpenLineage trace a RAG answer back to a single file?", "Not on its own. In document pipelines, a source is usually recorded as one dataset, such as a folder or bucket prefix, with per-run counts, because listing every file would make events too large. Per-file provenance has to be carried in the chunk metadata stored in the index."], ["What should a RAG chunk record about its origin?", "At minimum a stable source document identifier, the source version or modification time, the pipeline run that produced the chunk, and the chunking and embedding configuration used. With those, an answer can be traced back to a file and a run's lineage can be found."]], "related": ["/ai-architect/", "/insights/right-to-erasure-lakehouse-iceberg/", "/insights/data-contracts-playbook/"], "citations": [{"title": "OpenLineage specification", "url": "https://github.com/OpenLineage/OpenLineage/blob/main/spec/OpenLineage.md", "publisher": "OpenLineage"}, {"title": "Understand Unstructured Data Processing: OpenLineage Support in Docling Pipelines", "url": "https://openlineage.io/blog/docling-pipelines", "publisher": "OpenLineage"}, {"title": "Column lineage dataset facet (JSON schema)", "url": "https://github.com/OpenLineage/OpenLineage/blob/main/spec/facets/ColumnLineageDatasetFacet.json", "publisher": "OpenLineage"}, {"title": "OpenLineage repository README", "url": "https://github.com/OpenLineage/OpenLineage", "publisher": "OpenLineage"}]}-->
+<p>Most teams think about lineage for tables: which job built this report, and which source fed that job. AI systems add a harder version of the same question. A user flags a wrong answer, a compliance officer asks which documents a model was allowed to see, or a policy is withdrawn and someone has to find every index that still holds it. In each case the trail runs through a document pipeline that, in most organisations, nobody instrumented.</p>
+<p>The good news is that the open lineage standard most data tools already speak now reaches into these pipelines. In November, the OpenLineage project described Docling pipelines, an open-source document curation pipeline for RAG, becoming an OpenLineage producer<sup class="cite"><a href="#ref-2">2</a></sup>. The same post is unusually candid about where the model stops. That boundary is the useful part.</p>
+
+<h2>Two different questions</h2>
+<p>It helps to separate two things that both get called lineage.</p>
+<ul>
+<li><b>Pipeline lineage</b> answers: which job runs read which collections and wrote to which indexes, when, with what code, and did they succeed? It is about processes and datasets.</li>
+<li><b>Record provenance</b> answers: this specific chunk, in this answer, came from which file, which version of it, and which run? It is about individual items.</li>
+</ul>
+<p>A lineage standard is built for the first. RAG governance needs both. Most of the design mistakes I see come from expecting one tool to do the other's job.</p>
+
+<h2>What OpenLineage records</h2>
+<p>The core model is small. A <b>run event</b> describes an observed state of a job run; producers must send at least a START event and a COMPLETE, FAIL or ABORT event. A <b>job</b> is a process that consumes and produces datasets, named within a namespace. A <b>dataset</b> is an abstract representation of data, named from its physical location. A <b>run</b> is one execution of a job, identified by a UUID. Everything else is attached as <b>facets</b>: pieces of metadata on a run, a job or a dataset<sup class="cite"><a href="#ref-1">1</a></sup>.</p>
+<figure class="fig"><div class="im"><img src="/assets/img/data-lineage-rag-pipelines-openlineage/openlineage-model.webp" alt="The OpenLineage core model: a run state update with a transition and event time points to a run (run id), a job (namespace and job name) and input and output datasets (namespace and dataset name), each of which can carry facets" width="1280" height="817" loading="lazy"></div><figcaption>The OpenLineage core model: every run state update names a run, a job and its input and output datasets, and each can carry facets. <span class="credit">Source: <a href="https://github.com/OpenLineage/OpenLineage/blob/main/spec/OpenLineage.md" target="_blank" rel="noopener">OpenLineage specification</a> · Apache 2.0</span></figcaption></figure>
+<p>The standard facets map neatly onto questions an AI governance review will ask. A few that matter most for document pipelines<sup class="cite"><a href="#ref-1">1</a></sup>:</p>
+<table class="tbl">
+<thead><tr><th>Facet</th><th>What it captures</th><th>The question it answers</th></tr></thead>
+<tbody>
+<tr><td>sourceCodeLocation</td><td>Code location and version, such as a git sha</td><td>Which version of the chunking logic built this index?</td></tr>
+<tr><td>parent</td><td>The parent job and run that spawned this run</td><td>Which flow run did this extraction step belong to?</td></tr>
+<tr><td>version (dataset)</td><td>Dataset version where the store defines one, such as an Iceberg snapshot ID</td><td>Exactly which state of the table was read?</td></tr>
+<tr><td>dataQualityAssertions</td><td>Results of data tests on an input</td><td>Did the source pass its checks before it was indexed?</td></tr>
+<tr><td>outputStatistics</td><td>Rows and bytes written</td><td>Why does the index hold fewer items than last week?</td></tr>
+<tr><td>errorMessage</td><td>The error, and optionally a stack trace, on failure</td><td>What broke, and in which step?</td></tr>
+</tbody>
+</table>
+<p>Column-level lineage adds one detail that matters for personal data. Each field dependency can be marked as a DIRECT or INDIRECT transformation, with a flag saying whether it masks the data, for example a hash of personal data<sup class="cite"><a href="#ref-3">3</a></sup>. For structured sources feeding an AI system, that is a way to show, rather than assert, that a sensitive column was masked before it reached the model.</p>
+<p>Because it is a standard, the events are not tied to one tool. Marquez is the reference implementation that collects and visualises them, and the project is an LF AI &amp; Data Foundation Graduate project<sup class="cite"><a href="#ref-4">4</a></sup>.</p>
+
+<h2>Where it stops: the individual file</h2>
+<p>The Docling pipelines integration emits lineage at two levels. Flow level, the default, reports each pipeline run as one job: where the documents came from, where results were written, whether the run succeeded and how many documents were processed, failed or skipped. Operator level adds a nested job for every step, such as extraction, chunking or deduplication, each with its own inputs, outputs, metrics and errors, at the cost of more events<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<p>In both modes, lineage is aggregated per run. The post explains why: a dataset is an entry in an event's inputs or outputs, an event is a single JSON document, and one run can process thousands to millions of files. Listing each file as a dataset would make events too large to emit, store or process. So a source is represented as one dataset, such as a folder or bucket prefix, and lineage stops at the collection, not the file. The authors note that the same trade-off applies to any producer handling very large numbers of files<sup class="cite"><a href="#ref-2">2</a></sup>.</p>
+<div class="callout"><p>That is the right design for a lineage standard, and it means the question "which exact file produced this answer?" has to be answered somewhere else. The natural place is the index itself.</p></div>
+
+<h2>Closing the gap: two layers that meet at the run ID</h2>
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Answer</small><div class="dgm-nodes"><span class="hl">Cited chunks<em>returned with every answer</em></span><span>Answer log<em>chunk IDs per response</em></span></div></div>
+<div class="dgm-tier"><small>Record provenance</small><div class="dgm-nodes"><span class="hl">Chunk metadata<em>source ID, version, run ID</em></span><span>Index<em>vector and keyword</em></span></div></div>
+<div class="dgm-tier"><small>Pipeline lineage</small><div class="dgm-nodes"><span>Run events<em>START, COMPLETE, FAIL</em></span><span>Facets<em>code version, quality, counts</em></span><span>Lineage store<em>any compatible backend</em></span></div></div>
+<div class="dgm-tier"><small>Sources</small><div class="dgm-nodes"><span>Buckets and drives<em>one dataset per collection</em></span><span>Tables<em>with snapshot versions</em></span></div></div>
+</div>
+<figcaption>Pipeline lineage covers runs and collections; record provenance covers individual chunks. The run ID stored on every chunk joins the two.</figcaption>
+</figure>
+<p>The pattern I recommend is simple. Let the lineage standard do pipeline lineage, and make every chunk carry enough metadata to point back into it. At minimum, each chunk stores:</p>
+<ul>
+<li><b>A stable source document ID</b>, not just a path, so a renamed file is still the same document.</li>
+<li><b>The source version</b>: a version ID, content hash or modification time.</li>
+<li><b>The run ID</b> of the pipeline run that produced it, the same UUID that appears in the lineage events.</li>
+<li><b>The chunking and embedding configuration</b>, or a reference to it, so chunks built under different settings can be found and rebuilt.</li>
+</ul>
+<p>With that, any answer can be traced: the answer log lists chunk IDs, each chunk names its file, version and run, and the run's lineage shows the code version, the quality checks and every step it passed through. Neither layer has to do the other's job.</p>
+
+<h2>The trace, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Ingest</b><span>Collection read as one dataset; START event with code version</span></li>
+<li><b>Extract</b><span>Each document gets a stable ID and source version</span></li>
+<li class="hl"><b>Clean and redact</b><span>Quality and redaction results recorded as facets on the run</span></li>
+<li><b>Chunk and embed</b><span>Every chunk stamped with source ID, version and run ID</span></li>
+<li><b>Index</b><span>COMPLETE event with counts written; index named as an output dataset</span></li>
+<li class="hl"><b>Answer</b><span>Response logs the chunk IDs it used, so the trail starts from the answer</span></li>
+</ol>
+<figcaption>What gets recorded at each step, so a single answer can be followed back to a file and a run.</figcaption>
+</figure>
+
+<h2>Where this pays off</h2>
+<p><b>Withdrawn or corrected documents.</b> The Docling post lists this first: when a document is corrected or withdrawn at the source, which runs and downstream indexes are affected<sup class="cite"><a href="#ref-2">2</a></sup>? Pipeline lineage tells you which indexes were fed from that collection. Chunk metadata tells you exactly which chunks to delete or rebuild. The same two steps support erasure requests, which I cover for tables in <a href="/insights/right-to-erasure-lakehouse-iceberg/">right to erasure in an Iceberg lakehouse</a>.</p>
+<p><b>Silent quality drops.</b> When an index suddenly holds fewer chunks, operator-level lineage shows which step dropped documents: a filter, deduplication or an extraction failure<sup class="cite"><a href="#ref-2">2</a></sup>. Turn it on when investigating, and keep flow level for day-to-day monitoring.</p>
+<p><b>Shared indexes.</b> Several flows often write into the same index. Lineage shows who feeds it and who depends on it, which is the conversation a <a href="/insights/data-contracts-playbook/">data contract</a> should formalise.</p>
+
+<h2>Mistakes to avoid</h2>
+<ul>
+<li><b>Trying to list every file as a dataset.</b> Events become too large, as the Docling authors explain. Keep files in chunk metadata.</li>
+<li><b>Using file paths as identifiers.</b> Paths change. Use a stable document ID from the source system and store the path as an attribute.</li>
+<li><b>Not logging which chunks an answer used.</b> Without that, the trail has no starting point, however good the pipeline lineage is.</li>
+<li><b>Treating lineage as a dashboard project.</b> Its value is in answering specific questions quickly. Write the five questions you need to answer first, then check the events and metadata can answer them.</li>
+</ul>
+<p>For the retrieval side of the same systems, see <a href="/insights/choosing-embedding-models-rag/">choosing embedding models for RAG</a> and <a href="/insights/graphrag-when-it-beats-vector-rag/">when GraphRAG beats vector RAG</a>. If you are building AI on documents and need it to stand up to an audit, see <a href="/ai-architect/">AI architecture</a> or <a href="/ai-solutions/">AI solutions</a>. I am based in India, the United States and the UAE, working globally.</p>
