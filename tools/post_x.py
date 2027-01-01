@@ -96,34 +96,37 @@ def _weight(s):
     return sum(2 if ord(ch) > 0x2000 and ch != "\u2026" else 1 for ch in s)
 
 
+def _first_sentences(text, limit):
+    out = ""
+    for s in re.split(r"(?<=[.!?])\s+", text.strip()):
+        if len(out) + len(s) + 1 > limit:
+            break
+        out = (out + " " + s).strip()
+    return out
+
+
 def compose_thread(path, mention=None):
-    """Main post (hook, key point, mention, two hashtags) and a reply carrying the link."""
+    """Main post that stands on its own, and a reply carrying the link.
+
+    The main post is the article's "x_hook" meta when present: a claim or lesson in the
+    author's voice, a few short lines of substance and a closing question, written for
+    people who will never click. Otherwise it falls back to the opening of the lede.
+    No emoji headline, no mentions, at most one hashtag. The link goes in the reply.
+    """
     m = meta(path)
     if m.get("x") is False:
         return None
-    head = m.get("h1") or m["title"]
-    if path.stem.startswith("tech-news-"):
-        head = "\U0001F4F0 " + head
-    elif path.parent.name == "case-studies":
-        head = "\U0001F6E0\ufe0f " + (head if head.lower().startswith("case study") else "Case study: " + head)
-    else:
-        head = "\U0001F4A1 " + head
-    tags = [t for t in m.get("tags", []) if t in HASHTAGS]
-    tags = sorted(tags, key=lambda t: (t in GENERIC, tags.index(t)))
-    picked = [HASHTAGS[t] for t in tags]
-    if path.stem.startswith("tech-news-"):
-        picked = ["#TechNews"] + picked
-    tags = " ".join(list(dict.fromkeys(picked))[:2])
-    src = f"Sources include @{mention}." if mention else ""
-    if mention and path.stem.startswith("tech-news-"):
-        src = ""
-    desc = m.get("description", "")
-    fixed = _weight(head) + 2 + (2 + len(src) if src else 0) + (2 + len(tags) if tags else 0)
-    room = 280 - fixed - 2
-    if len(desc) > room:
-        desc = desc[:room - 1].rsplit(" ", 1)[0].rstrip(",;:.") + "\u2026"
-    main = "\n\n".join(p for p in [head, desc, src, tags] if p)
-    reply = "Read the full " + ("case study" if path.parent.name == "case-studies" else "brief" if path.stem.startswith("tech-news-") else "article") + ", with diagrams and sources \U0001F447\n" + url_for(path)
+    main = (m.get("x_hook") or "").strip()
+    if not main:
+        tag = next((HASHTAGS[t] for t in m.get("tags", []) if t in HASHTAGS and t not in GENERIC), "")
+        room = 280 - (2 + len(tag) if tag else 0)
+        main = _first_sentences(m.get("lede") or m.get("description", ""), room) or m.get("description", "")[:room]
+        if tag:
+            main += "\n\n" + tag
+    if _weight(main) > 280:
+        raise SystemExit(f"x_hook for {path.stem} is longer than 280 characters")
+    kind = "case study" if path.parent.name == "case-studies" else "brief" if path.stem.startswith("tech-news-") else "article"
+    reply = f"The full {kind}, with diagrams and sources:\n" + url_for(path)
     return main, reply
 
 def _pct(s):
