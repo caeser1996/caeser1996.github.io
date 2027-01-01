@@ -200,7 +200,7 @@
     var bar;
     function show(){
       if(!bar){bar=document.createElement('div');bar.className='cookie-bar';bar.setAttribute('role','dialog');bar.setAttribute('aria-live','polite');bar.setAttribute('aria-label','Cookie consent');
-        bar.innerHTML='<div class="cookie-in"><p><b>Cookies and analytics.</b> I use Google Analytics cookies to understand which pages and case studies are useful. No names or emails are collected, and there is no advertising. <a href="/privacy/">Privacy and cookies</a></p>'+
+        bar.innerHTML='<div class="cookie-in"><p><b>Analytics cookies?</b> They show me which pages are useful. No ads, no names or emails. <a href="/privacy/">Privacy</a></p>'+
           '<div class="cookie-btns"><button type="button" class="btn ghost sm" data-c="denied">Reject</button><button type="button" class="btn sm" data-c="granted">Accept analytics</button></div></div>';
         document.body.appendChild(bar);
         bar.addEventListener('click',function(e){var b=e.target.closest('[data-c]');if(!b)return;apply(b.getAttribute('data-c'));hide();});}

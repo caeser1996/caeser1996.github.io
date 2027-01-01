@@ -178,3 +178,19 @@
     addEventListener('resize',init);init();frame();
     btn.addEventListener('click',function(){if(still)frame();});
   })();
+
+  // hero: example workflow animation
+  (function(){
+    var card=document.querySelector('.flowcard');if(!card)return;
+    var items=[].slice.call(card.querySelectorAll('.fc-steps li')).concat([card.querySelector('.fc-branch')]);
+    var cap=card.querySelector('.fc-cap'),btn=card.querySelector('.fc-pause');
+    var lines=['A supplier invoice lands in the accounts inbox.','AI reads the PDF and pulls out the supplier, amount and order number.','It checks the invoice against the purchase order.','Matches are posted to the accounting system automatically.','Anything that doesn\u2019t match goes to a person to approve.','Your team only handles the exceptions.'];
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function show(i){items.forEach(function(el,k){el.classList.toggle('on',k<=i||i>=items.length);el.classList.toggle('now',k===i);});cap.textContent=lines[i];}
+    if(reduce){show(items.length);btn.hidden=true;return;}
+    var i=0,timer=null,paused=false;
+    function step(){show(i);var d=i===lines.length-1?3600:2200;i=(i+1)%lines.length;timer=setTimeout(step,d);}
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!paused&&!timer)step();else if(!e.isIntersecting&&timer){clearTimeout(timer);timer=null;}});},{threshold:.3});
+    io.observe(card);
+    btn.addEventListener('click',function(){paused=!paused;btn.setAttribute('aria-pressed',paused);btn.setAttribute('aria-label',paused?'Play animation':'Pause animation');if(paused){clearTimeout(timer);timer=null;}else step();});
+  })();
