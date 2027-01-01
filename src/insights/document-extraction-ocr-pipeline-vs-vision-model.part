@@ -1,0 +1,75 @@
+<!--{"title": "Document extraction: OCR pipeline or vision model, and when to mix", "description": "Reading invoices, contracts and forms with AI: when a layout and OCR pipeline is enough, when a vision model earns its cost, and a hybrid that routes by confidence.", "h1": "Extracting data from documents: an OCR pipeline, a vision model, or both?", "kicker": "AI architecture · Comparison", "lede": "Most of the AI automation businesses ask me for starts with a document: an invoice, a contract, a claim form, a delivery note. There are now two serious ways to read one. A pipeline of specialised models for layout, tables and OCR, or a vision-language model that looks at the page and writes out what it sees. Both work. The mistake is picking one for every page. The better design grades each conversion, validates what comes out against a schema, and only sends the hard cases to the expensive model or to a person.", "date": "2027-01-01", "datetime": "2027-01-01T19:40:00+04:00", "readtime": "8 min read", "format": "comparison", "tags": ["ai", "llm", "architecture"], "keywords": ["document extraction AI", "OCR vs vision language model", "invoice data extraction", "intelligent document processing", "Docling", "VLM document parsing", "layout analysis DocLayNet", "TableFormer table extraction", "JSON schema extraction", "document AI confidence score", "human in the loop document processing", "PDF to structured data"], "faq": [["Should I use OCR or a vision-language model to extract data from PDFs?", "Use both, routed by quality. A layout and OCR pipeline is cheaper to run, easier to inspect and good on clean digital and well-scanned documents. A vision-language model copes better with messy layouts, handwriting-like content and unusual forms. Grade each conversion and send only the low-confidence pages to the heavier path."], ["How do I know an extraction is correct?", "Define the fields you need as a JSON Schema and validate every result against it, then add business checks such as totals adding up or an order number existing. Docling, for example, reports a validation status for each extracted item and does not silently repair values that fail."], ["Where should a person stay in the loop?", "On pages with a poor conversion grade, items that fail schema or business validation, and anything above an agreed value or risk threshold. Everything else can flow through unattended, with a sample reviewed regularly."]], "related": ["/ai-solutions/", "/insights/structured-outputs-reliable-llm-integration/", "/insights/which-work-to-automate-first-ai-checklist/"], "citations": [{"title": "Docling Technical Report (arXiv:2408.09869)", "url": "https://arxiv.org/abs/2408.09869", "publisher": "arXiv"}, {"title": "Confidence scores", "url": "https://github.com/docling-project/docling/blob/main/docs/concepts/confidence_scores.md", "publisher": "Docling project"}, {"title": "Structured extraction", "url": "https://github.com/docling-project/docling/blob/main/docs/usage/extraction.md", "publisher": "Docling project"}, {"title": "Vision models", "url": "https://github.com/docling-project/docling/blob/main/docs/usage/vision_models.md", "publisher": "Docling project"}, {"title": "DocLayNet: A Large Human-Annotated Dataset for Document-Layout Analysis (arXiv:2206.01062)", "url": "https://arxiv.org/abs/2206.01062", "publisher": "arXiv"}, {"title": "TableFormer: Table Structure Understanding with Transformers (arXiv:2203.01017)", "url": "https://arxiv.org/abs/2203.01017", "publisher": "arXiv"}, {"title": "OCR in Docling", "url": "https://github.com/docling-project/docling/blob/main/docs/concepts/OCR.md", "publisher": "Docling project"}], "x_hook": "Don't send every PDF to a vision model.\n\nA layout + OCR pipeline reads clean pages cheaply and explainably. Grade each conversion, send only low-confidence pages to the VLM, validate against a JSON schema, and route failures to a person.\n\nWhere do you draw that line?", "x_figure": 3}-->
+<p>A supplier invoice, a signed contract and a scanned claim form look similar to a person. To software they are three different problems: a digital PDF with real text, a document with tables that span pages, and a photograph of paper. Whatever you build to read them has to cope with all three, tell you when it has not, and hand over clean, validated data to the system that needs it.</p>
+
+<p>I use the open-source <a href="https://github.com/docling-project/docling" target="_blank" rel="noopener">Docling</a> toolkit as the worked example here, because it offers both approaches behind one interface and documents them openly. The architecture applies whatever tools you choose.</p>
+
+<h2>Option one: a pipeline of specialised models</h2>
+<p>The classic approach splits the job. A layout model finds the regions on a page: headings, paragraphs, tables, figures. A table model recovers rows and columns. OCR reads text from images where the PDF has none. Rules or a language model then pick the fields you want out of the clean, structured text.</p>
+<p>Docling's standard pipeline works this way. Its authors describe it as an MIT-licensed package powered by specialised models for layout analysis (DocLayNet) and table structure recognition (TableFormer), which "runs efficiently on commodity hardware in a small resource budget"<sup class="cite"><a href="#ref-1">1</a></sup>. DocLayNet is a large human-annotated dataset for document layout analysis<sup class="cite"><a href="#ref-5">5</a></sup>, and TableFormer is a transformer model for understanding table structure<sup class="cite"><a href="#ref-6">6</a></sup>. For the OCR step it can plug in several engines, including Tesseract, EasyOCR and RapidOCR<sup class="cite"><a href="#ref-7">7</a></sup>.</p>
+
+<figure class="fig"><div class="im"><img src="/assets/img/document-extraction-ocr-pipeline-vs-vision-model/docling-architecture.webp" alt="Docling architecture: PDF, DOCX and other formats enter a DocumentConverter, which runs a format-specific pipeline and backend with options, producing a ConversionResult containing a DoclingDocument that can be exported to Markdown, a dictionary or document tokens, or passed to hierarchical and hybrid chunkers" width="1280" height="586" loading="lazy"></div><figcaption>One converter, several pipelines: each input format runs through its own pipeline and backend, and all of them produce the same document model. <span class="credit">Source: <a href="https://github.com/docling-project/docling/tree/main/docs/assets" target="_blank" rel="noopener">Docling project documentation</a> · MIT</span></figcaption></figure>
+
+<p>The strengths are practical. Each stage can be inspected, so when a total comes out wrong you can see whether the layout, the table or the OCR failed. It runs on ordinary servers, which matters when documents cannot leave your environment. The weakness is the long tail: unusual layouts, stamps over text, poor scans and forms designed by someone who hated machines.</p>
+
+<h2>Option two: a vision-language model reads the page</h2>
+<p>The newer approach gives the page image to a vision-language model and asks it to write out the content, or the fields, directly. Docling's VLM pipeline converts documents "end-to-end using a vision-language model", with small open models such as SmolDocling and Granite Docling among the supported choices<sup class="cite"><a href="#ref-4">4</a></sup>. Large general models from the main AI providers can do the same job through their APIs.</p>
+<p>This copes far better with the long tail, and it needs less engineering per document type: describe the fields and the model finds them. The costs are the ones every LLM system has. It is heavier to run per page, harder to explain when it gets something wrong, and it can produce a plausible value that is not on the page at all. That last risk is why validation is not optional.</p>
+
+<h2>The answer is usually both, routed by confidence</h2>
+<p>The design I recommend treats the two options as paths, not rival products. Every document goes through the cheaper pipeline first. Its output is graded. Good conversions go straight to field extraction; poor ones are retried on the vision path. Everything is validated, and only what still fails reaches a person.</p>
+
+<figure class="dgm">
+<div class="dgm-stack">
+<div class="dgm-tier"><small>Hand-off</small><div class="dgm-nodes"><span class="hl">Target system<em>accounting, CRM, claims</em></span><span>Review queue<em>only the failures</em></span></div></div>
+<div class="dgm-tier"><small>Validate</small><div class="dgm-nodes"><span class="hl">JSON Schema<em>types and required fields</em></span><span>Business rules<em>totals add up, order exists</em></span></div></div>
+<div class="dgm-tier"><small>Extract</small><div class="dgm-nodes"><span>Field extraction<em>to the schema, per page</em></span></div></div>
+<div class="dgm-tier"><small>Convert and grade</small><div class="dgm-nodes"><span>Layout, tables, OCR<em>default path</em></span><span class="hl">Confidence grade<em>per page and per document</em></span><span>Vision model<em>retry path for poor pages</em></span></div></div>
+<div class="dgm-tier"><small>Intake</small><div class="dgm-nodes"><span>Email, upload, scan<em>original kept, with an ID</em></span></div></div>
+</div>
+<figcaption>A hybrid document pipeline: the cheap path by default, the vision path for poor pages, and validation before anything reaches a business system.</figcaption>
+</figure>
+
+<p>Two features make this practical rather than theoretical.</p>
+<p><b>Grading.</b> Docling added confidence grades in version 2.34.0 so users can judge "how well a conversion performed". Each report grades layout, OCR and text parsing as poor, fair, good or excellent, at page and document level. The documentation advises relying on the two summary grades: the mean, and a low grade taken from the 5th percentile, which highlights the worst areas. It lists setting thresholds for unattended batch conversions and finding documents that need manual review among the intended uses<sup class="cite"><a href="#ref-2">2</a></sup>. The low grade is the one I route on: one unreadable table matters more than nine good paragraphs.</p>
+<p><b>Schema validation.</b> For extraction, you describe the fields as a JSON Schema, which Docling calls "the contract": the model's output is validated against it. Each result reports a status of passed, failed, not requested or not run, and PDFs produce one result per page. Apart from tidying a few nulls the model writes for missing values, values that fail validation are not repaired or changed; the item is marked failed and its data is empty<sup class="cite"><a href="#ref-3">3</a></sup>. That refusal to guess is exactly the behaviour you want in front of an accounting system.</p>
+
+<div class="callout"><p>The question is not "which model is most accurate?" It is "how does the system know when it is wrong, and what happens next?" Grading and validation answer that. Model choice only changes how often the answer is "send it to a person".</p></div>
+
+<h2>A page, end to end</h2>
+<figure class="dgm">
+<ol class="dgm-flow g3">
+<li><b>Receive</b><span>Store the original file with a stable ID before touching it</span></li>
+<li><b>Convert</b><span>Layout, table and OCR pipeline produces a structured document</span></li>
+<li class="hl"><b>Grade</b><span>Poor or fair low grade sends the page to the vision model instead</span></li>
+<li><b>Extract</b><span>Fields pulled to a JSON Schema, one result per page</span></li>
+<li class="hl"><b>Validate</b><span>Schema status plus business rules such as totals and known suppliers</span></li>
+<li><b>Post or review</b><span>Passes go to the target system; failures go to a person with the page image</span></li>
+</ol>
+<figcaption>What happens to each page, and where the two paths and the person meet.</figcaption>
+</figure>
+
+<h2>Side by side</h2>
+<table class="tbl">
+<thead><tr><th></th><th>Layout and OCR pipeline</th><th>Vision-language model</th></tr></thead>
+<tbody>
+<tr><td>Best at</td><td>Clean digital PDFs, good scans, regular tables</td><td>Messy layouts, unusual forms, poor scans</td></tr>
+<tr><td>Running cost</td><td>Lower; runs on ordinary servers</td><td>Higher per page, especially with large hosted models</td></tr>
+<tr><td>When it fails</td><td>Usually visibly: garbled text, broken tables</td><td>Sometimes invisibly: a plausible value not on the page</td></tr>
+<tr><td>Explaining an error</td><td>Inspect each stage</td><td>Harder; compare output with the page image</td></tr>
+<tr><td>New document type</td><td>May need rules or tuning</td><td>Often just a field description</td></tr>
+<tr><td>Data residency</td><td>Easy to keep on your own servers</td><td>Possible with small open models; check the terms of hosted ones</td></tr>
+</tbody>
+</table>
+
+<h2>Decisions that matter more than the model</h2>
+<ul>
+<li><b>Don't extract what you can receive.</b> If a supplier or system can send structured data, such as an API, an export or a standard electronic invoice, take that. Extraction is for the documents that genuinely arrive as paper or PDF.</li>
+<li><b>Write the schema first.</b> Agree the fields, types and which ones are required with the people who use the data. Most disputes about "accuracy" turn out to be disputes about what the field means.</li>
+<li><b>Keep the page with the data.</b> Store the page number and the original file ID with every extracted record, so a reviewer, an auditor or an angry supplier can see the source in one click.</li>
+<li><b>Measure on your own documents.</b> Build a test set from real, representative documents, including the awful ones, and rerun it whenever a model or threshold changes. This is the same discipline as <a href="/insights/llm-evaluation-sets-that-predict-production/">evaluation sets that predict production</a>.</li>
+<li><b>Set thresholds with the business.</b> Which grade is good enough to go through unattended, and which values always need a person, are risk decisions, not engineering ones.</li>
+</ul>
+
+<h2>Where to start</h2>
+<p>Pick one document type with high volume and clear fields, usually supplier invoices or order forms. Run the cheap pipeline on a few hundred real examples, look at the grade distribution, and route the poor ones to a vision model. Validate everything, and count how many still reach a person. That number, tracked week by week, is the honest measure of the automation. For more on choosing the first workflow, see <a href="/insights/which-work-to-automate-first-ai-checklist/">which work to automate first</a>, and for getting reliable JSON out of any model, <a href="/insights/structured-outputs-reliable-llm-integration/">structured outputs for reliable LLM integration</a>.</p>
+<p>If you want this built into the tools your team already uses, see <a href="/ai-solutions/">AI solutions</a>, or <a href="/ai-architect/">AI architecture</a> for the wider platform. I am based in India, the United States and the UAE, working globally.</p>
