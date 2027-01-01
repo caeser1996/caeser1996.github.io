@@ -179,18 +179,57 @@
     btn.addEventListener('click',function(){if(still)frame();});
   })();
 
-  // hero: example workflow animation
+  // hero: example workflows, cycling through several use cases
   (function(){
     var card=document.querySelector('.flowcard');if(!card)return;
-    var items=[].slice.call(card.querySelectorAll('.fc-steps li')).concat([card.querySelector('.fc-branch')]);
-    var cap=card.querySelector('.fc-cap'),btn=card.querySelector('.fc-pause');
-    var lines=['A supplier invoice lands in the accounts inbox.','AI reads the PDF and pulls out the supplier, amount and order number.','It checks the invoice against the purchase order.','Matches are posted to the accounting system automatically.','Anything that doesn\u2019t match goes to a person to approve.','Your team only handles the exceptions.'];
+    var I={
+      mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5 12 13l8.5-6.5"/>',
+      doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+      check:'<circle cx="12" cy="12" r="8.5"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+      db:'<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
+      person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+      chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+      search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
+      send:'<path d="M4 12 20 4l-5 16-3-7z"/><path d="m12 13 8-9"/>',
+      form:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+      tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+      cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+      mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+      chart:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+      flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+      route:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/>'
+    };
+    var F=[
+      {n:'Invoices',s:[['mail','Invoice arrives','by email, as a PDF','A supplier invoice lands in the accounts inbox.'],['doc','AI reads it','supplier, amount, order number','AI reads the PDF and pulls out the supplier, amount and order number.'],['check','Checked','against the purchase order','It checks the invoice against the purchase order.'],['db','Posted','to your accounting system','Matches are posted to the accounting system automatically.']],b:['person','Doesn\u2019t match?','a person approves it in one click','Anything that doesn\u2019t match goes to a person to approve.'],e:'Your team only handles the exceptions.'},
+      {n:'Support',s:[['chat','Customer writes in','chat, email or web form','A customer asks a question on chat.'],['search','AI finds the answer','in your help docs and past tickets','AI looks it up in your help docs and past tickets.'],['send','Drafts a reply','with the source linked','It drafts a reply and links the source it used.'],['tag','Tagged and logged','in your helpdesk','The conversation is tagged and logged in the helpdesk.']],b:['person','Complex or upset?','handed to a person with full context','Tricky or unhappy customers go straight to a person, with the full history.'],e:'Routine questions answered, people free for the hard ones.'},
+      {n:'Sales leads',s:[['form','Enquiry comes in','from your website','Someone fills in the enquiry form on your website.'],['search','AI researches it','company, size, what they asked for','AI summarises who they are and what they want.'],['flag','Scored','against your ideal customer','It scores the lead against your ideal customer.'],['cal','Meeting offered','and the CRM updated','Good fits get a meeting link, and the CRM is updated.']],b:['person','Big or unusual?','flagged to the owner straight away','Large or unusual enquiries are flagged to a person straight away.'],e:'No lead waits days for a reply.'},
+      {n:'Contracts',s:[['doc','Contract uploaded','from a client or supplier','A new contract is uploaded for review.'],['search','AI reads every clause','payment, liability, renewal','AI reads each clause: payment terms, liability, renewal.'],['check','Compared','with your standard terms','It compares them with your standard terms.'],['send','Summary sent','with changes highlighted','A one-page summary goes out with the differences highlighted.']],b:['person','Risky clause?','sent to legal to decide','Anything risky goes to your legal contact to decide.'],e:'Lawyers review the risk, not the whole document.'},
+      {n:'Meetings',s:[['mic','Call recorded','with everyone\u2019s consent','A client call is recorded, with everyone\u2019s consent.'],['doc','AI writes the notes','decisions and next steps','AI writes up the decisions and next steps.'],['db','CRM updated','notes filed on the account','The notes are filed against the account in your CRM.'],['cal','Follow-ups booked','tasks assigned to owners','Follow-up tasks are created and assigned.']],b:['person','Before it sends','the owner checks the summary','The owner checks the summary before anything goes to the client.'],e:'Nobody retypes meeting notes again.'},
+      {n:'LLM costs',s:[['chat','Request comes in','to your AI feature','A user sends a request to your AI feature.'],['route','Routed','to the cheapest model that can handle it','Simple requests go to a small, cheap model.'],['db','Cached','repeat questions answered instantly','Repeated questions are answered from a cache.'],['chart','Measured','cost and quality per request','Cost and answer quality are tracked for every request.']],b:['flag','Hard request?','escalated to the strongest model','Only the hard requests reach the most expensive model.'],e:'Same answers, a smaller AI bill.'}
+    ];
+    function ic(k){return '<span class="fc-ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+I[k]+'</svg></span>';}
+    function row(x,tag,cls){return '<'+tag+(cls?' class="'+cls+'"':'')+'>'+ic(x[0])+'<span class="fc-t"><b>'+x[1]+'</b><em>'+x[2]+'</em></span></'+tag+'>';}
+    var head=card.querySelector('.fc-head'),btn=card.querySelector('.fc-pause');
+    var tabs=document.createElement('div');tabs.className='fc-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Example use cases');
+    tabs.innerHTML=F.map(function(f,k){return '<button type="button" role="tab" data-k="'+k+'">'+f.n+'</button>';}).join('');
+    head.insertAdjacentElement('afterend',tabs);
+    var body=document.createElement('div');body.className='fc-body';
+    [].slice.call(card.querySelectorAll('.fc-steps,.fc-branch,.fc-cap')).forEach(function(el){el.remove();});
+    card.appendChild(body);
     var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function show(i){items.forEach(function(el,k){el.classList.toggle('on',k<=i||i>=items.length);el.classList.toggle('now',k===i);});cap.textContent=lines[i];}
+    var f=0,i=0,timer=null,paused=false,items=[],cap;
+    function render(k){f=k;i=0;var d=F[k];
+      body.innerHTML='<ol class="fc-steps">'+d.s.map(function(x){return row(x,'li');}).join('')+'</ol>'+row(d.b,'div','fc-branch')+'<p class="fc-cap" aria-live="polite"></p>';
+      items=[].slice.call(body.querySelectorAll('.fc-steps li,.fc-branch'));cap=body.querySelector('.fc-cap');
+      card.setAttribute('aria-label','Example workflow: '+d.n);
+      [].forEach.call(tabs.children,function(b,j){b.setAttribute('aria-selected',j===k);b.classList.toggle('sel',j===k);});
+      body.classList.remove('in');void body.offsetWidth;body.classList.add('in');}
+    function show(n){var d=F[f];items.forEach(function(el,k){el.classList.toggle('on',k<=n);el.classList.toggle('now',k===n);});cap.textContent=n<items.length?(n<d.s.length?d.s[n][3]:d.b[3]):d.e;if(n>=items.length)items.forEach(function(el){el.classList.add('on');el.classList.remove('now');});}
+    function step(){var last=items.length;show(i);if(i<last){i++;timer=setTimeout(step,2000);}else{timer=setTimeout(function(){render((f+1)%F.length);step();},3400);}}
+    function stop(){clearTimeout(timer);timer=null;}
+    tabs.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;stop();render(+b.getAttribute('data-k'));if(reduce||paused)show(items.length);else step();});
+    render(0);
     if(reduce){show(items.length);btn.hidden=true;return;}
-    var i=0,timer=null,paused=false;
-    function step(){show(i);var d=i===lines.length-1?3600:2200;i=(i+1)%lines.length;timer=setTimeout(step,d);}
-    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!paused&&!timer)step();else if(!e.isIntersecting&&timer){clearTimeout(timer);timer=null;}});},{threshold:.3});
-    io.observe(card);
-    btn.addEventListener('click',function(){paused=!paused;btn.setAttribute('aria-pressed',paused);btn.setAttribute('aria-label',paused?'Play animation':'Pause animation');if(paused){clearTimeout(timer);timer=null;}else step();});
+    new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!paused&&!timer)step();else if(!e.isIntersecting&&timer)stop();});},{threshold:.3}).observe(card);
+    btn.addEventListener('click',function(){paused=!paused;btn.setAttribute('aria-pressed',paused);btn.setAttribute('aria-label',paused?'Play animation':'Pause animation');if(paused)stop();else step();});
   })();
